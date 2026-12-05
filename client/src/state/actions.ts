@@ -2,6 +2,7 @@ import { toRaw } from "vue";
 import type { Lifeline, LightState, OptionLetter, Question, SfxAction } from "@/types";
 import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
+import { newDisplayKeys } from "@/lib/graphicLinks";
 import {
   defaultAskTheAudienceState,
   defaultGameState,
@@ -290,33 +291,43 @@ export function newGame() {
   sfx({ action: "stop" });
 }
 
+// Remote displays, through the relay.
 export function goOnline() {
   mutate((draft) => {
     draft.room.code ??= newRoomCode();
-    draft.room.displayKey ??= newId();
+    draft.room.displayKeys ??= newDisplayKeys();
     draft.room.online = true;
   });
 }
 
 export function goOffline() {
   mutate((draft) => {
-    Object.assign(draft.room, {
-      online: false,
-      status: "offline",
-      error: null,
-      presence: { displays: 0, audience: 0 },
-    });
+    Object.assign(draft.room, { online: false, status: "offline", error: null, presence: { displays: 0 } });
   });
 }
 
-export function changeRoomCode() {
+export function resetDisplayKeys() {
   mutate((draft) => {
-    draft.room.code = newRoomCode();
+    draft.room.displayKeys = newDisplayKeys();
   });
 }
 
-export function resetDisplayKey() {
+// The audience's Hackbox room. Its code is kept, so reopening returns to the
+// same room while Hackbox keeps it (24 hours).
+export function openAudience() {
   mutate((draft) => {
-    draft.room.displayKey = newId();
+    Object.assign(draft.audience, { online: true, error: null });
+  });
+}
+
+export function closeAudience() {
+  mutate((draft) => {
+    Object.assign(draft.audience, { online: false, status: "offline", error: null, members: 0 });
+  });
+}
+
+export function newAudienceRoom() {
+  mutate((draft) => {
+    draft.audience.code = null;
   });
 }

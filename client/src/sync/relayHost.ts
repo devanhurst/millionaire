@@ -1,30 +1,21 @@
 import { watch } from "vue";
-import type { GameSnapshot, OptionLetter } from "@/types";
+import type { GameSnapshot } from "@/types";
 import { mutate, onGameEvent, onStateChange, snapshot, state } from "@/state/store";
 import { newRoomCode, persistentId } from "@/lib/ids";
-import { recordVote } from "@/state/actions";
-import { CloseCode, type AudienceView, type RelayMessage } from "./protocol";
+import { GRAPHIC_LINKS, HOST_GRAPHIC, newDisplayKeys } from "@/lib/graphicLinks";
+import { CloseCode, type RelayMessage } from "./protocol";
 import { openRelaySocket, relayHost, type RelaySocket } from "./relaySocket";
+import { displayState } from "./redact";
 
 const LOCK_NAME = "millionaire:relay-host";
 const HOST_TOKEN_KEY = "millionaire:hostToken";
 
-export function audienceView(s: GameSnapshot): AudienceView {
-  const { voting, voteId } = s.askTheAudience;
-  const question = s.question.question;
-  return {
-    voting,
-    voteId,
-    question: voting && question ? { text: question.text, answers: question.answers } : null,
-  };
-}
-
-// Displays render results, never individual ballots.
-function displayState(): GameSnapshot {
-  const copy = snapshot();
-  copy.askTheAudience.votes = {};
-  return copy;
-}
+// Two versions of the game go out: the host screen's, and everyone else's.
+const AUDIENCE_GRAPHICS = GRAPHIC_LINKS.map((link) => link.slug as string).filter((slug) => slug !== HOST_GRAPHIC);
+const VARIANTS = [
+  { graphic: HOST_GRAPHIC, graphics: [HOST_GRAPHIC] },
+  { graphic: "player-screen", graphics: AUDIENCE_GRAPHICS },
+];
 
 function setRoom(change: Partial<GameSnapshot["room"]>) {
   const changed = Object.entries(change).some(
@@ -38,36 +29,32 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     let relay: RelaySocket;
     let identified = false;
-    let lastAudience = "";
-    let lastDisplay = "";
+    const lastSent = new Map<string, string>();
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const sendAudience = (to?: string) => {
-      const audience = audienceView(state);
-      const json = JSON.stringify(audience);
-      if (!to && json === lastAudience) return;
-      if (!to) lastAudience = json;
-      relay.send({ type: "audience", audience, to });
+    // Unchanged content isn't sent again. Ballots, connection status and
+    // audience numbers reach no display, so they never cause a send.
+    const sendDisplays = () => {
+      const game = snapshot();
+      for (const { graphic, graphics } of VARIANTS) {
+        const display = displayState(game, graphic);
+        const { rev: _rev, room: _room, audience, ...content } = display;
+        const json = JSON.stringify({ ...content, onAir: [audience.code, audience.online] });
+        if (lastSent.get(graphic) === json) continue;
+        lastSent.set(graphic, json);
+        relay.send({ type: "state", state: display, sentAt: Date.now(), graphics });
+      }
     };
 
-    const sendDisplay = (to?: string) => {
-      const display = displayState();
-      if (!to) {
-        const { rev: _rev, room: _room, ...content } = display;
-        const json = JSON.stringify(content);
-        if (json === lastDisplay) return;
-        lastDisplay = json;
-      }
-      relay.send({ type: "state", state: display, sentAt: Date.now(), to });
-    };
+    const sendDisplay = (connId: string, graphic: string) =>
+      relay.send({ type: "state", state: displayState(snapshot(), graphic), sentAt: Date.now(), to: connId });
 
     // Votes arrive in bursts; one snapshot per burst is plenty for displays.
     const scheduleFlush = () => {
       if (!identified || flushTimer) return;
       flushTimer = setTimeout(() => {
         flushTimer = null;
-        sendDisplay();
-        sendAudience();
+        sendDisplays();
       }, 50);
     };
 
@@ -75,21 +62,15 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
       switch (message.type) {
         case "identified":
           identified = true;
-          lastAudience = "";
-          lastDisplay = "";
+          lastSent.clear();
           setRoom({ status: "online", error: null });
-          sendDisplay();
-          sendAudience();
+          sendDisplays();
           return;
         case "hello":
-          if (message.role === "display") sendDisplay(message.connId);
-          else sendAudience(message.connId);
-          return;
-        case "vote":
-          recordVote(message.voterId, message.voteId, message.answer as OptionLetter);
+          sendDisplay(message.connId, message.graphic);
           return;
         case "presence":
-          setRoom({ presence: { displays: message.displays, audience: message.audience } });
+          setRoom({ presence: { displays: message.displays } });
           return;
       }
     };
@@ -119,7 +100,7 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
           type: "identify",
           role: "host",
           token: persistentId(HOST_TOKEN_KEY),
-          displayKey: state.room.displayKey ?? "",
+          displayKeys: state.room.displayKeys ?? {},
         }),
       onMessage,
       onClose,
@@ -151,11 +132,18 @@ export function useRelayHost() {
   let controller: AbortController | null = null;
 
   watch(
-    () => [state.room.online, state.room.code, state.room.displayKey] as const,
-    ([online, code, displayKey]) => {
+    () => [state.room.online, state.room.code, JSON.stringify(state.room.displayKeys)] as const,
+    ([online, code]) => {
       controller?.abort();
       controller = null;
-      if (!online || !code || !displayKey) return;
+      if (!online || !code) return;
+      // A room saved before graphics had keys of their own gets them now.
+      if (!state.room.displayKeys) {
+        mutate((draft) => {
+          draft.room.displayKeys = newDisplayKeys();
+        });
+        return;
+      }
 
       const current = new AbortController();
       controller = current;

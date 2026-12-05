@@ -13,14 +13,14 @@ const CLOSE_MESSAGES: Record<number, string> = {
 // A display on another machine: state and events come from the relay instead
 // of the local BroadcastChannel. It keeps retrying, since an OBS source should
 // recover by itself when the control page comes back.
-export function connectDisplay(roomCode: string, key: string) {
+export function connectDisplay(roomCode: string, graphic: string, key: string) {
   startRemoteView();
   const connected = ref(false);
   const everConnected = ref(false);
   const problem = ref<string | null>(null);
 
   const relay = openRelaySocket(roomCode, {
-    onOpen: () => relay.send({ type: "identify", role: "display", key }),
+    onOpen: () => relay.send({ type: "identify", role: "display", graphic, key }),
     onMessage: (message) => {
       if (message.type === "identified") {
         connected.value = true;

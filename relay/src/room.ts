@@ -4,21 +4,23 @@ import {
   KEEPALIVE_PING,
   KEEPALIVE_PONG,
   type ClientMessage,
-  type Letter,
   type RelayMessage,
 } from "../../client/src/sync/protocol";
 
-type ConnState =
-  | { role: "host" }
-  | { role: "display" }
-  | { role: "audience"; voterId: string };
+type ConnState = { role: "host" } | { role: "display"; graphic: string; key: string };
 
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
-const LETTERS = new Set<string>(["A", "B", "C", "D"]);
 const MAX_ID_LENGTH = 64;
+const MAX_GRAPHICS = 32;
 
 function isId(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= MAX_ID_LENGTH;
+}
+
+function isKeyMap(value: unknown): value is Record<string, string> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entries = Object.entries(value);
+  return entries.length <= MAX_GRAPHICS && entries.every(([graphic, key]) => isId(graphic) && isId(key));
 }
 
 async function sha256(text: string): Promise<string> {
@@ -26,20 +28,21 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Forwards traffic between one host (the control page holding the relay lock),
-// any number of displays, and the voting audience. It holds no game state: a
-// display or audience member that identifies is announced to the host, which
-// answers it directly. The DO hibernates, so per-connection state lives in
+// Forwards traffic between one host (the control page holding the relay lock)
+// and any number of displays. It holds no game state: a display that
+// identifies is announced to the host, which answers it directly. Each graphic
+// has its own display key, and the host sends each graphic only what it may
+// see, so a link to one graphic opens no other. The DO hibernates, so per-connection state lives in
 // connection attachments and room ownership lives in storage.
 export class Room extends Server {
   static options = { hibernate: true };
 
   private ownerHash: string | null = null;
-  private displayKey: string | null = null;
+  private displayKeys: Record<string, string> = {};
 
   async onStart() {
     this.ownerHash = (await this.ctx.storage.get<string>("ownerHash")) ?? null;
-    this.displayKey = (await this.ctx.storage.get<string>("displayKey")) ?? null;
+    this.displayKeys = (await this.ctx.storage.get<Record<string, string>>("displayKeys")) ?? {};
     // Answered at the edge without waking the DO; does not survive eviction.
     this.ctx.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair(KEEPALIVE_PING, KEEPALIVE_PONG),
@@ -60,9 +63,7 @@ export class Room extends Server {
       return;
     }
 
-    const role = sender.state?.role;
-    if (role === "host") this.fromHost(message);
-    else if (role === "audience") this.fromAudience(sender, message);
+    if (sender.state?.role === "host") this.fromHost(message);
   }
 
   onClose(connection: Connection<ConnState>) {
@@ -79,12 +80,12 @@ export class Room extends Server {
     }
     await this.ctx.storage.deleteAll();
     this.ownerHash = null;
-    this.displayKey = null;
+    this.displayKeys = {};
   }
 
   private async identify(sender: Connection<ConnState>, message: Extract<ClientMessage, { type: "identify" }>) {
     if (message.role === "host") {
-      if (!isId(message.token) || !isId(message.displayKey)) return;
+      if (!isId(message.token) || !isKeyMap(message.displayKeys)) return;
       const hash = await sha256(message.token);
       if (this.ownerHash && this.ownerHash !== hash) {
         sender.close(CloseCode.OwnedByAnotherHost, "Room belongs to another host");
@@ -96,7 +97,7 @@ export class Room extends Server {
       }
       if (this.ownerHash !== hash) await this.ctx.storage.put("ownerHash", hash);
       this.ownerHash = hash;
-      await this.setDisplayKey(message.displayKey);
+      await this.setDisplayKeys(message.displayKeys);
       await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
       sender.setState({ role: "host" });
       this.send(sender, { type: "identified", role: "host" });
@@ -109,71 +110,60 @@ export class Room extends Server {
       return;
     }
 
-    if (message.role === "display") {
-      if (message.key !== this.displayKey) {
-        sender.close(CloseCode.BadDisplayKey, "Invalid display link");
-        return;
-      }
-      sender.setState({ role: "display" });
-    } else if (message.role === "audience") {
-      if (!isId(message.voterId)) return;
-      sender.setState({ role: "audience", voterId: message.voterId });
-    } else {
+    if (message.role !== "display") return;
+    if (!isId(message.graphic) || !isId(message.key) || this.keyFor(message.graphic) !== message.key) {
+      sender.close(CloseCode.BadDisplayKey, "Invalid display link");
       return;
     }
-
-    this.send(sender, { type: "identified", role: message.role });
+    sender.setState({ role: "display", graphic: message.graphic, key: message.key });
+    this.send(sender, { type: "identified", role: "display" });
     const host = this.host();
-    if (host) this.send(host, { type: "hello", connId: sender.id, role: message.role });
+    if (host) this.send(host, { type: "hello", connId: sender.id, graphic: message.graphic });
     this.sendPresence();
   }
 
   private fromHost(message: ClientMessage) {
     switch (message.type) {
-      case "state":
-        this.route("display", message.to, {
-          type: "state",
-          state: message.state,
-          sentAt: message.sentAt,
-        });
+      case "state": {
+        const graphics = Array.isArray(message.graphics) ? new Set(message.graphics) : null;
+        this.toDisplays(
+          (display, graphic) =>
+            message.to !== undefined ? display.id === message.to : !graphics || graphics.has(graphic),
+          { type: "state", state: message.state, sentAt: message.sentAt },
+        );
         return;
+      }
       case "event":
-        this.route("display", undefined, { type: "event", event: message.event });
-        return;
-      case "audience":
-        this.route("audience", message.to, { type: "audience", audience: message.audience });
+        this.toDisplays(() => true, { type: "event", event: message.event });
         return;
     }
   }
 
-  private fromAudience(sender: Connection<ConnState>, message: ClientMessage) {
-    if (message.type !== "vote" || sender.state?.role !== "audience") return;
-    if (!isId(message.voteId) || !LETTERS.has(message.answer)) return;
-    const host = this.host();
-    if (!host) return;
-    this.send(host, {
-      type: "vote",
-      voterId: sender.state.voterId,
-      voteId: message.voteId,
-      answer: message.answer as Letter,
-    });
+  private keyFor(graphic: string): string | null {
+    return Object.hasOwn(this.displayKeys, graphic) ? this.displayKeys[graphic] : null;
   }
 
-  private async setDisplayKey(key: string) {
-    if (key === this.displayKey) return;
-    this.displayKey = key;
-    await this.ctx.storage.put("displayKey", key);
+  // A display whose key changed is dropped; it has to be given its new link.
+  private async setDisplayKeys(keys: Record<string, string>) {
+    if (JSON.stringify(keys) === JSON.stringify(this.displayKeys)) return;
+    this.displayKeys = { ...keys };
+    await this.ctx.storage.put("displayKeys", this.displayKeys);
+    await this.ctx.storage.delete("displayKey");
     for (const display of this.connectionsWithRole("display")) {
-      display.close(CloseCode.BadDisplayKey, "Display link was reset");
+      const state = display.state as Extract<ConnState, { role: "display" }>;
+      if (this.keyFor(state.graphic) !== state.key) {
+        display.close(CloseCode.BadDisplayKey, "Display link was reset");
+      }
     }
   }
 
   // partysocket keeps one id across reconnects, so `to` may match several
   // sockets; every open one gets the message.
-  private route(role: ConnState["role"], to: string | undefined, message: RelayMessage) {
+  private toDisplays(include: (display: Connection<ConnState>, graphic: string) => boolean, message: RelayMessage) {
     const payload = JSON.stringify(message);
-    for (const connection of this.connectionsWithRole(role)) {
-      if (to === undefined || connection.id === to) connection.send(payload);
+    for (const display of this.connectionsWithRole("display")) {
+      const { graphic } = display.state as Extract<ConnState, { role: "display" }>;
+      if (include(display, graphic)) display.send(payload);
     }
   }
 
@@ -181,13 +171,10 @@ export class Room extends Server {
     const host = this.host(closing);
     if (!host) return;
     let displays = 0;
-    let audience = 0;
     for (const connection of this.getConnections<ConnState>()) {
-      if (connection === closing) continue;
-      if (connection.state?.role === "display") displays += 1;
-      if (connection.state?.role === "audience") audience += 1;
+      if (connection !== closing && connection.state?.role === "display") displays += 1;
     }
-    this.send(host, { type: "presence", displays, audience });
+    this.send(host, { type: "presence", displays });
   }
 
   private host(except?: Connection<ConnState>): Connection<ConnState> | null {

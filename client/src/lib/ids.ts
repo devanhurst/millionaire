@@ -1,5 +1,4 @@
-// Consonants only, so a random code never spells a word on air, and never
-// collides with an app path such as /view or /control.
+// Consonants only, so a random code never spells a word.
 export const ROOM_CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
 export const ROOM_CODE_PATTERN = `[${ROOM_CODE_LETTERS}]{4}`;
 export const isRoomCode = (text: string) => new RegExp(`^${ROOM_CODE_PATTERN}$`).test(text);

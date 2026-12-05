@@ -3,7 +3,8 @@
 Broadcast graphics and sound for a *Who Wants to Be a Millionaire*-style game,
 built to look and sound like the show. An operator runs the game from a control
 page; graphics pages render it for OBS (or any browser window), and the studio
-audience votes on their phones during Ask the Audience.
+audience votes on their phones during Ask the Audience, through
+[Hackbox](https://hackbox.ca).
 
 There is no server to run for a local show: everything is a static site.
 
@@ -12,10 +13,13 @@ There is no server to run for a local show: everything is a static site.
 - **`/control`**: the operator's page. It owns the game state, persists it to
   `localStorage`, and is the only page that changes it.
 - **`/view/<graphic>`**: graphics. They render whatever state they're sent.
-- **`/`**: the audience's phone page. The site root belongs to the audience, so
-  the address on screen is just the domain, and each room is the domain plus
-  its code (e.g. `example.com/BKTW`). The Ask the Audience graphic shows a QR
-  code for that address.
+- **Audience voting** runs on [Hackbox](https://hackbox.ca). Open the audience
+  in the control page's **Displays** panel and it hosts a Hackbox room; the Ask
+  the Audience graphic shows `hackbox.ca`, the room code and a QR code that
+  opens the room with the code filled in. The control page sends each phone its
+  screen (a welcome, the question and choices while a vote is open, then
+  thanks) and counts the votes. A room stays open on Hackbox for 24 hours, and
+  the control page returns to it after a reload.
 
 **On one computer**, the control page and the graphics talk over a
 `BroadcastChannel`. Open graphics in the same browser as the control page (tabs,
@@ -25,17 +29,17 @@ can be open at once; they keep each other in sync.
 
 **Across machines**, a small Cloudflare Worker in [`relay/`](relay/) with one
 Durable Object per room forwards traffic between the control page and remote
-displays and phones. It holds no game state. Switch the room **Online** in the
-control page's **Displays** panel to open a room. Exactly one control tab (chosen
-with a Web Lock) holds the room connection, and another takes over if that tab
-closes.
+displays. It holds no game state. Switch **On other machines** to **Online** in
+the control page's **Displays** panel to open a room. Exactly one control tab
+(chosen with a Web Lock) holds the relay connection, and one holds the Hackbox
+connection; another takes over if that tab closes.
 
-- Remote display links carry a secret key, because the host screen shows the
-  correct answer. Anyone with the 4-letter room code can vote, but only a key
-  holder can watch. **Reset display links** invalidates every link already
-  handed out.
-- Room codes are four consonants, so they never spell a word on air and never
-  collide with an app path like `/view`.
+- Each graphic's remote link has a key of its own and opens only that graphic,
+  so the player's link can't be turned into the host's. **Reset display links**
+  invalidates every link already handed out.
+- Only the host screen is sent the correct answer, the notes and the questions
+  still to come. Every other graphic gets the game as the audience sees it, and
+  the correct answer only at the reveal.
 - Phones only ever receive the question and answers while a vote is open.
 
 ## Running a game
@@ -57,14 +61,14 @@ The rest is a click away:
   the host read. It's a setting of that browser; the graphics don't change.
 - **Lifelines**: play one from its card under the answers. Phone-a-Friend and
   Ask the Audience then open their own controls in place: the clock, and live
-  votes with a manual fallback for when the room is offline.
+  votes with a manual fallback for when the audience room isn't open.
 - **Walk away** reveals the answer with nothing locked in; it and a wrong answer
   end the game. **Pull** takes a question off screen.
 - The **preview** shows the program, host screen or player screen as they are on
   air. The **money tree** card banks progress, jumps to any question, toggles
   lifelines and pings them on screen.
-- **Questions** loads a CSV or a sample stack; **Displays** has every graphic's
-  link and the room. **New game** is in the menu.
+- **Questions** loads a CSV or a sample stack; **Displays** has the audience
+  room and every graphic's link. **New game** is in the menu.
 
 | Key | Does |
 | --- | --- |
@@ -114,7 +118,7 @@ without it. The control page's soundboard can also play sounds in its own tab.
 ```bash
 npm install
 npm run dev          # the app, at http://localhost:5173
-npm run dev:relay    # the relay, at localhost:8787 (only needed for remote displays/voting)
+npm run dev:relay    # the relay, at localhost:8787 (only needed for remote displays)
 ```
 
 Then open http://localhost:5173/control. The control page's **Displays** panel
@@ -128,12 +132,13 @@ and `relay/` (the Durable Object relay). Run scripts from the root.
 ### Configuration
 
 Production needs none: the site's Worker serves the relay at `/parties/*` on
-its own domain. Two optional build-time variables:
+its own domain. Optional build-time variables:
 
 | Variable | Purpose |
 | --- | --- |
 | `VITE_RELAY_HOST` | Where the relay is, if not on the page's own host. Development sets it to `wrangler dev`'s address in `.env.development`. |
-| `VITE_PUBLIC_URL` | The URL phones and remote machines use to reach this site, if it differs from where the control page is open (for example when running the control page locally). Used for the voting address and QR code on screen and for copied display links. Short is best, since viewers type it. |
+| `VITE_PUBLIC_URL` | The URL remote machines use to reach this site, if it differs from where the control page is open (for example when running the control page locally). Used for copied display links. |
+| `VITE_HACKBOX_URL` | The Hackbox to host audience rooms on. Defaults to `https://hackbox.ca`. |
 
 ### Deploying
 

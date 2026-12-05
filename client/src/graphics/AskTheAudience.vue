@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { state } from "@/state/store";
-import { voteHost, voteUrl } from "@/lib/voteUrl";
+import { hackboxHost, hackboxJoinUrl } from "@/lib/hackbox";
 import QrCode from "./QrCode.vue";
 import AudienceGraph from "./lifelines/AudienceGraph.vue";
 
 const ata = computed(() => state.askTheAudience);
-const roomCode = computed(() => (state.room.online ? state.room.code : null));
+const roomCode = computed(() => (state.audience.online ? state.audience.code : null));
 </script>
 
 <template>
   <div class="ask-the-audience">
     <div class="vote-qr" :class="{ hidden: !ata.roomCodeRevealed || !roomCode }">
-      <QrCode v-if="roomCode" :value="voteUrl(roomCode)" />
+      <QrCode v-if="roomCode" :value="hackboxJoinUrl(roomCode)" />
     </div>
     <div class="vote-lozenge" :class="{ hidden: !ata.roomCodeRevealed || !roomCode }">
       <div class="vote-text">
-        <div class="subtitle" :class="{ long: voteHost.length > 18 }">Vote at {{ voteHost }}</div>
+        <div class="subtitle" :class="{ long: hackboxHost.length > 18 }">Vote at {{ hackboxHost }}</div>
         <div class="room-code">{{ roomCode }}</div>
       </div>
     </div>

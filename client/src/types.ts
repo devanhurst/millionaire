@@ -55,13 +55,24 @@ export interface PresentationState {
 
 export type RoomStatus = "offline" | "connecting" | "online" | "error";
 
+// The relay room that carries the graphics to displays on other machines.
+// Each graphic has its own key, so a link to one opens no other.
 export interface RoomState {
   code: string | null;
-  displayKey: string | null;
+  displayKeys: Record<string, string> | null;
   online: boolean;
   status: RoomStatus;
   error: string | null;
-  presence: { displays: number; audience: number };
+  presence: { displays: number };
+}
+
+// The Hackbox room the audience joins on their phones to vote.
+export interface AudienceState {
+  code: string | null;
+  online: boolean;
+  status: RoomStatus;
+  error: string | null;
+  members: number;
 }
 
 export interface GameSnapshot {
@@ -72,6 +83,7 @@ export interface GameSnapshot {
   askTheAudience: AskTheAudienceState;
   presentation: PresentationState;
   room: RoomState;
+  audience: AudienceState;
 }
 
 export type SfxAction =
