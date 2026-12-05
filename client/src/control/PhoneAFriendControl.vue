@@ -4,14 +4,10 @@ import { state } from "@/state/store";
 import { endPhoneAFriendEarly, startPhoneAFriendCountdown } from "@/state/actions";
 import { TOTAL_TENTHS, usePhoneAFriendClock } from "@/graphics/lifelines/usePhoneAFriendClock";
 
-const { visible, tenthsLeft } = usePhoneAFriendClock();
-const paf = computed(() => state.presentation.phoneAFriend);
-
-const phase = computed(() => {
-  if (paf.value.startedAt === null) return "ready";
-  if (paf.value.endedEarly) return "ended";
-  return visible.value ? "running" : "done";
-});
+// Shown until the call is over: ending early or running out of time
+// dismisses it (see LifelineControls).
+const { tenthsLeft } = usePhoneAFriendClock();
+const phase = computed(() => (state.presentation.phoneAFriend.startedAt === null ? "ready" : "running"));
 const secondsLeft = computed(() => Math.ceil(tenthsLeft.value / 10));
 </script>
 
@@ -32,25 +28,11 @@ const secondsLeft = computed(() => Math.ceil(tenthsLeft.value / 10));
         :color="phase === 'running' ? 'primary' : 'neutral'"
       />
       <p class="text-xs text-muted">
-        {{
-          phase === "ready"
-            ? "Get the friend on the line, then start the clock."
-            : phase === "running"
-              ? "The clock is on screen."
-              : phase === "ended"
-                ? "Ended early."
-                : "Time's up."
-        }}
+        {{ phase === "ready" ? "Get the friend on the line, then start the clock." : "The clock is on screen." }}
       </p>
     </div>
-    <div class="flex flex-col gap-2">
-      <UButton
-        v-if="phase !== 'running'"
-        icon="i-lucide-timer"
-        :label="phase === 'ready' ? 'Start clock' : 'Restart clock'"
-        :variant="phase === 'ready' ? 'solid' : 'outline'"
-        @click="startPhoneAFriendCountdown()"
-      />
+    <div>
+      <UButton v-if="phase === 'ready'" icon="i-lucide-timer" label="Start clock" @click="startPhoneAFriendCountdown()" />
       <UButton
         v-else
         color="error"

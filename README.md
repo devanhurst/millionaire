@@ -61,7 +61,8 @@ The rest is a click away:
   the host read. It's a setting of that browser; the graphics don't change.
 - **Lifelines**: play one from its card under the answers. Phone-a-Friend and
   Ask the Audience then open their own controls in place: the clock, and live
-  votes with a manual fallback for when the audience room isn't open.
+  votes with a manual fallback for when the audience room isn't open. The
+  clock's controls close once the call is over, ended early or out of time.
 - **Walk away** reveals the answer with nothing locked in; it and a wrong answer
   end the game. **Pull** takes a question off screen.
 - The **preview** shows the program, host screen or player screen as they are on

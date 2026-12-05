@@ -144,6 +144,8 @@ export function usePhoneAFriend() {
   mutate((draft) => {
     draft.game.lifelines["phone-a-friend"] = false;
     draft.question.lifelinesUsed.push("phone-a-friend");
+    // A fresh call, even if the lifeline was given back after an earlier one.
+    draft.presentation.phoneAFriend = { startedAt: null, endedEarly: false };
   });
   sfx({ action: "play", cue: "lifelines:phone-a-friend:prelude" });
 }
