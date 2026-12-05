@@ -54,6 +54,36 @@ export const revealedCorrect = computed(
     state.question.lockedAnswer === state.question.question?.correctAnswer,
 );
 
+const lightsDownStep = (): Step => {
+  const upcoming = nextQuestion();
+  return {
+    label: "Lights down",
+    detail: upcoming ? `Question ${upcoming.number} · ${formatMoney(upcoming.value)}` : undefined,
+    icon: "i-lucide-lamp",
+    color: "secondary",
+    run: lightsDown,
+  };
+};
+
+const CLEAR_STRAP: Step = {
+  label: "Clear the money strap",
+  detail: "Ready for the next question",
+  icon: "i-lucide-arrow-right",
+  color: "primary",
+  run: killQuestion,
+};
+
+// After a correct answer short of the top prize, the money strap is up and the
+// next question may want its lights down. The two are independent.
+const strapAndLightsPending = computed(
+  () => revealedCorrect.value && (state.question.question?.number ?? 0) < lastQuestionNumber(),
+);
+
+// The other of those two, offered beside the next step so either can go first.
+export const alternateStep = computed<Step | null>(() =>
+  strapAndLightsPending.value && lightsDownPending() ? CLEAR_STRAP : null,
+);
+
 // The one thing the producer most likely does next, for the big button and the
 // space bar. Everything else stays a click away.
 export const nextStep = computed<Step>(() => {
@@ -77,15 +107,7 @@ export const nextStep = computed<Step>(() => {
         color: "neutral",
       };
     }
-    if (lightsDownPending()) {
-      return {
-        label: "Lights down",
-        detail: `Question ${next.number} · ${formatMoney(next.value)}`,
-        icon: "i-lucide-lamp",
-        color: "secondary",
-        run: lightsDown,
-      };
-    }
+    if (lightsDownPending()) return lightsDownStep();
     return {
       label: `Fire question ${next.number}`,
       detail: formatMoney(next.value),
@@ -123,24 +145,9 @@ export const nextStep = computed<Step>(() => {
     };
   }
 
-  if (revealedCorrect.value && current.number < lastQuestionNumber()) {
-    if (lightsDownPending()) {
-      const upcoming = nextQuestion();
-      return {
-        label: "Lights down",
-        detail: upcoming ? `Question ${upcoming.number} · ${formatMoney(upcoming.value)}` : undefined,
-        icon: "i-lucide-lamp",
-        color: "secondary",
-        run: lightsDown,
-      };
-    }
-    return {
-      label: "Clear the money strap",
-      detail: "Ready for the next question",
-      icon: "i-lucide-arrow-right",
-      color: "primary",
-      run: killQuestion,
-    };
+  if (strapAndLightsPending.value) {
+    // Both still to do: lights down leads, the strap is the alternate.
+    return lightsDownPending() ? lightsDownStep() : CLEAR_STRAP;
   }
 
   return {

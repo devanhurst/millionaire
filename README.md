@@ -42,8 +42,11 @@ closes.
 
 The control page is built around one big button at the bottom of the stage: it
 always shows the next step in the show (lights down, fire the question, show
-each answer, reveal, clear the money strap) and **Space** presses it. The rest
-is a click away:
+each answer, reveal, clear the money strap) and **Space** presses it. After a
+correct answer, clearing the money strap and the next question's lights-down are
+independent: the big button offers lights down, and a button beside it clears
+the strap, so either can go first.
+The rest is a click away:
 
 - **Answers**: click a hidden answer to show it, and a shown one to lock it in.
   The correct answer has a check mark that only the control page shows.
