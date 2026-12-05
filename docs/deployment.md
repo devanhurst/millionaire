@@ -6,7 +6,7 @@ Two Cloudflare Workers, each deployed by **Workers Builds** on every push to
 | Worker | Config | What it is |
 | --- | --- | --- |
 | `millionaire-relay` | `relay/wrangler.toml` | The Durable Object relay. Not public on its own. |
-| `millionaire-client` | `wrangler.jsonc` | The site: static assets, plus a small Worker (`worker/index.ts`) that hands `/parties/*` to the relay over a service binding |
+| `millionaire-client` | `client/wrangler.jsonc` | The site: static assets, plus a small Worker (`client/worker/index.ts`) that hands `/parties/*` to the relay over a service binding |
 
 Because the relay is reached through the site, the site's address is the only
 address. Rooms, sockets and the audience URL all follow whichever domain serves
@@ -23,13 +23,14 @@ pick `devanhurst/millionaire`, and create the relay first:
 | Project name | `millionaire-relay` | `millionaire-client` |
 | Root directory | `/` | `/` |
 | Build command | *(leave empty)* | *(leave empty)* |
-| Deploy command | `npx wrangler deploy -c relay/wrangler.toml` | `npx wrangler deploy -c wrangler.jsonc` |
-| Builds for non-production branches | Off | On, with `npx wrangler versions upload -c wrangler.jsonc` |
+| Deploy command | `npx wrangler deploy -c relay/wrangler.toml` | `npx wrangler deploy -c client/wrangler.jsonc` |
+| Builds for non-production branches | Off | On, with `npx wrangler versions upload -c client/wrangler.jsonc` |
 
 - **Root directory stays `/`.** npm workspaces keep one lockfile at the root,
   and Cloudflare's install runs there.
 - **Leave the build command empty.** The site's build lives in the `build`
-  block of `wrangler.jsonc`, so `wrangler deploy` runs it.
+  block of `client/wrangler.jsonc`, so `wrangler deploy` runs it. Wrangler
+  runs that command from the repo root, so it names the workspace with `-w`.
 - The relay builds only from `main`: a branch version of a Durable Object
   Worker would share production's rooms, so there is nothing to gain from it.
 - If Cloudflare's GitHub app only has access to selected repositories, grant it

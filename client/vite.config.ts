@@ -7,6 +7,6 @@ export default defineConfig({
     alias: { "@": new URL("./src", import.meta.url).pathname },
   },
   test: {
-    include: ["src/**/*.test.ts", "relay/src/**/*.test.ts"],
+    include: ["src/**/*.test.ts"],
   },
 });

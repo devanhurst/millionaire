@@ -1,11 +1,13 @@
 // The site: the built SPA as static assets, plus a Worker that hands
-// /parties/* to the relay (relay/wrangler.toml), which must be deployed first.
+// /parties/* to the relay (../relay/wrangler.toml), which must be deployed first.
+// Wrangler runs the build command from where it was invoked (the repo root in
+// Workers Builds), not from this directory, hence `-w millionaire-client`.
 {
   "name": "millionaire-client",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "build": {
-    "command": "npm run build"
+    "command": "npm -w millionaire-client run build"
   },
   "assets": {
     "directory": "./dist",
