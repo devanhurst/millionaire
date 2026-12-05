@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, type Component } from "vue";
+import { computed, onBeforeUnmount, ref, type Component } from "vue";
 import { useRoute } from "vue-router";
 import { startLocalView } from "@/state/store";
 import { connectDisplay } from "@/sync/displayConnection";
@@ -39,6 +39,22 @@ const layers = computed(() => {
 // so the lights and the graphics read as they would on air.
 const preview = route.query.preview !== undefined;
 
+// The graphics are laid out in pixels for a 1920×1080 frame, so they render on
+// a stage of that size, scaled to fit the window and centred. A window of any
+// other shape gets bars rather than graphics that drift out of line.
+const STAGE_WIDTH = 1920;
+const STAGE_HEIGHT = 1080;
+const scale = ref(1);
+const fit = () =>
+  (scale.value = Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT));
+fit();
+window.addEventListener("resize", fit);
+onBeforeUnmount(() => window.removeEventListener("resize", fit));
+
+// Screens fill a monitor, so their bars are black; overlays keep them clear
+// for OBS.
+const screen = computed(() => ["host-screen", "player-screen"].includes(route.params.graphic as string));
+
 const room = typeof route.query.room === "string" ? route.query.room : null;
 const key = typeof route.query.key === "string" ? route.query.key : null;
 const remote = room && key ? connectDisplay(room, key) : null;
@@ -46,12 +62,19 @@ if (!remote) startLocalView();
 </script>
 
 <template>
-  <div class="view" :class="{ preview }">
-    <component :is="layer" v-for="(layer, index) in layers" :key="index" />
-    <div v-if="remote && !remote.everConnected.value" class="connecting">
-      {{ remote.problem.value ?? `Connecting to room ${room}…` }}
+  <div class="view" :class="{ screen }">
+    <div
+      class="stage"
+      :class="{ preview }"
+      :style="{ width: `${STAGE_WIDTH}px`, height: `${STAGE_HEIGHT}px`, transform: `translate(-50%, -50%) scale(${scale})` }"
+      data-testid="stage"
+    >
+      <component :is="layer" v-for="(layer, index) in layers" :key="index" />
+      <div v-if="remote && !remote.everConnected.value" class="connecting">
+        {{ remote.problem.value ?? `Connecting to room ${room}…` }}
+      </div>
+      <div v-if="!layers.length" class="connecting">Unknown graphic “{{ route.params.graphic }}”.</div>
     </div>
-    <div v-if="!layers.length" class="connecting">Unknown graphic “{{ route.params.graphic }}”.</div>
   </div>
 </template>
 
@@ -60,9 +83,23 @@ if (!remote) startLocalView();
   position: relative;
   width: 100vw;
   height: 100vh;
+  overflow: hidden;
 }
 
-.view.preview {
+.view.screen {
+  background: black;
+}
+
+/* Clipped, so graphics waiting off the edge don't show in the bars. */
+.stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: hidden;
+  transform-origin: center;
+}
+
+.stage.preview {
   background: radial-gradient(ellipse at 50% 40%, #6b7896 0%, #2b3350 55%, #0b1030 100%);
 }
 

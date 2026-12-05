@@ -91,6 +91,11 @@ camera feeds:
 | `/view/program` | Lights, money tree and game graphic layered in one source |
 | `/view/ask-the-audience`, `/view/phone-a-friend` | Those lifeline graphics on their own, if you'd rather layer them separately (don't also use them with the game graphic) |
 
+Every view draws a 16:9 frame laid out for 1920×1080 and scales it to fit its
+window, so the graphics stay in line at any size. A window of another shape gets
+bars: black on the host and player screens, transparent on the broadcast
+graphics.
+
 In a normal browser tab, autoplay rules may block sound until you click the page.
 The sound view shows a button when that happens. OBS browser sources play
 without it. The control page's soundboard can also play sounds in its own tab.
