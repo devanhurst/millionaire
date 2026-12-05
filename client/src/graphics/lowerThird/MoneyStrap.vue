@@ -3,28 +3,16 @@ defineProps<{ value: string }>();
 </script>
 
 <template>
-  <div class="lower-third--container">
-    <div class="money-strap">
-      <div class="money-strap--text-container">
-        <div class="money-strap--diamond">◆</div>
-        <div class="money-strap--text">{{ value }}</div>
-        <div class="money-strap--diamond">◆</div>
-      </div>
+  <div class="money-strap">
+    <div class="money-strap--text-container">
+      <div class="money-strap--diamond">◆</div>
+      <div class="money-strap--text">{{ value }}</div>
+      <div class="money-strap--diamond">◆</div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.lower-third--container {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  padding-bottom: 70px;
-  font-family: "Conduit";
-}
-
 .money-strap {
   background-image: url("../../assets/images/lozenges/money-strap.png");
   background-repeat: no-repeat;
