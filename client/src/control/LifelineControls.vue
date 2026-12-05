@@ -5,12 +5,21 @@ import { LIFELINES, type LifelineInfo } from "./lifelines";
 import { lifelinePlayable, lifelineUsedThisQuestion } from "./useShowFlow";
 import PhoneAFriendControl from "./PhoneAFriendControl.vue";
 import AudienceControl from "./AudienceControl.vue";
+import { usePhoneAFriendClock } from "@/graphics/lifelines/usePhoneAFriendClock";
 
 function status(lifeline: LifelineInfo) {
   if (lifelineUsedThisQuestion(lifeline.id)) return "this question";
   if (!state.game.lifelines[lifeline.id]) return "used";
   return lifelinePlayable(lifeline.id) ? "ready" : "unavailable";
 }
+
+// The clock's controls go once the call is over, ended early or out of time.
+const pafClock = usePhoneAFriendClock();
+const showPhoneAFriend = computed(
+  () =>
+    lifelineUsedThisQuestion("phone-a-friend") &&
+    (state.presentation.phoneAFriend.startedAt === null || pafClock.visible.value),
+);
 
 const ata = computed(() => state.askTheAudience);
 const showAudience = computed(
@@ -62,7 +71,7 @@ const showAudience = computed(
       </button>
     </div>
 
-    <PhoneAFriendControl v-if="lifelineUsedThisQuestion('phone-a-friend')" />
+    <PhoneAFriendControl v-if="showPhoneAFriend" />
     <AudienceControl v-if="showAudience" />
   </div>
 </template>
