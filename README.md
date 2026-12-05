@@ -78,22 +78,18 @@ Other scripts: `npm run typecheck`, `npm test`, `npm run build`.
 
 ### Configuration
 
-Set these at build time (e.g. in `.env.production.local`):
+Production needs none: the site's Worker serves the relay at `/parties/*` on
+its own domain. Two optional build-time variables:
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_RELAY_HOST` | Host of the deployed relay, e.g. `millionaire-relay.<account>.workers.dev`. Without it, remote displays and voting are disabled and Ask the Audience takes manually entered results. |
-| `VITE_PUBLIC_URL` | The URL phones and remote machines use to reach this site, if it differs from where the control page is open (for example when running locally). Used for the voting address and QR code on screen and for copied display links. Short is best: viewers type it. |
+| `VITE_RELAY_HOST` | Where the relay is, if not on the page's own host. Development sets it to `wrangler dev`'s address in `.env.development`. |
+| `VITE_PUBLIC_URL` | The URL phones and remote machines use to reach this site, if it differs from where the control page is open (for example when running the control page locally). Used for the voting address and QR code on screen and for copied display links. Short is best, since viewers type it. |
 
-### Deploying to Cloudflare
+### Deploying
 
-```bash
-npm run deploy:relay                                       # the relay Worker
-VITE_RELAY_HOST=millionaire-relay.<account>.workers.dev npm run deploy   # the static site
-```
-
-The site can also be served by any static host. `npm run build` writes it to
-`dist/`, and the host must serve `index.html` for unknown paths.
+Both Workers deploy from GitHub with Cloudflare Workers Builds. See
+[docs/deployment.md](docs/deployment.md) for the dashboard setup and custom domains.
 
 ## Question stacks
 

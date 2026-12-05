@@ -1,0 +1,56 @@
+# Deployment
+
+Two Cloudflare Workers, each deployed by **Workers Builds** on every push to
+`main`:
+
+| Worker | Config | What it is |
+| --- | --- | --- |
+| `millionaire-relay` | `relay/wrangler.toml` | The Durable Object relay. Not public on its own. |
+| `millionaire` | `wrangler.jsonc` | The site: static assets, plus a small Worker (`worker/index.ts`) that hands `/parties/*` to the relay over a service binding |
+
+Because the relay is reached through the site, the site's address is the only
+address. Rooms, sockets and the audience URL all follow whichever domain serves
+the site, with no build setting. The relay must exist before the site
+deploys, since the site's service binding names it.
+
+## First-time setup
+
+In the Cloudflare dashboard, **Workers & Pages → Create → Import a repository**,
+pick `devanhurst/millionaire`, and create the relay first:
+
+| Setting | `millionaire-relay` | `millionaire` |
+| --- | --- | --- |
+| Project name | `millionaire-relay` | `millionaire` |
+| Root directory | `/` | `/` |
+| Build command | *(leave empty)* | *(leave empty)* |
+| Deploy command | `npx wrangler deploy -c relay/wrangler.toml` | `npx wrangler deploy -c wrangler.jsonc` |
+| Builds for non-production branches | Off | On, with `npx wrangler versions upload -c wrangler.jsonc` |
+
+- **Root directory stays `/`.** npm workspaces keep one lockfile at the root,
+  and Cloudflare's install runs there.
+- **Leave the build command empty.** The site's build lives in the `build`
+  block of `wrangler.jsonc`, so `wrangler deploy` runs it.
+- The relay builds only from `main`: a branch version of a Durable Object
+  Worker would share production's rooms, so there is nothing to gain from it.
+- If Cloudflare's GitHub app only has access to selected repositories, grant it
+  `millionaire`.
+
+The project name must match the `name` in the Worker's config, or the deploy
+creates a second Worker.
+
+The site is then live at `https://millionaire.<your-subdomain>.workers.dev`.
+Open `/control` there to run a game.
+
+## Custom domain
+
+Add it to the `millionaire` Worker under **Settings → Domains & Routes → Add →
+Custom domain**. Nothing needs rebuilding: the on-screen voting address, QR code
+and room connections all use whatever domain the page is served from.
+
+## By hand
+
+```bash
+npx wrangler login
+npm run deploy:relay
+npm run deploy
+```
