@@ -3,7 +3,10 @@ import { KEEPALIVE_PING, PARTY, type ClientMessage, type RelayMessage } from "./
 
 const PING_INTERVAL_MS = 25_000;
 
-export const relayHost: string | null = import.meta.env.VITE_RELAY_HOST || null;
+// In production the site's own Worker forwards /parties/* to the relay, so the
+// relay lives wherever the page does. Development points at `wrangler dev`.
+export const relayHost: string | null =
+  import.meta.env.VITE_RELAY_HOST || (typeof window === "undefined" ? null : window.location.host);
 
 export interface RelaySocket {
   socket: PartySocket;
@@ -21,7 +24,7 @@ export function openRelaySocket(
     onClose?(code: number, reason: string): void;
   },
 ): RelaySocket {
-  if (!relayHost) throw new Error("VITE_RELAY_HOST is not configured");
+  if (!relayHost) throw new Error("No relay host");
 
   const socket = new PartySocket({
     host: relayHost,
