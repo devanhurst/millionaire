@@ -10,11 +10,12 @@ import {
   tallyVotes,
   voteShares,
 } from "@/state/actions";
-import { voteHost } from "@/lib/voteUrl";
+import { hackboxHost } from "@/lib/hackbox";
 
 const ata = computed(() => state.askTheAudience);
 const counts = computed(() => tallyVotes(ata.value.votes));
 const liveShares = computed(() => voteShares(counts.value));
+const audienceReady = computed(() => state.audience.online && state.audience.status === "online");
 const totalVotes = computed(() => Object.keys(ata.value.votes).length);
 
 const phase = computed(() => {
@@ -39,13 +40,13 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
         <p class="text-sm font-semibold">Ask the Audience</p>
         <p class="text-xs text-muted">
           <template v-if="phase === 'ready'">
-            <template v-if="state.room.online">
-              Room {{ state.room.code }} is on screen: the audience joins at {{ voteHost }}.
+            <template v-if="audienceReady">
+              Room {{ state.audience.code }} is on screen: the audience joins at {{ hackboxHost }}.
             </template>
-            <template v-else>The room is offline, so enter the results by hand.</template>
+            <template v-else>The audience room isn't open, so enter the results by hand.</template>
           </template>
           <template v-else-if="phase === 'voting'">
-            Voting is open: {{ totalVotes }} of {{ state.room.presence.audience }} have voted.
+            Voting is open: {{ totalVotes }} of {{ state.audience.members }} have voted.
           </template>
           <template v-else-if="phase === 'revealed'">The results are on screen.</template>
           <template v-else>The graph is hidden.</template>
@@ -71,7 +72,7 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
           v-if="phase === 'ready'"
           icon="i-lucide-vote"
           label="Open voting"
-          :disabled="!state.room.online"
+          :disabled="!audienceReady"
           @click="startVoting()"
         />
         <UButton

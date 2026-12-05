@@ -93,6 +93,7 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
     askTheAudience: section("askTheAudience"),
     presentation: section("presentation"),
     room: section("room"),
+    audience: section("audience"),
   };
 }
 
@@ -110,9 +111,14 @@ export function startControl() {
   role = "control";
   const persisted = loadPersisted();
   if (persisted) {
+    // Connections belong to the page that made them, so a reload starts each
+    // one afresh; the codes and keys carry over.
     persisted.room.status = "offline";
     persisted.room.error = null;
-    persisted.room.presence = { displays: 0, audience: 0 };
+    persisted.room.presence = { displays: 0 };
+    persisted.audience.status = "offline";
+    persisted.audience.error = null;
+    persisted.audience.members = 0;
     Object.assign(state, persisted);
   }
 

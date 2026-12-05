@@ -1,31 +1,19 @@
 // Shared by the client and the relay Worker, so it must stay free of DOM and
 // app imports. The relay treats `state` and `event` payloads as opaque.
 
-export type Letter = "A" | "B" | "C" | "D";
-
-export interface AudienceView {
-  voting: boolean;
-  voteId: string | null;
-  question: { text: string; answers: Record<Letter, string> } | null;
-}
-
 export type ClientMessage =
-  | { type: "identify"; role: "host"; token: string; displayKey: string }
-  | { type: "identify"; role: "display"; key: string }
-  | { type: "identify"; role: "audience"; voterId: string }
-  | { type: "state"; state: unknown; sentAt: number; to?: string }
-  | { type: "event"; event: unknown }
-  | { type: "audience"; audience: AudienceView; to?: string }
-  | { type: "vote"; voteId: string; answer: Letter };
+  | { type: "identify"; role: "host"; token: string; displayKeys: Record<string, string> }
+  | { type: "identify"; role: "display"; graphic: string; key: string }
+  // To one display (`to`), or to every display of the listed graphics.
+  | { type: "state"; state: unknown; sentAt: number; to?: string; graphics?: string[] }
+  | { type: "event"; event: unknown };
 
 export type RelayMessage =
-  | { type: "identified"; role: "host" | "display" | "audience" }
-  | { type: "hello"; connId: string; role: "display" | "audience" }
-  | { type: "vote"; voterId: string; voteId: string; answer: Letter }
-  | { type: "presence"; displays: number; audience: number }
+  | { type: "identified"; role: "host" | "display" }
+  | { type: "hello"; connId: string; graphic: string }
+  | { type: "presence"; displays: number }
   | { type: "state"; state: unknown; sentAt: number }
-  | { type: "event"; event: unknown }
-  | { type: "audience"; audience: AudienceView };
+  | { type: "event"; event: unknown };
 
 export const CloseCode = {
   NoHost: 4000,

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { defineShortcuts } from "@nuxt/ui/composables";
 import { startControl, state } from "@/state/store";
 import { useRelayHost } from "@/sync/relayHost";
+import { useHackboxHost } from "@/sync/hackboxHost";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { lockAnswer, newGame, sfx, toggleAnswerVisibility, toggleMoneyTree } from "@/state/actions";
 import StageCard from "@/control/StageCard.vue";
@@ -18,6 +19,7 @@ import "@/control/control.css";
 
 startControl();
 useRelayHost();
+useHackboxHost();
 
 // Nuxt UI's dark palette keys off the root element; modals and slideovers are
 // teleported to the body, so the class goes on <html>.
@@ -40,17 +42,19 @@ const LIGHTS_LABEL: Record<string, string> = {
   "round-3": "Lights: round 3",
 };
 
-const roomBadge = computed(() => {
-  const room = state.room;
-  if (!room.online) return { color: "neutral" as const, label: "Room offline", icon: "i-lucide-wifi-off" };
-  if (room.status === "online") {
+const audienceBadge = computed(() => {
+  const audience = state.audience;
+  if (audience.status === "error") {
+    return { color: "error" as const, label: "Audience error", icon: "i-lucide-triangle-alert" };
+  }
+  if (!audience.online) return { color: "neutral" as const, label: "Audience closed", icon: "i-lucide-users" };
+  if (audience.status === "online") {
     return {
       color: "success" as const,
-      label: `Room ${room.code} · ${room.presence.audience} in audience`,
+      label: `Audience ${audience.code} · ${audience.members}`,
       icon: "i-lucide-users",
     };
   }
-  if (room.status === "error") return { color: "error" as const, label: "Room error", icon: "i-lucide-triangle-alert" };
   return { color: "warning" as const, label: "Connecting…", icon: "i-lucide-loader" };
 });
 
@@ -70,7 +74,7 @@ const SHORTCUTS = [
   { keys: ["Space"], label: "Do the next step" },
   { keys: ["A", "B", "C", "D"], label: "Show an answer, then lock it in" },
   ...LIFELINES.map((lifeline) => ({ keys: [lifeline.shortcut], label: `Play ${lifeline.label}` })),
-  { keys: ["H"], label: "Hide or show answers on this page" },
+  { keys: ["H"], label: "Hide or show the correct answer on this page" },
   { keys: ["M"], label: "Show or hide the money tree" },
   { keys: ["X"], label: "Stop all sound" },
   { keys: ["?"], label: "Show these shortcuts" },
@@ -117,12 +121,12 @@ defineShortcuts({
           </div>
           <div class="flex-1" />
           <UButton
-            :color="roomBadge.color"
+            :color="audienceBadge.color"
             variant="subtle"
             size="sm"
-            :icon="roomBadge.icon"
-            :label="roomBadge.label"
-            data-testid="room-badge"
+            :icon="audienceBadge.icon"
+            :label="audienceBadge.label"
+            data-testid="audience-badge"
             @click="displaysOpen = true"
           />
           <UTooltip
@@ -164,7 +168,7 @@ defineShortcuts({
       </main>
     </div>
 
-    <USlideover v-model:open="displaysOpen" title="Displays & room" :ui="{ content: 'max-w-xl' }">
+    <USlideover v-model:open="displaysOpen" title="Audience & displays" :ui="{ content: 'max-w-xl' }">
       <template #body><DisplaysPanel /></template>
     </USlideover>
 

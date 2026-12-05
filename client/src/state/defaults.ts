@@ -1,5 +1,6 @@
 import type {
   AskTheAudienceState,
+  AudienceState,
   GameSnapshot,
   GameState,
   PresentationState,
@@ -46,11 +47,19 @@ export const defaultPresentationState = (): PresentationState => ({
 
 export const defaultRoomState = (): RoomState => ({
   code: null,
-  displayKey: null,
+  displayKeys: null,
   online: false,
   status: "offline",
   error: null,
-  presence: { displays: 0, audience: 0 },
+  presence: { displays: 0 },
+});
+
+export const defaultAudienceState = (): AudienceState => ({
+  code: null,
+  online: false,
+  status: "offline",
+  error: null,
+  members: 0,
 });
 
 export const defaultSnapshot = (): GameSnapshot => ({
@@ -61,4 +70,5 @@ export const defaultSnapshot = (): GameSnapshot => ({
   askTheAudience: defaultAskTheAudienceState(),
   presentation: defaultPresentationState(),
   room: defaultRoomState(),
+  audience: defaultAudienceState(),
 });

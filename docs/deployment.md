@@ -9,8 +9,9 @@ Two Cloudflare Workers, each deployed by **Workers Builds** on every push to
 | `millionaire-client` | `client/wrangler.jsonc` | The site: static assets, plus a small Worker (`client/worker/index.ts`) that hands `/parties/*` to the relay over a service binding |
 
 Because the relay is reached through the site, the site's address is the only
-address. Rooms, sockets and the audience URL all follow whichever domain serves
-the site, with no build setting. The relay must exist before the site
+address. Rooms, sockets and display links all follow whichever domain serves
+the site, with no build setting. Audience voting runs on Hackbox, so it needs
+nothing deployed here. The relay must exist before the site
 deploys, since the site's service binding names it.
 
 ## First-time setup
@@ -45,8 +46,8 @@ Open `/control` there to run a game.
 ## Custom domain
 
 Add it to the `millionaire-client` Worker under **Settings → Domains & Routes → Add →
-Custom domain**. Nothing needs rebuilding: the on-screen voting address, QR code
-and room connections all use whatever domain the page is served from.
+Custom domain**. Nothing needs rebuilding: room connections and display links
+use whatever domain the page is served from.
 
 ## By hand
 
