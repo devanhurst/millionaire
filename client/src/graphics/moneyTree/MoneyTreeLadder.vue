@@ -39,6 +39,9 @@ const steps = computed(() => state.questionStack.filter((question) => question.v
   display: flex;
   flex-direction: column;
   gap: 30px;
+  /* The broadcast panel's width, so the lifelines sit over the values the
+     same way wherever the ladder is shown. */
+  width: 750px;
 }
 
 .money-tree--steps {
