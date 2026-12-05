@@ -6,7 +6,7 @@ Two Cloudflare Workers, each deployed by **Workers Builds** on every push to
 | Worker | Config | What it is |
 | --- | --- | --- |
 | `millionaire-relay` | `relay/wrangler.toml` | The Durable Object relay. Not public on its own. |
-| `millionaire` | `wrangler.jsonc` | The site: static assets, plus a small Worker (`worker/index.ts`) that hands `/parties/*` to the relay over a service binding |
+| `millionaire-client` | `wrangler.jsonc` | The site: static assets, plus a small Worker (`worker/index.ts`) that hands `/parties/*` to the relay over a service binding |
 
 Because the relay is reached through the site, the site's address is the only
 address. Rooms, sockets and the audience URL all follow whichever domain serves
@@ -18,9 +18,9 @@ deploys, since the site's service binding names it.
 In the Cloudflare dashboard, **Workers & Pages → Create → Import a repository**,
 pick `devanhurst/millionaire`, and create the relay first:
 
-| Setting | `millionaire-relay` | `millionaire` |
+| Setting | `millionaire-relay` | `millionaire-client` |
 | --- | --- | --- |
-| Project name | `millionaire-relay` | `millionaire` |
+| Project name | `millionaire-relay` | `millionaire-client` |
 | Root directory | `/` | `/` |
 | Build command | *(leave empty)* | *(leave empty)* |
 | Deploy command | `npx wrangler deploy -c relay/wrangler.toml` | `npx wrangler deploy -c wrangler.jsonc` |
@@ -38,12 +38,12 @@ pick `devanhurst/millionaire`, and create the relay first:
 The project name must match the `name` in the Worker's config, or the deploy
 creates a second Worker.
 
-The site is then live at `https://millionaire.<your-subdomain>.workers.dev`.
+The site is then live at `https://millionaire-client.<your-subdomain>.workers.dev`.
 Open `/control` there to run a game.
 
 ## Custom domain
 
-Add it to the `millionaire` Worker under **Settings → Domains & Routes → Add →
+Add it to the `millionaire-client` Worker under **Settings → Domains & Routes → Add →
 Custom domain**. Nothing needs rebuilding: the on-screen voting address, QR code
 and room connections all use whatever domain the page is served from.
 
