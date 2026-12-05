@@ -3,6 +3,7 @@ import { startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
 import { lockAnswer, newGame, revealCorrectAnswer, showAllAnswers, useFiftyFifty } from "@/state/actions";
 import { nextHiddenAnswer, nextStep } from "./useShowFlow";
+import { hideAnswers } from "./useHideAnswers";
 
 const run = () => nextStep.value.run?.();
 
@@ -41,6 +42,16 @@ describe("the next step through a game", () => {
     expect(nextStep.value.label).toBe("Clear the money strap");
     run();
     expect(nextStep.value.label).toBe("Fire question 2");
+  });
+
+  it("keeps the next answer's text off the button while answers are hidden", () => {
+    run();
+    run();
+    expect(nextStep.value.detail).toBe(state.question.question?.answers.A);
+    hideAnswers.value = true;
+    expect(nextStep.value.label).toBe("Show answer A");
+    expect(nextStep.value.detail).toBeUndefined();
+    hideAnswers.value = false;
   });
 
   it("offers no answer to show once 50:50 has picked the survivors", () => {

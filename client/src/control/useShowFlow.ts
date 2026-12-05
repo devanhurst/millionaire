@@ -11,6 +11,7 @@ import {
   revealCorrectAnswer,
   showAnswer,
 } from "@/state/actions";
+import { hideAnswers } from "./useHideAnswers";
 
 export type StepColor = "primary" | "secondary" | "success" | "error" | "neutral";
 
@@ -100,7 +101,7 @@ export const nextStep = computed<Step>(() => {
     if (hidden) {
       return {
         label: `Show answer ${hidden}`,
-        detail: current.answers[hidden],
+        detail: hideAnswers.value ? undefined : current.answers[hidden],
         icon: "i-lucide-eye",
         color: "secondary",
         run: () => showAnswer(hidden),

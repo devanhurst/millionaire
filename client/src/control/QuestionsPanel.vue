@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/money";
 import { questionsFromCsv } from "@/lib/loadCsv";
 import { allAs, ogiOgas } from "@/lib/questionStacks";
 import type { Question } from "@/types";
+import { hideAnswers } from "./useHideAnswers";
 
 const toast = useToast();
 const file = ref<File | null>(null);
@@ -65,7 +66,7 @@ watch(file, async (chosen) => {
           </span>
           <span class="flex-1 min-w-0">
             <span class="block truncate">{{ question.text }}</span>
-            <span class="block text-xs text-muted truncate">
+            <span v-if="!hideAnswers" class="block text-xs text-muted truncate">
               {{ question.correctAnswer }}: {{ question.answers[question.correctAnswer] }}
             </span>
           </span>

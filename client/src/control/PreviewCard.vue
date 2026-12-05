@@ -1,16 +1,26 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { hideAnswers } from "./useHideAnswers";
 
-const VIEWS = [
+// The host screen shows every answer and whether the locked one is right, so
+// it is off while answers are hidden.
+const views = computed(() => [
   { value: "program", label: "Program", icon: "i-lucide-clapperboard" },
-  { value: "host-screen", label: "Host", icon: "i-lucide-mic-vocal" },
+  { value: "host-screen", label: "Host", icon: "i-lucide-mic-vocal", disabled: hideAnswers.value },
   { value: "player-screen", label: "Player", icon: "i-lucide-user" },
-];
+]);
 
 const STORAGE_KEY = "millionaire:control:preview";
 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
 const view = ref<string>(saved.view ?? "program");
 const collapsed = ref<boolean>(saved.collapsed ?? false);
+watch(
+  hideAnswers,
+  (hidden) => {
+    if (hidden && view.value === "host-screen") view.value = "program";
+  },
+  { immediate: true },
+);
 watch([view, collapsed], () =>
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ view: view.value, collapsed: collapsed.value })),
 );
@@ -40,7 +50,7 @@ const openWindow = () => window.open(`/view/${view.value}`, `millionaire-${view.
   <UCard :ui="{ header: 'px-3 py-2 sm:px-3', body: 'p-0 sm:p-0' }">
     <template #header>
       <div class="flex items-center justify-between gap-2">
-        <UTabs v-model="view" :items="VIEWS" size="xs" variant="pill" :content="false" />
+        <UTabs v-model="view" :items="views" size="xs" variant="pill" :content="false" />
         <div class="flex items-center">
           <UButton
             icon="i-lucide-external-link"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
@@ -18,6 +18,7 @@ import {
   nextStep,
 } from "./useShowFlow";
 import LifelineControls from "./LifelineControls.vue";
+import { hideAnswers } from "./useHideAnswers";
 
 const question = computed(() => state.question);
 const current = computed(() => question.value.question);
@@ -62,6 +63,18 @@ const TILE_HINTS: Record<TileState, string> = {
 };
 
 const anyHidden = computed(() => nextHiddenAnswer.value !== null);
+
+// With answers hidden, an answer's text appears here only once it is on screen
+// (or the answer is revealed), and the correct one isn't marked until then.
+const concealed = (letter: OptionLetter) =>
+  hideAnswers.value && !question.value.answerVisibility[letter] && !question.value.answerRevealed;
+const markCorrect = computed(() => !hideAnswers.value && !question.value.answerRevealed);
+
+// A question note can give the answer away, so with answers hidden it opens
+// only on request, and closes again for each new question.
+const noteOpen = ref(false);
+watch(() => current.value?.number, () => (noteOpen.value = false));
+const showNote = computed(() => !hideAnswers.value || question.value.answerRevealed || noteOpen.value);
 const confettiRunning = computed(() => state.presentation.confettiStartedAt !== null);
 </script>
 
@@ -147,9 +160,12 @@ const confettiRunning = computed(() => state.presentation.confettiStartedAt !== 
             >
               {{ letter }}:
             </span>
-            <span class="font-show text-2xl truncate flex-1">{{ current.answers[letter] }}</span>
+            <span v-if="concealed(letter)" class="flex-1 text-sm uppercase tracking-widest text-dimmed" data-concealed>
+              Hidden
+            </span>
+            <span v-else class="font-show text-2xl truncate flex-1">{{ current.answers[letter] }}</span>
             <UIcon
-              v-if="current.correctAnswer === letter && !question.answerRevealed"
+              v-if="current.correctAnswer === letter && markCorrect"
               name="i-lucide-check"
               class="size-5 text-correct shrink-0"
               :class="{ 'text-black/70': tileState(letter) === 'locked' }"
@@ -178,12 +194,22 @@ const confettiRunning = computed(() => state.presentation.confettiStartedAt !== 
           :class="current.questionNote && question.answerRevealed && current.answerNote ? 'md:grid-cols-2' : ''"
         >
           <UAlert
-            v-if="current.questionNote"
+            v-if="current.questionNote && showNote"
             color="secondary"
             variant="soft"
             icon="i-lucide-notebook-pen"
             title="Question note"
             :description="current.questionNote"
+          />
+          <UButton
+            v-else-if="current.questionNote"
+            color="secondary"
+            variant="soft"
+            icon="i-lucide-notebook-pen"
+            label="Show the question note (hidden in case it gives the answer away)"
+            class="justify-start"
+            data-testid="show-note"
+            @click="noteOpen = true"
           />
           <UAlert
             v-if="question.answerRevealed && current.answerNote"
