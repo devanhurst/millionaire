@@ -61,8 +61,11 @@ defineProps<{ value: string }>();
 
 .money-strap--text {
   font-family: "Copperplate";
-  font-size: 140px;
-  color: #f39b1c;
-  text-shadow: 0px 0px 20px black;
+  font-size: 128px;
+  letter-spacing: 4px;
+  color: #f7d7a6;
+  text-shadow:
+    0 0 6px rgb(0 0 0 / 55%),
+    0 0 14px rgb(243 155 28 / 45%);
 }
 </style>
