@@ -19,7 +19,13 @@ export function sfx(sound: SfxAction) {
 }
 
 export const nextQuestion = (): Question | undefined =>
-  state.questionStack[state.game.correctAnswers];
+  state.game.over ? undefined : state.questionStack[state.game.correctAnswers];
+
+// Whether the next question opens with a lights-down cue that hasn't played yet.
+export function lightsDownPending(): boolean {
+  const question = nextQuestion();
+  return !!question && !SHARES_FIRST_BED.includes(question.number) && state.presentation.lights === "up";
+}
 
 function lightsFor(questionNumber: number): LightState {
   if (questionNumber <= 5) return "round-1";
@@ -56,6 +62,18 @@ export function killQuestion() {
   });
 }
 
+export function showAnswer(letter: OptionLetter) {
+  mutate((draft) => {
+    draft.question.answerVisibility[letter] = true;
+  });
+}
+
+export function showAllAnswers() {
+  mutate((draft) => {
+    for (const letter of OPTION_LETTERS) draft.question.answerVisibility[letter] = true;
+  });
+}
+
 export function toggleAnswerVisibility(letter: OptionLetter) {
   mutate((draft) => {
     draft.question.answerVisibility[letter] = !draft.question.answerVisibility[letter];
@@ -63,6 +81,7 @@ export function toggleAnswerVisibility(letter: OptionLetter) {
 }
 
 export function lockAnswer(letter: OptionLetter) {
+  if (state.question.answerRevealed) return;
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
   });
@@ -76,11 +95,15 @@ export function revealCorrectAnswer() {
   if (!question) return;
   const isCorrect = state.question.lockedAnswer === question.correctAnswer;
   const { number } = question;
+  const isLast = number >= state.questionStack.length;
 
+  // A wrong answer or a walk-away (revealing with nothing locked) ends the
+  // game, and so does winning the last question.
   mutate((draft) => {
     draft.question.answerRevealed = true;
     draft.presentation.lights = "up";
     if (isCorrect) draft.game.correctAnswers += 1;
+    if (!isCorrect || isLast) draft.game.over = true;
   });
 
   if (isCorrect) {
@@ -111,6 +134,7 @@ export function useFiftyFifty() {
       [question.correctAnswer]: true,
     };
     draft.game.lifelines["fifty-fifty"] = false;
+    draft.question.lifelinesUsed.push("fifty-fifty");
   });
   sfx({ action: "sting", cue: "lifelines:fifty-fifty" });
 }
@@ -118,6 +142,7 @@ export function useFiftyFifty() {
 export function usePhoneAFriend() {
   mutate((draft) => {
     draft.game.lifelines["phone-a-friend"] = false;
+    draft.question.lifelinesUsed.push("phone-a-friend");
   });
   sfx({ action: "play", cue: "lifelines:phone-a-friend:prelude" });
 }
@@ -125,6 +150,7 @@ export function usePhoneAFriend() {
 export function useAskTheAudience() {
   mutate((draft) => {
     draft.game.lifelines["ask-the-audience"] = false;
+    draft.question.lifelinesUsed.push("ask-the-audience");
     draft.askTheAudience.roomCodeRevealed = true;
   });
   sfx({ action: "play", cue: "lifelines:ask-the-audience:prelude" });
@@ -215,6 +241,7 @@ export function endPhoneAFriendEarly() {
 export function setCorrectAnswers(count: number) {
   mutate((draft) => {
     draft.game.correctAnswers = count;
+    draft.game.over = false;
   });
 }
 

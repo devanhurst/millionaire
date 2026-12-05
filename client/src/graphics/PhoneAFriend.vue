@@ -16,7 +16,7 @@ const { visible, tenthsLeft } = usePhoneAFriendClock();
   position: absolute;
   top: 200px;
   right: 350px;
-  transform: translateX(1000px);
+  transform: translateX(calc(100% + 400px));
   transition: transform 0.7s ease;
 }
 

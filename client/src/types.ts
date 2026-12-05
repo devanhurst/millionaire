@@ -18,6 +18,8 @@ export interface Question {
 export interface GameState {
   correctAnswers: number;
   lifelines: Record<Lifeline, boolean>;
+  // Set when the contestant answers wrong, walks away or wins the top prize.
+  over: boolean;
 }
 
 export interface QuestionState {
@@ -25,6 +27,8 @@ export interface QuestionState {
   lockedAnswer: OptionLetter | null;
   answerRevealed: boolean;
   answerVisibility: Record<OptionLetter, boolean>;
+  // Lifelines played on this question, in order.
+  lifelinesUsed: Lifeline[];
 }
 
 export interface AskTheAudienceState {

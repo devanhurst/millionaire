@@ -79,10 +79,27 @@ export function emit(event: GameEvent) {
   postLocal({ t: "event", event });
 }
 
+// A game saved by an older version can lack fields added since, so each
+// section is filled in from the defaults.
+function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
+  const defaults = defaultSnapshot();
+  const section = <K extends keyof GameSnapshot>(key: K) =>
+    ({ ...(defaults[key] as object), ...(saved[key] as object) }) as GameSnapshot[K];
+  return {
+    ...defaults,
+    ...saved,
+    game: section("game"),
+    question: section("question"),
+    askTheAudience: section("askTheAudience"),
+    presentation: section("presentation"),
+    room: section("room"),
+  };
+}
+
 function loadPersisted(): GameSnapshot | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...defaultSnapshot(), ...JSON.parse(raw) } : null;
+    return raw ? withDefaults(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
