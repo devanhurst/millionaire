@@ -42,8 +42,11 @@ closes.
 
 The control page is built around one big button at the bottom of the stage: it
 always shows the next step in the show (lights down, fire the question, show
-each answer, reveal, clear the money strap) and **Space** presses it. The rest
-is a click away:
+each answer, reveal, clear the money strap) and **Space** presses it. After a
+correct answer, clearing the money strap and the next question's lights-down are
+independent: the big button offers lights down, and a button beside it clears
+the strap, so either can go first.
+The rest is a click away:
 
 - **Answers**: click a hidden answer to show it, and a shown one to lock it in.
   The correct answer has a check mark that only the control page shows.
@@ -96,6 +99,11 @@ camera feeds:
 | `/view/sound` | All sound cues; add `?sound` to any other view to include them |
 | `/view/program` | Lights, money tree and game graphic layered in one source |
 | `/view/ask-the-audience`, `/view/phone-a-friend` | Those lifeline graphics on their own, if you'd rather layer them separately (don't also use them with the game graphic) |
+
+Every view draws a 16:9 frame laid out for 1920×1080 and scales it to fit its
+window, so the graphics stay in line at any size. A window of another shape gets
+bars: black on the host and player screens, transparent on the broadcast
+graphics.
 
 In a normal browser tab, autoplay rules may block sound until you click the page.
 The sound view shows a button when that happens. OBS browser sources play

@@ -28,7 +28,7 @@ import MoneyTreeLadder from "./MoneyTreeLadder.vue";
   justify-content: center;
   background-image: url("../../assets/images/money-tree/bg.png");
   background-size: cover;
-  height: 100vh;
+  height: 100%;
   width: 750px;
   transform: translateX(750px);
   transition: transform 0.7s ease;
