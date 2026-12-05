@@ -76,6 +76,9 @@ panel links every graphic.
 
 Other scripts: `npm run typecheck`, `npm test`, `npm run build`.
 
+The repo is two npm workspaces: `client/` (the Vue app and the site Worker)
+and `relay/` (the Durable Object relay). Run scripts from the root.
+
 ### Configuration
 
 Production needs none: the site's Worker serves the relay at `/parties/*` on

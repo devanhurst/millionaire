@@ -6,7 +6,7 @@ import {
   type ClientMessage,
   type Letter,
   type RelayMessage,
-} from "../../src/sync/protocol";
+} from "../../client/src/sync/protocol";
 
 type ConnState =
   | { role: "host" }
