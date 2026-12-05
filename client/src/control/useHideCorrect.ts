@@ -1,9 +1,10 @@
 import { ref, watch } from "vue";
 
 // For a host running the game alone from the control page: while on, the page
-// shows no answer the audience hasn't seen yet, nor which one is correct.
+// doesn't give away which answer is correct until it is revealed. The answers
+// and the question note still show, since they help the host read.
 // A setting of this browser only; the graphics are unaffected.
-const STORAGE_KEY = "millionaire:control:hideAnswers";
+const STORAGE_KEY = "millionaire:control:hideCorrect";
 
 function stored(): boolean {
   try {
@@ -13,9 +14,9 @@ function stored(): boolean {
   }
 }
 
-export const hideAnswers = ref(stored());
+export const hideCorrect = ref(stored());
 
-watch(hideAnswers, (value) => {
+watch(hideCorrect, (value) => {
   try {
     localStorage.setItem(STORAGE_KEY, String(value));
   } catch {
@@ -23,4 +24,4 @@ watch(hideAnswers, (value) => {
   }
 });
 
-export const toggleHideAnswers = () => (hideAnswers.value = !hideAnswers.value);
+export const toggleHideCorrect = () => (hideCorrect.value = !hideCorrect.value);

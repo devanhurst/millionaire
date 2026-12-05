@@ -13,7 +13,7 @@ import DisplaysPanel from "@/control/DisplaysPanel.vue";
 import QuestionsPanel from "@/control/QuestionsPanel.vue";
 import { LIFELINES } from "@/control/lifelines";
 import { answersLockable, lifelinePlayable, nextStep } from "@/control/useShowFlow";
-import { hideAnswers, toggleHideAnswers } from "@/control/useHideAnswers";
+import { hideCorrect, toggleHideCorrect } from "@/control/useHideCorrect";
 import "@/control/control.css";
 
 startControl();
@@ -92,7 +92,7 @@ defineShortcuts({
   ...Object.fromEntries(
     LIFELINES.map((lifeline) => [lifeline.shortcut, () => lifelinePlayable(lifeline.id) && lifeline.play()]),
   ),
-  h: () => toggleHideAnswers(),
+  h: () => toggleHideCorrect(),
   m: () => toggleMoneyTree(),
   x: () => sfx({ action: "stop" }),
   "?": () => (shortcutsOpen.value = !shortcutsOpen.value),
@@ -126,17 +126,17 @@ defineShortcuts({
             @click="displaysOpen = true"
           />
           <UTooltip
-            :text="hideAnswers ? 'Answers stay hidden here until they are on screen' : 'Hide answers on this page, for a host running the game alone'"
+            :text="hideCorrect ? 'Nothing here marks the correct answer until the reveal' : 'Hide the correct answer on this page, for a host running the game alone'"
             :kbds="['H']"
           >
             <UButton
-              :color="hideAnswers ? 'primary' : 'neutral'"
-              :variant="hideAnswers ? 'soft' : 'ghost'"
-              :icon="hideAnswers ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-              :label="hideAnswers ? 'Answers hidden' : 'Answers shown'"
-              :aria-pressed="hideAnswers"
-              data-testid="hide-answers"
-              @click="toggleHideAnswers()"
+              :color="hideCorrect ? 'primary' : 'neutral'"
+              :variant="hideCorrect ? 'soft' : 'ghost'"
+              :icon="hideCorrect ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+              :label="hideCorrect ? 'Correct answer hidden' : 'Correct answer shown'"
+              :aria-pressed="hideCorrect"
+              data-testid="hide-correct"
+              @click="toggleHideCorrect()"
             />
           </UTooltip>
           <UButton color="neutral" variant="ghost" icon="i-lucide-monitor-play" label="Displays" @click="displaysOpen = true" />

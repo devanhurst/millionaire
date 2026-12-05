@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { hideAnswers } from "./useHideAnswers";
+import { hideCorrect } from "./useHideCorrect";
 
 // The host screen shows every answer and whether the locked one is right, so
 // it is off while answers are hidden.
 const views = computed(() => [
   { value: "program", label: "Program", icon: "i-lucide-clapperboard" },
-  { value: "host-screen", label: "Host", icon: "i-lucide-mic-vocal", disabled: hideAnswers.value },
+  { value: "host-screen", label: "Host", icon: "i-lucide-mic-vocal", disabled: hideCorrect.value },
   { value: "player-screen", label: "Player", icon: "i-lucide-user" },
 ]);
 
@@ -15,7 +15,7 @@ const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
 const view = ref<string>(saved.view ?? "program");
 const collapsed = ref<boolean>(saved.collapsed ?? false);
 watch(
-  hideAnswers,
+  hideCorrect,
   (hidden) => {
     if (hidden && view.value === "host-screen") view.value = "program";
   },
