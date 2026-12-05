@@ -265,12 +265,6 @@ export function toggleMoneyTree() {
   });
 }
 
-export function stopConfetti() {
-  mutate((draft) => {
-    draft.presentation.confettiStartedAt = null;
-  });
-}
-
 export function loadQuestionStack(stack: Question[]) {
   mutate((draft) => {
     draft.questionStack = structuredClone(toRaw(stack));
