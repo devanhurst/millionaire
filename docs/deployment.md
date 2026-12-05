@@ -41,7 +41,7 @@ The project name must match the `name` in the Worker's config, or the deploy
 creates a second Worker.
 
 The site is then live at `https://millionaire-client.<your-subdomain>.workers.dev`.
-Open `/control` there to run a game.
+Open the site there to run a game.
 
 ## Custom domain
 

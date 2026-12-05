@@ -10,7 +10,7 @@ There is no server to run for a local show: everything is a static site.
 
 ## How it fits together
 
-- **`/control`**: the operator's page. It owns the game state, persists it to
+- **`/`**: the operator's page (the control page). It owns the game state, persists it to
   `localStorage`, and is the only page that changes it.
 - **`/view/<graphic>`**: graphics. They render whatever state they're sent.
 - **Audience voting** runs on [Hackbox](https://hackbox.ca). Open the audience
@@ -122,7 +122,7 @@ npm run dev          # the app, at http://localhost:5173
 npm run dev:relay    # the relay, at localhost:8787 (only needed for remote displays)
 ```
 
-Then open http://localhost:5173/control. The control page's **Displays** panel
+Then open http://localhost:5173. The control page's **Displays** panel
 links every graphic.
 
 Other scripts: `npm run typecheck`, `npm test`, `npm run build`.
