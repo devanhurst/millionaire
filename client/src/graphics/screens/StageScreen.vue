@@ -87,7 +87,9 @@ const phoneAFriend = usePhoneAFriendClock();
   display: flex;
   justify-content: center;
   align-items: center;
-  background-image: url("../../assets/images/money-tree/bg.png");
+  background-image:
+    linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)),
+    url("../../assets/images/money-tree/bg.png");
   background-size: cover;
   background-position: left center;
   border-top-left-radius: 12px;

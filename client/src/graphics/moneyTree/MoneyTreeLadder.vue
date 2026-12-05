@@ -44,7 +44,7 @@ const steps = computed(() => state.questionStack.filter((question) => question.v
 .money-tree--steps {
   display: flex;
   flex-direction: column-reverse;
-  gap: 2px;
+  gap: 8px;
   padding-left: 50px;
   width: 600px;
 }
@@ -53,7 +53,7 @@ const steps = computed(() => state.questionStack.filter((question) => question.v
   display: flex;
   flex-direction: row;
   gap: 10px;
-  font-size: 50px;
+  font-size: 44px;
   font-family: "Copperplate";
   color: #f39b1c;
   text-shadow: 0px 0px 10px black;
@@ -66,8 +66,8 @@ const steps = computed(() => state.questionStack.filter((question) => question.v
 }
 
 .money-tree--step-diamond {
-  line-height: 50px;
-  font-size: 50px;
+  line-height: 44px;
+  font-size: 44px;
   transform: scale(1, 0.7);
   color: white;
   opacity: 0;
