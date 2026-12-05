@@ -38,14 +38,16 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
       {{ state.room.presence.audience }} in the audience
     </p>
     <table>
-      <tr>
-        <th v-for="letter in OPTION_LETTERS" :key="letter">{{ letter }}</th>
-      </tr>
-      <tr>
-        <td v-for="letter in OPTION_LETTERS" :key="letter">
-          {{ counts[letter] }} ({{ percent(shares[letter]) }})
-        </td>
-      </tr>
+      <tbody>
+        <tr>
+          <th v-for="letter in OPTION_LETTERS" :key="letter">{{ letter }}</th>
+        </tr>
+        <tr>
+          <td v-for="letter in OPTION_LETTERS" :key="letter">
+            {{ counts[letter] }} ({{ percent(shares[letter]) }})
+          </td>
+        </tr>
+      </tbody>
     </table>
     <details>
       <summary>Manual results</summary>

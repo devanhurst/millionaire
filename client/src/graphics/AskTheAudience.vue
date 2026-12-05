@@ -20,7 +20,7 @@ const roomCode = computed(() => (state.room.online ? state.room.code : null));
         <div class="room-code">{{ roomCode }}</div>
       </div>
     </div>
-    <div class="statistics" :class="{ hidden: !ata.graphRevealed }">
+    <div class="audience-graph" :class="{ hidden: !ata.graphRevealed }">
       <AudienceGraph :results="ata.results" :results-revealed="ata.resultsRevealed" />
     </div>
   </div>
@@ -81,15 +81,15 @@ const roomCode = computed(() => (state.room.online ? state.room.code : null));
   gap: 5px;
 }
 
-.statistics {
+.audience-graph {
   position: absolute;
   top: 180px;
   right: 350px;
   transition: transform 1.2s ease;
 }
 
-.statistics.hidden {
-  transform: translateX(1000px);
+.audience-graph.hidden {
+  transform: translateX(calc(100% + 400px));
 }
 
 .subtitle {
