@@ -12,6 +12,7 @@ import {
   toggleAnswerVisibility,
 } from "@/state/actions";
 import {
+  alternateStep,
   answersLockable,
   lifelineUsedThisQuestion,
   nextHiddenAnswer,
@@ -111,7 +112,7 @@ const confettiRunning = computed(() => state.presentation.confettiStartedAt !== 
             @click="revealCorrectAnswer()"
           />
           <UButton
-            v-if="current"
+            v-if="current && !question.answerRevealed"
             color="error"
             variant="ghost"
             icon="i-lucide-trash-2"
@@ -207,27 +208,41 @@ const confettiRunning = computed(() => state.presentation.confettiStartedAt !== 
     </div>
 
     <template #footer>
-      <UButton
-        block
-        size="xl"
-        :color="nextStep.color"
-        :variant="nextStep.run ? 'solid' : 'soft'"
-        :icon="nextStep.icon"
-        :disabled="!nextStep.run"
-        class="py-4"
-        data-testid="next-step"
-        @click="nextStep.run?.()"
-      >
-        <span class="flex flex-col items-start leading-tight">
-          <span class="text-lg font-semibold">{{ nextStep.label }}</span>
-          <span v-if="nextStep.detail" class="text-sm font-normal opacity-80 truncate max-w-[60ch]">
-            {{ nextStep.detail }}
+      <div class="flex gap-3">
+        <UButton
+          block
+          size="xl"
+          :color="nextStep.color"
+          :variant="nextStep.run ? 'solid' : 'soft'"
+          :icon="nextStep.icon"
+          :disabled="!nextStep.run"
+          class="py-4 flex-1 min-w-0"
+          data-testid="next-step"
+          @click="nextStep.run?.()"
+        >
+          <span class="flex flex-col items-start leading-tight">
+            <span class="text-lg font-semibold">{{ nextStep.label }}</span>
+            <span v-if="nextStep.detail" class="text-sm font-normal opacity-80 truncate max-w-[60ch]">
+              {{ nextStep.detail }}
+            </span>
           </span>
-        </span>
-        <template #trailing>
-          <UKbd v-if="nextStep.run" value="Space" class="ms-auto" />
-        </template>
-      </UButton>
+          <template #trailing>
+            <UKbd v-if="nextStep.run" value="Space" class="ms-auto" />
+          </template>
+        </UButton>
+        <UButton
+          v-if="alternateStep"
+          size="xl"
+          :color="alternateStep.color"
+          variant="outline"
+          :icon="alternateStep.icon"
+          class="py-4 shrink-0"
+          data-testid="alternate-step"
+          @click="alternateStep.run?.()"
+        >
+          <span class="text-lg font-semibold">{{ alternateStep.label }}</span>
+        </UButton>
+      </div>
     </template>
   </UCard>
 </template>
