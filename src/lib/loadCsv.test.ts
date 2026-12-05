@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { questionsFromCsv } from "./loadCsv";
+
+const HEADER =
+  "Level,Value,Safety,Question,Answer A,Answer B,Answer C,Answer D,Correct Answer,Fifty-Fifty Answer,Question Notes,Answer Notes";
+
+describe("questionsFromCsv", () => {
+  it("parses rows and sorts them by level", () => {
+    const csv = [
+      HEADER,
+      "2,200,FALSE,Second?,a,b,c,d,b,a,,",
+      '1,100,true,"First, with a comma?",a,b,c,d,C,D,say it slowly,',
+    ].join("\n");
+
+    const [first, second] = questionsFromCsv(csv);
+
+    expect(first).toMatchObject({
+      number: 1,
+      value: 100,
+      safety: true,
+      text: "First, with a comma?",
+      correctAnswer: "C",
+      fiftyFifty: "D",
+      questionNote: "say it slowly",
+    });
+    expect(second).toMatchObject({ number: 2, safety: false, correctAnswer: "B", fiftyFifty: "A" });
+  });
+
+  it("names the row and column that is missing", () => {
+    const csv = [HEADER, "1,100,FALSE,,a,b,c,d,C,D,,"].join("\n");
+    expect(() => questionsFromCsv(csv)).toThrow("Row 2: Question is missing");
+  });
+
+  it("rejects an answer letter outside A–D", () => {
+    const csv = [HEADER, "1,100,FALSE,Q?,a,b,c,d,E,D,,"].join("\n");
+    expect(() => questionsFromCsv(csv)).toThrow("Row 2: Correct Answer must be A, B, C or D");
+  });
+});

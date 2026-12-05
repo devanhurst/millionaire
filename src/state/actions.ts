@@ -1,0 +1,295 @@
+import { toRaw } from "vue";
+import type { Lifeline, LightState, OptionLetter, Question, SfxAction } from "@/types";
+import { OPTION_LETTERS } from "@/types";
+import { newId, newRoomCode } from "@/lib/ids";
+import {
+  defaultAskTheAudienceState,
+  defaultGameState,
+  defaultPresentationState,
+  defaultQuestionState,
+} from "./defaults";
+import { emit, mutate, state } from "./store";
+
+// Questions 2–5 play under the think music that started with question 1, so
+// they get no lights-down cue and no new bed.
+const SHARES_FIRST_BED = [2, 3, 4, 5];
+
+export function sfx(sound: SfxAction) {
+  emit({ type: "sfx", ...sound });
+}
+
+export const nextQuestion = (): Question | undefined =>
+  state.questionStack[state.game.correctAnswers];
+
+function lightsFor(questionNumber: number): LightState {
+  if (questionNumber <= 5) return "round-1";
+  if (questionNumber <= 10) return "round-2";
+  return "round-3";
+}
+
+export function lightsDown() {
+  const question = nextQuestion();
+  if (!question || SHARES_FIRST_BED.includes(question.number)) return;
+  sfx({ action: "play", cue: `lights-down:${question.number}` });
+  mutate((draft) => {
+    draft.presentation.lights = lightsFor(question.number);
+  });
+}
+
+export function fireNextQuestion() {
+  const question = nextQuestion();
+  if (!question) return;
+  mutate((draft) => {
+    draft.askTheAudience = defaultAskTheAudienceState();
+    draft.question = { ...defaultQuestionState(), question: structuredClone(toRaw(question)) };
+    draft.presentation.moneyStrap = false;
+  });
+  if (SHARES_FIRST_BED.includes(question.number)) return;
+  sfx({ action: "bed", cue: `think-music:${question.number}` });
+}
+
+export function killQuestion() {
+  mutate((draft) => {
+    draft.question = defaultQuestionState();
+    draft.askTheAudience = defaultAskTheAudienceState();
+    draft.presentation.moneyStrap = false;
+  });
+}
+
+export function toggleAnswerVisibility(letter: OptionLetter) {
+  mutate((draft) => {
+    draft.question.answerVisibility[letter] = !draft.question.answerVisibility[letter];
+  });
+}
+
+export function lockAnswer(letter: OptionLetter) {
+  mutate((draft) => {
+    draft.question.lockedAnswer = letter;
+  });
+  const number = state.question.question?.number ?? 1;
+  if (number <= 5) return;
+  sfx({ action: "play", cue: `final-answer:${number}` });
+}
+
+export function revealCorrectAnswer() {
+  const question = state.question.question;
+  if (!question) return;
+  const isCorrect = state.question.lockedAnswer === question.correctAnswer;
+  const { number } = question;
+
+  mutate((draft) => {
+    draft.question.answerRevealed = true;
+    draft.presentation.lights = "up";
+    if (isCorrect) draft.game.correctAnswers += 1;
+  });
+
+  if (isCorrect) {
+    sfx({ action: number <= 4 ? "sting" : "play", cue: `correct-answer:${number}` });
+    const stillShowing = () =>
+      state.question.question?.number === number && state.question.answerRevealed;
+    setTimeout(() => {
+      if (stillShowing()) mutate((draft) => (draft.presentation.moneyStrap = true));
+    }, 1000);
+    if (number === 15) {
+      setTimeout(() => mutate((draft) => (draft.presentation.confettiStartedAt = Date.now())), 2000);
+    }
+  } else if (state.question.lockedAnswer) {
+    sfx({ action: "play", cue: `wrong-answer:${number}` });
+  }
+}
+
+export function useFiftyFifty() {
+  const question = state.question.question;
+  if (!question) return;
+  mutate((draft) => {
+    draft.question.answerVisibility = {
+      A: false,
+      B: false,
+      C: false,
+      D: false,
+      [question.fiftyFifty]: true,
+      [question.correctAnswer]: true,
+    };
+    draft.game.lifelines["fifty-fifty"] = false;
+  });
+  sfx({ action: "sting", cue: "lifelines:fifty-fifty" });
+}
+
+export function usePhoneAFriend() {
+  mutate((draft) => {
+    draft.game.lifelines["phone-a-friend"] = false;
+  });
+  sfx({ action: "play", cue: "lifelines:phone-a-friend:prelude" });
+}
+
+export function useAskTheAudience() {
+  mutate((draft) => {
+    draft.game.lifelines["ask-the-audience"] = false;
+    draft.askTheAudience.roomCodeRevealed = true;
+  });
+  sfx({ action: "play", cue: "lifelines:ask-the-audience:prelude" });
+}
+
+export function startVoting() {
+  mutate((draft) => {
+    Object.assign(draft.askTheAudience, {
+      voting: true,
+      voteId: newId(),
+      votes: {},
+      results: { A: 0, B: 0, C: 0, D: 0 },
+      graphRevealed: true,
+      resultsRevealed: false,
+    });
+  });
+  setTimeout(() => sfx({ action: "play", cue: "lifelines:ask-the-audience:timer" }), 2000);
+}
+
+export function recordVote(voterId: string, voteId: string, answer: OptionLetter) {
+  const ata = state.askTheAudience;
+  if (!ata.voting || ata.voteId !== voteId || ata.votes[voterId] || !OPTION_LETTERS.includes(answer)) {
+    return;
+  }
+  mutate((draft) => {
+    draft.askTheAudience.votes[voterId] = answer;
+  });
+}
+
+export function tallyVotes(votes: Record<string, OptionLetter>) {
+  const counts = { A: 0, B: 0, C: 0, D: 0 };
+  for (const answer of Object.values(votes)) counts[answer] += 1;
+  return counts;
+}
+
+export function voteShares(counts: Record<OptionLetter, number>): Record<OptionLetter, number> {
+  const total = OPTION_LETTERS.reduce((sum, letter) => sum + counts[letter], 0);
+  const share = (letter: OptionLetter) => (total ? counts[letter] / total : 0);
+  return { A: share("A"), B: share("B"), C: share("C"), D: share("D") };
+}
+
+export function revealResults(manualCounts?: Record<OptionLetter, number>) {
+  mutate((draft) => {
+    const ata = draft.askTheAudience;
+    ata.voting = false;
+    ata.results = voteShares(manualCounts ?? tallyVotes(ata.votes));
+    ata.resultsRevealed = true;
+    ata.roomCodeRevealed = false;
+  });
+  sfx({ action: "resume-bed", cue: "lifelines:ask-the-audience:reveal" });
+}
+
+export function hideAudienceGraphics() {
+  mutate((draft) => {
+    draft.askTheAudience.graphRevealed = false;
+    draft.askTheAudience.roomCodeRevealed = false;
+  });
+}
+
+export function showAudienceGraph() {
+  mutate((draft) => {
+    draft.askTheAudience.graphRevealed = true;
+  });
+}
+
+let phoneAFriendTimers: ReturnType<typeof setTimeout>[] = [];
+
+export function startPhoneAFriendCountdown() {
+  phoneAFriendTimers.forEach(clearTimeout);
+  mutate((draft) => {
+    draft.presentation.phoneAFriend = { startedAt: Date.now(), endedEarly: false };
+  });
+  phoneAFriendTimers = [
+    setTimeout(() => sfx({ action: "play", cue: "lifelines:phone-a-friend:countdown" }), 1000),
+    setTimeout(() => sfx({ action: "resume-bed" }), 31000),
+  ];
+}
+
+export function endPhoneAFriendEarly() {
+  phoneAFriendTimers.forEach(clearTimeout);
+  phoneAFriendTimers = [];
+  mutate((draft) => {
+    draft.presentation.phoneAFriend.endedEarly = true;
+  });
+  sfx({ action: "resume-bed", cue: "lifelines:phone-a-friend:end-early" });
+}
+
+export function setCorrectAnswers(count: number) {
+  mutate((draft) => {
+    draft.game.correctAnswers = count;
+  });
+}
+
+export function toggleLifeline(lifeline: Lifeline) {
+  mutate((draft) => {
+    draft.game.lifelines[lifeline] = !draft.game.lifelines[lifeline];
+  });
+}
+
+export function pingLifeline(lifeline: Lifeline) {
+  emit({ type: "ping-lifeline", lifeline });
+  sfx({ action: "sting", cue: `lifeline-pings:${lifeline}` });
+}
+
+export function toggleMoneyTree() {
+  mutate((draft) => {
+    draft.presentation.moneyTreeVisible = !draft.presentation.moneyTreeVisible;
+  });
+}
+
+export function stopConfetti() {
+  mutate((draft) => {
+    draft.presentation.confettiStartedAt = null;
+  });
+}
+
+export function loadQuestionStack(stack: Question[]) {
+  mutate((draft) => {
+    draft.questionStack = structuredClone(toRaw(stack));
+    draft.game = defaultGameState();
+    draft.question = defaultQuestionState();
+  });
+}
+
+export function newGame() {
+  phoneAFriendTimers.forEach(clearTimeout);
+  mutate((draft) => {
+    draft.game = defaultGameState();
+    draft.question = defaultQuestionState();
+    draft.askTheAudience = defaultAskTheAudienceState();
+    draft.presentation = {
+      ...defaultPresentationState(),
+      moneyTreeVisible: draft.presentation.moneyTreeVisible,
+    };
+  });
+  sfx({ action: "stop" });
+}
+
+export function goOnline() {
+  mutate((draft) => {
+    draft.room.code ??= newRoomCode();
+    draft.room.displayKey ??= newId();
+    draft.room.online = true;
+  });
+}
+
+export function goOffline() {
+  mutate((draft) => {
+    Object.assign(draft.room, {
+      online: false,
+      status: "offline",
+      error: null,
+      presence: { displays: 0, audience: 0 },
+    });
+  });
+}
+
+export function changeRoomCode() {
+  mutate((draft) => {
+    draft.room.code = newRoomCode();
+  });
+}
+
+export function resetDisplayKey() {
+  mutate((draft) => {
+    draft.room.displayKey = newId();
+  });
+}

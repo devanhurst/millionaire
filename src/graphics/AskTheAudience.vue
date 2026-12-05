@@ -1,0 +1,119 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { state } from "@/state/store";
+import { voteHost, voteUrl } from "@/lib/voteUrl";
+import QrCode from "./QrCode.vue";
+import AudienceGraph from "./lifelines/AudienceGraph.vue";
+
+const ata = computed(() => state.askTheAudience);
+const roomCode = computed(() => (state.room.online ? state.room.code : null));
+</script>
+
+<template>
+  <div class="ask-the-audience">
+    <div class="vote-qr" :class="{ hidden: !ata.roomCodeRevealed || !roomCode }">
+      <QrCode v-if="roomCode" :value="voteUrl(roomCode)" />
+    </div>
+    <div class="vote-lozenge" :class="{ hidden: !ata.roomCodeRevealed || !roomCode }">
+      <div class="vote-text">
+        <div class="subtitle" :class="{ long: voteHost.length > 18 }">Vote at {{ voteHost }}</div>
+        <div class="room-code">{{ roomCode }}</div>
+      </div>
+    </div>
+    <div class="statistics" :class="{ hidden: !ata.graphRevealed }">
+      <AudienceGraph :results="ata.results" :results-revealed="ata.resultsRevealed" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ask-the-audience {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.vote-lozenge {
+  position: absolute;
+  font-family: "Conduit";
+  text-align: center;
+  top: 600px;
+  color: white;
+  width: 947px;
+  height: 90px;
+  background-image: url("../assets/images/lozenges/answer-left.png");
+  background-repeat: no-repeat;
+  display: flex;
+  justify-content: center;
+  padding-left: 340px;
+  transition: transform 1.2s ease;
+}
+
+.vote-lozenge.hidden {
+  transform: translateX(-1000px);
+}
+
+.vote-qr {
+  position: absolute;
+  top: 360px;
+  left: 528px;
+  width: 230px;
+  height: 230px;
+  padding: 14px;
+  background: white;
+  border: 5px solid #3b8ad8;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 3px black,
+    0 0 18px #9fd3ff;
+  transition: transform 1.2s ease;
+}
+
+.vote-qr.hidden {
+  transform: translateX(-1000px);
+}
+
+.vote-text {
+  font-size: 30px;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 5px;
+}
+
+.statistics {
+  position: absolute;
+  top: 180px;
+  right: 350px;
+  transition: transform 1.2s ease;
+}
+
+.statistics.hidden {
+  transform: translateX(1000px);
+}
+
+.subtitle {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 30px;
+}
+
+.subtitle.long {
+  font-size: 22px;
+}
+
+.room-code {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 60px;
+  padding-top: 10px;
+  color: #f39b1c;
+}
+
+
+
+
+
+</style>

@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { state } from "@/state/store";
+import { formatMoney } from "@/lib/money";
+import QuestionStrap from "./QuestionStrap.vue";
+import MoneyStrap from "./MoneyStrap.vue";
+import PhoneAFriend from "../PhoneAFriend.vue";
+import AskTheAudience from "../AskTheAudience.vue";
+
+// The main game graphic. The lifeline graphics ride along because they only
+// ever appear with a question up.
+const questionValue = computed(() => formatMoney(state.question.question?.value ?? 0));
+</script>
+
+<template>
+  <div class="lower-third">
+    <template v-if="state.question.question">
+      <MoneyStrap v-if="state.presentation.moneyStrap" :value="questionValue" />
+      <div v-else class="question-frame">
+        <QuestionStrap :question-state="state.question" />
+      </div>
+    </template>
+    <PhoneAFriend />
+    <AskTheAudience />
+  </div>
+</template>
+
+<style scoped>
+.lower-third {
+  position: absolute;
+  inset: 0;
+}
+
+.question-frame {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding-bottom: 50px;
+}
+</style>

@@ -1,0 +1,123 @@
+import { reactive, ref, toRaw } from "vue";
+import type { GameEvent, GameSnapshot } from "@/types";
+import { defaultSnapshot } from "./defaults";
+import { listenLocal, postLocal } from "@/sync/localBus";
+
+const STORAGE_KEY = "millionaire:state";
+
+export const state = reactive<GameSnapshot>(defaultSnapshot());
+
+// How far this tab's clock runs ahead of the clock that wrote the snapshot.
+// Timestamps in the snapshot are shifted by it, so a remote display runs the
+// Phone-a-Friend clock in step with the control page.
+export const clockOffset = ref(0);
+
+export function writerNow(): number {
+  return Date.now() - clockOffset.value;
+}
+
+type Role = "control" | "view";
+let role: Role | null = null;
+
+const changeListeners = new Set<() => void>();
+const eventListeners = new Set<(event: GameEvent) => void>();
+
+export function onStateChange(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
+export function onGameEvent(listener: (event: GameEvent) => void): () => void {
+  eventListeners.add(listener);
+  return () => eventListeners.delete(listener);
+}
+
+export function snapshot(): GameSnapshot {
+  return structuredClone(toRaw(state));
+}
+
+function notifyChange() {
+  changeListeners.forEach((listener) => listener());
+}
+
+export function dispatchEvent(event: GameEvent) {
+  eventListeners.forEach((listener) => listener(event));
+}
+
+// Views take whatever arrives last: a control page that lost its storage
+// restarts its revisions, and the views must follow it anyway. Control tabs
+// are peers and resolve concurrent writes last-writer-wins on `rev`.
+export function applySnapshot(incoming: GameSnapshot, sentAt: number) {
+  if (role === "control" && incoming.rev <= state.rev) return;
+  clockOffset.value = role === "control" ? 0 : Date.now() - sentAt;
+  Object.assign(state, incoming);
+  notifyChange();
+}
+
+let publishQueued = false;
+
+function publish() {
+  if (publishQueued) return;
+  publishQueued = true;
+  queueMicrotask(() => {
+    publishQueued = false;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    postLocal({ t: "state", state: snapshot(), sentAt: Date.now() });
+    notifyChange();
+  });
+}
+
+export function mutate(change: (draft: GameSnapshot) => void) {
+  if (role !== "control") throw new Error("Only a control page may change game state");
+  change(state);
+  state.rev = Math.max(Date.now(), state.rev + 1);
+  publish();
+}
+
+export function emit(event: GameEvent) {
+  dispatchEvent(event);
+  postLocal({ t: "event", event });
+}
+
+function loadPersisted(): GameSnapshot | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? { ...defaultSnapshot(), ...JSON.parse(raw) } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function startControl() {
+  if (role) return;
+  role = "control";
+  const persisted = loadPersisted();
+  if (persisted) {
+    persisted.room.status = "offline";
+    persisted.room.error = null;
+    persisted.room.presence = { displays: 0, audience: 0 };
+    Object.assign(state, persisted);
+  }
+
+  listenLocal((message) => {
+    if (message.t === "state") applySnapshot(message.state, message.sentAt);
+    else if (message.t === "event") dispatchEvent(message.event);
+    else if (message.t === "hello") postLocal({ t: "state", state: snapshot(), sentAt: Date.now() });
+  });
+  postLocal({ t: "state", state: snapshot(), sentAt: Date.now() });
+}
+
+export function startLocalView() {
+  if (role) return;
+  role = "view";
+  listenLocal((message) => {
+    if (message.t === "state") applySnapshot(message.state, message.sentAt);
+    else if (message.t === "event") dispatchEvent(message.event);
+  });
+  postLocal({ t: "hello" });
+}
+
+export function startRemoteView() {
+  if (role) return;
+  role = "view";
+}
