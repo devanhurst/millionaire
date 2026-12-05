@@ -2,12 +2,20 @@
 import { ref, watch } from "vue";
 import { useToast } from "@nuxt/ui/composables";
 import { state } from "@/state/store";
-import { loadQuestionStack } from "@/state/actions";
+import {
+  addQuestion,
+  blankQuestion,
+  loadQuestionStack,
+  moveQuestion,
+  removeQuestion,
+  updateQuestion,
+} from "@/state/actions";
 import { formatMoney } from "@/lib/money";
-import { questionsFromCsv } from "@/lib/loadCsv";
+import { questionsFromCsv, questionsToCsv } from "@/lib/loadCsv";
 import { allAs, ogiOgas } from "@/lib/questionStacks";
 import type { Question } from "@/types";
 import { hideCorrect } from "./useHideCorrect";
+import QuestionEditor from "./QuestionEditor.vue";
 
 const toast = useToast();
 const file = ref<File | null>(null);
@@ -18,6 +26,47 @@ function load(name: string, stack: Question[]) {
   error.value = null;
   toast.add({ title: "Questions loaded", description: `${name}: ${stack.length} questions`, icon: "i-lucide-list-checks" });
 }
+
+function downloadCsv() {
+  const blob = new Blob([questionsToCsv(state.questionStack)], { type: "text/csv;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "questions.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+// The question being edited: its place in the stack, or "new" for one being added.
+const editing = ref<{ index: number | "new"; question: Question } | null>(null);
+
+function editQuestion(index: number) {
+  editing.value = { index, question: state.questionStack[index] };
+}
+
+function newQuestion() {
+  const last = state.questionStack.at(-1);
+  editing.value = { index: "new", question: blankQuestion(last ? last.value * 2 : 100) };
+}
+
+function saveQuestion(question: Question) {
+  if (!editing.value) return;
+  if (editing.value.index === "new") addQuestion(question);
+  else updateQuestion(editing.value.index, question);
+  editing.value = null;
+}
+
+const rowMenu = (index: number) => [
+  [
+    { label: "Move up", icon: "i-lucide-arrow-up", disabled: index === 0, onSelect: () => moveQuestion(index, -1) },
+    {
+      label: "Move down",
+      icon: "i-lucide-arrow-down",
+      disabled: index === state.questionStack.length - 1,
+      onSelect: () => moveQuestion(index, 1),
+    },
+  ],
+  [{ label: "Delete", icon: "i-lucide-trash-2", color: "error" as const, onSelect: () => removeQuestion(index) }],
+];
 
 watch(file, async (chosen) => {
   if (!chosen) return;
@@ -43,7 +92,7 @@ watch(file, async (chosen) => {
       <UFileUpload
         v-model="file"
         accept=".csv,text/csv"
-        label="Drop a question CSV here"
+        label="Drop a question CSV here, or one you downloaded"
         description="Level, Value, Safety, Question, Answer A–D, Correct Answer, Fifty-Fifty Answer, Question Notes, Answer Notes"
         icon="i-lucide-file-spreadsheet"
         class="w-full min-h-36"
@@ -57,9 +106,28 @@ watch(file, async (chosen) => {
     </section>
 
     <section class="space-y-2">
-      <h3 class="font-semibold">Current stack</h3>
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-semibold">Current stack</h3>
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-download"
+          label="Download CSV"
+          data-testid="csv-download"
+          @click="downloadCsv()"
+        />
+      </div>
+      <p class="text-sm text-muted">
+        Edits apply straight away, without resetting the game. Moving a question keeps the ladder's values in place.
+      </p>
       <ol class="divide-y divide-default rounded-lg border border-default">
-        <li v-for="(question, index) in state.questionStack" :key="index" class="flex gap-3 px-3 py-2 text-sm">
+        <li
+          v-for="(question, index) in state.questionStack"
+          :key="index"
+          class="flex items-center gap-3 px-3 py-2 text-sm"
+          data-testid="stack-row"
+        >
           <span class="w-5 text-right text-locked font-show text-base">{{ index + 1 }}</span>
           <span class="w-24 tabular-nums" :class="question.safety ? 'text-highlighted font-semibold' : 'text-muted'">
             {{ formatMoney(question.value) }}
@@ -70,8 +138,38 @@ watch(file, async (chosen) => {
               {{ question.correctAnswer }}: {{ question.answers[question.correctAnswer] }}
             </span>
           </span>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-pencil"
+            aria-label="Edit question"
+            data-testid="edit-question"
+            @click="editQuestion(index)"
+          />
+          <UDropdownMenu :items="rowMenu(index)">
+            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-ellipsis-vertical" aria-label="More" />
+          </UDropdownMenu>
         </li>
       </ol>
+      <UButton
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-plus"
+        label="Add question"
+        block
+        data-testid="add-question"
+        @click="newQuestion()"
+      />
     </section>
+
+    <QuestionEditor
+      v-if="editing"
+      :key="String(editing.index)"
+      :question="editing.question"
+      :title="editing.index === 'new' ? 'New question' : `Question ${editing.index + 1}`"
+      @save="saveQuestion"
+      @cancel="editing = null"
+    />
   </div>
 </template>

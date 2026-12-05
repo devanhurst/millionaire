@@ -11,6 +11,7 @@ import LadderCard from "@/control/LadderCard.vue";
 import PreviewCard from "@/control/PreviewCard.vue";
 import SoundboardCard from "@/control/SoundboardCard.vue";
 import DisplaysPanel from "@/control/DisplaysPanel.vue";
+import AudiencePanel from "@/control/AudiencePanel.vue";
 import QuestionsPanel from "@/control/QuestionsPanel.vue";
 import { LIFELINES } from "@/control/lifelines";
 import { answersLockable, lifelinePlayable, nextStep } from "@/control/useShowFlow";
@@ -35,13 +36,6 @@ function confirmNewGame() {
   newGameOpen.value = false;
 }
 
-const LIGHTS_LABEL: Record<string, string> = {
-  up: "Lights up",
-  "round-1": "Lights: round 1",
-  "round-2": "Lights: round 2",
-  "round-3": "Lights: round 3",
-};
-
 const audienceBadge = computed(() => {
   const audience = state.audience;
   if (audience.status === "error") {
@@ -56,12 +50,6 @@ const audienceBadge = computed(() => {
     };
   }
   return { color: "warning" as const, label: "Connecting…", icon: "i-lucide-loader" };
-});
-
-const progressLabel = computed(() => {
-  const total = state.questionStack.length;
-  const current = state.question.question?.number ?? Math.min(state.game.correctAnswers + 1, total);
-  return `Question ${current} of ${total}`;
 });
 
 function answerKey(letter: OptionLetter) {
@@ -113,22 +101,22 @@ defineShortcuts({
             <span class="font-show text-2xl tracking-wide">Millionaire</span>
             <span class="text-xs uppercase tracking-widest text-muted mt-1">Control</span>
           </div>
-          <USeparator orientation="vertical" class="h-6 hidden md:block" />
-          <div class="hidden md:flex items-center gap-2 text-sm">
-            <UBadge color="neutral" variant="subtle" :label="progressLabel" data-testid="progress" />
-            <UBadge v-if="state.game.over" color="error" variant="subtle" icon="i-lucide-flag" label="Game over" />
-            <UBadge color="neutral" variant="outline" icon="i-lucide-lamp" :label="LIGHTS_LABEL[state.presentation.lights]" />
-          </div>
+          <template v-if="state.game.over">
+            <USeparator orientation="vertical" class="h-6 hidden md:block" />
+            <UBadge color="error" variant="subtle" icon="i-lucide-flag" label="Game over" class="hidden md:inline-flex" />
+          </template>
           <div class="flex-1" />
-          <UButton
-            :color="audienceBadge.color"
-            variant="subtle"
-            size="sm"
-            :icon="audienceBadge.icon"
-            :label="audienceBadge.label"
-            data-testid="audience-badge"
-            @click="displaysOpen = true"
-          />
+          <UPopover>
+            <UButton
+              :color="audienceBadge.color"
+              variant="subtle"
+              size="sm"
+              :icon="audienceBadge.icon"
+              :label="audienceBadge.label"
+              data-testid="audience-badge"
+            />
+            <template #content><AudiencePanel /></template>
+          </UPopover>
           <UTooltip
             :text="hideCorrect ? 'Nothing here marks the correct answer until the reveal' : 'Hide the correct answer on this page, for a host running the game alone'"
             :kbds="['H']"
@@ -168,7 +156,7 @@ defineShortcuts({
       </main>
     </div>
 
-    <USlideover v-model:open="displaysOpen" title="Audience & displays" :ui="{ content: 'max-w-xl' }">
+    <USlideover v-model:open="displaysOpen" title="Displays" :ui="{ content: 'max-w-xl' }">
       <template #body><DisplaysPanel /></template>
     </USlideover>
 

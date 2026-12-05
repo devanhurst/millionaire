@@ -8,7 +8,6 @@ import {
   lockAnswer,
   revealCorrectAnswer,
   showAllAnswers,
-  stopConfetti,
   toggleAnswerVisibility,
 } from "@/state/actions";
 import {
@@ -67,7 +66,6 @@ const anyHidden = computed(() => nextHiddenAnswer.value !== null);
 
 // With the correct answer hidden, nothing marks it until the reveal.
 const markCorrect = computed(() => !hideCorrect.value && !question.value.answerRevealed);
-const confettiRunning = computed(() => state.presentation.confettiStartedAt !== null);
 </script>
 
 <template>
@@ -90,14 +88,6 @@ const confettiRunning = computed(() => state.presentation.confettiStartedAt !== 
           </UBadge>
         </div>
         <div class="flex items-center gap-1">
-          <UButton
-            v-if="confettiRunning"
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-party-popper"
-            label="Stop confetti"
-            @click="stopConfetti()"
-          />
           <UButton
             v-if="current && anyHidden"
             color="neutral"

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { questionsFromCsv } from "./loadCsv";
+import { questionsFromCsv, questionsToCsv } from "./loadCsv";
+import { ogiOgas } from "./questionStacks";
 
 const HEADER =
   "Level,Value,Safety,Question,Answer A,Answer B,Answer C,Answer D,Correct Answer,Fifty-Fifty Answer,Question Notes,Answer Notes";
@@ -34,5 +35,16 @@ describe("questionsFromCsv", () => {
   it("rejects an answer letter outside A–D", () => {
     const csv = [HEADER, "1,100,FALSE,Q?,a,b,c,d,E,D,,"].join("\n");
     expect(() => questionsFromCsv(csv)).toThrow("Row 2: Correct Answer must be A, B, C or D");
+  });
+
+  it("reads back what it writes", () => {
+    const tricky = {
+      ...ogiOgas[0],
+      text: 'A "quoted", comma\nand newline?',
+      questionNote: "",
+      answerNote: "notes, with commas",
+    };
+    const stack = [tricky, ...ogiOgas.slice(1)];
+    expect(questionsFromCsv(questionsToCsv(stack))).toEqual(stack);
   });
 });

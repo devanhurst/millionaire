@@ -13,6 +13,22 @@ const REQUIRED_COLUMNS = [
   "Fifty-Fifty Answer",
 ];
 
+// The columns a question CSV has, in the order questionsToCsv writes them.
+export const CSV_COLUMNS = [
+  "Level",
+  "Value",
+  "Safety",
+  "Question",
+  "Answer A",
+  "Answer B",
+  "Answer C",
+  "Answer D",
+  "Correct Answer",
+  "Fifty-Fifty Answer",
+  "Question Notes",
+  "Answer Notes",
+];
+
 function letter(value: string, column: string, row: number): OptionLetter {
   const upper = value.trim().toUpperCase() as OptionLetter;
   if (!OPTION_LETTERS.includes(upper)) throw new Error(`Row ${row}: ${column} must be A, B, C or D`);
@@ -46,4 +62,29 @@ export function questionsFromCsv(text: string): Question[] {
       };
     })
     .sort((a, b) => a.number - b.number);
+}
+
+function csvField(value: string | number): string {
+  const text = String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+// Writes a stack in the format questionsFromCsv reads, so a download can be
+// edited in a spreadsheet and loaded again.
+export function questionsToCsv(stack: Question[]): string {
+  const rows = stack.map((question, index) => [
+    index + 1,
+    question.value,
+    question.safety ? "TRUE" : "FALSE",
+    question.text,
+    question.answers.A,
+    question.answers.B,
+    question.answers.C,
+    question.answers.D,
+    question.correctAnswer,
+    question.fiftyFifty,
+    question.questionNote,
+    question.answerNote,
+  ]);
+  return [CSV_COLUMNS, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n";
 }

@@ -3,23 +3,13 @@ import { computed } from "vue";
 import { useToast } from "@nuxt/ui/composables";
 import { state } from "@/state/store";
 import { relayHost } from "@/sync/relaySocket";
-import {
-  closeAudience,
-  goOffline,
-  goOnline,
-  newAudienceRoom,
-  openAudience,
-  resetDisplayKeys,
-} from "@/state/actions";
+import { goOffline, goOnline, resetDisplayKeys } from "@/state/actions";
 import { GRAPHIC_LINKS, HOST_GRAPHIC } from "@/lib/graphicLinks";
 import { publicBase } from "@/lib/publicUrl";
-import { hackboxJoinUrl } from "@/lib/hackbox";
 import type { RoomStatus } from "@/types";
-import QrCode from "@/graphics/QrCode.vue";
 
 const toast = useToast();
 const room = computed(() => state.room);
-const audience = computed(() => state.audience);
 
 const localLink = (slug: string) => `${window.location.origin}/view/${slug}`;
 const remoteLink = (slug: string) =>
@@ -48,64 +38,12 @@ function statusBadge(status: RoomStatus, error: string | null) {
 }
 
 const roomStatus = computed(() => statusBadge(room.value.status, room.value.error));
-const audienceStatus = computed(() => statusBadge(audience.value.status, audience.value.error));
 
 const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
-const setAudienceOpen = (open: boolean) => (open ? openAudience() : closeAudience());
 </script>
 
 <template>
   <div class="space-y-8">
-    <section class="space-y-3">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <h3 class="font-semibold">Audience</h3>
-          <p class="text-sm text-muted">
-            The audience votes in Ask the Audience on their phones, through a Hackbox room.
-          </p>
-        </div>
-        <USwitch
-          :model-value="audience.online"
-          label="Open"
-          data-testid="audience-open"
-          @update:model-value="setAudienceOpen"
-        />
-      </div>
-
-      <UAlert
-        v-if="audience.status === 'error'"
-        color="error"
-        variant="soft"
-        icon="i-lucide-triangle-alert"
-        :description="audience.error ?? 'Hackbox closed the room.'"
-      />
-
-      <template v-if="audience.online && audience.code">
-        <div class="flex gap-4 items-center rounded-lg border border-default p-4">
-          <QrCode class="size-28 shrink-0 rounded bg-white p-1.5" :value="hackboxJoinUrl(audience.code)" />
-          <div class="space-y-1 min-w-0">
-            <UBadge :color="audienceStatus.color" variant="subtle" :label="audienceStatus.label" />
-            <p class="font-show text-5xl tracking-widest text-locked" data-testid="audience-code">{{ audience.code }}</p>
-            <p class="text-sm text-muted truncate">{{ audience.members }} in the audience</p>
-            <UButton
-              size="xs"
-              color="neutral"
-              variant="link"
-              class="px-0"
-              icon="i-lucide-copy"
-              :label="hackboxJoinUrl(audience.code)"
-              @click="copy(hackboxJoinUrl(audience.code), 'the audience link')"
-            />
-          </div>
-        </div>
-        <UButton color="neutral" variant="outline" icon="i-lucide-refresh-cw" label="New audience room" @click="newAudienceRoom()" />
-      </template>
-
-      <p v-else-if="audience.online" class="text-sm text-muted">Opening a Hackbox room…</p>
-      <p v-else class="text-sm text-muted">
-        Open the audience to get a Hackbox room code and QR code. The room stays open on Hackbox for 24 hours.
-      </p>
-    </section>
 
     <section class="space-y-3">
       <div>

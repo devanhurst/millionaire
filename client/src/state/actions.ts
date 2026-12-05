@@ -265,17 +265,69 @@ export function toggleMoneyTree() {
   });
 }
 
-export function stopConfetti() {
-  mutate((draft) => {
-    draft.presentation.confettiStartedAt = null;
-  });
-}
-
 export function loadQuestionStack(stack: Question[]) {
   mutate((draft) => {
     draft.questionStack = structuredClone(toRaw(stack));
     draft.game = defaultGameState();
     draft.question = defaultQuestionState();
+  });
+}
+
+// Editing the stack. A question's number is its place in the stack, which
+// the sound cues and the ladder go by, so every change renumbers.
+function renumber(stack: Question[]) {
+  stack.forEach((question, index) => (question.number = index + 1));
+}
+
+export function updateQuestion(index: number, question: Question) {
+  mutate((draft) => {
+    const edited = { ...structuredClone(toRaw(question)), number: index + 1 };
+    draft.questionStack[index] = edited;
+    // A fix to the question on screen shows straight away.
+    if (draft.question.question?.number === edited.number) draft.question.question = structuredClone(edited);
+  });
+}
+
+export function blankQuestion(value: number): Question {
+  return {
+    number: 0,
+    value,
+    safety: false,
+    text: "",
+    answers: { A: "", B: "", C: "", D: "" },
+    correctAnswer: "A",
+    fiftyFifty: "B",
+    questionNote: "",
+    answerNote: "",
+  };
+}
+
+export function addQuestion(question: Question) {
+  mutate((draft) => {
+    draft.questionStack.push(structuredClone(toRaw(question)));
+    renumber(draft.questionStack);
+  });
+}
+
+export function removeQuestion(index: number) {
+  mutate((draft) => {
+    draft.questionStack.splice(index, 1);
+    renumber(draft.questionStack);
+  });
+}
+
+// Moves a question up or down the ladder. The ladder's values and safe
+// havens stay where they are; only the questions trade places.
+export function moveQuestion(index: number, offset: number) {
+  const target = index + offset;
+  if (target < 0 || target >= state.questionStack.length) return;
+  mutate((draft) => {
+    const stack = draft.questionStack;
+    const levels = stack.map(({ value, safety }) => ({ value, safety }));
+    const [question] = stack.splice(index, 1);
+    stack.splice(target, 0, question);
+    stack.forEach((each, at) => Object.assign(each, levels[at]));
+    renumber(stack);
   });
 }
 

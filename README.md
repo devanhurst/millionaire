@@ -68,8 +68,9 @@ The rest is a click away:
 - The **preview** shows the program, host screen or player screen as they are on
   air. The **money tree** card banks progress, jumps to any question, toggles
   lifelines and pings them on screen.
-- **Questions** loads a CSV or a sample stack; **Displays** has the audience
-  room and every graphic's link. **New game** is in the menu.
+- **Questions** loads, edits and downloads the question stack. The
+  **Audience** button in the header opens the Hackbox room; **Displays** has
+  every graphic's link. **New game** is in the menu.
 
 | Key | Does |
 | --- | --- |
@@ -156,3 +157,9 @@ Level,Value,Safety,Question,Answer A,Answer B,Answer C,Answer D,Correct Answer,F
 
 `Safety` is `TRUE` for a guaranteed level. `Fifty-Fifty Answer` is the wrong
 answer that survives 50:50. Notes appear on the host screen. Two sample stacks are built in.
+
+Questions can also be edited, added, reordered and deleted in the panel, mid-game
+if need be; a fix to the question on screen shows on the graphics straight away.
+Reordering moves the questions and leaves the ladder's values where they are.
+**Download CSV** saves the stack in the same format, ready to edit in a
+spreadsheet and load again.
