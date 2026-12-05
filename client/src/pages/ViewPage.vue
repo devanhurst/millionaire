@@ -35,6 +35,10 @@ const layers = computed(() => {
   return withSound ? [...graphic, SoundPlayer] : graphic;
 });
 
+// The control page's preview frames a view over a stand-in for the camera feed,
+// so the lights and the graphics read as they would on air.
+const preview = route.query.preview !== undefined;
+
 const room = typeof route.query.room === "string" ? route.query.room : null;
 const key = typeof route.query.key === "string" ? route.query.key : null;
 const remote = room && key ? connectDisplay(room, key) : null;
@@ -42,7 +46,7 @@ if (!remote) startLocalView();
 </script>
 
 <template>
-  <div class="view">
+  <div class="view" :class="{ preview }">
     <component :is="layer" v-for="(layer, index) in layers" :key="index" />
     <div v-if="remote && !remote.everConnected.value" class="connecting">
       {{ remote.problem.value ?? `Connecting to room ${room}…` }}
@@ -56,6 +60,10 @@ if (!remote) startLocalView();
   position: relative;
   width: 100vw;
   height: 100vh;
+}
+
+.view.preview {
+  background: radial-gradient(ellipse at 50% 40%, #6b7896 0%, #2b3350 55%, #0b1030 100%);
 }
 
 .connecting {

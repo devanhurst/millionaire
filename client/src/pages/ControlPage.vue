@@ -1,55 +1,182 @@
 <script setup lang="ts">
-import { startControl } from "@/state/store";
+import { computed, onMounted, ref } from "vue";
+import { defineShortcuts } from "@nuxt/ui/composables";
+import { startControl, state } from "@/state/store";
 import { useRelayHost } from "@/sync/relayHost";
-import QuestionPanel from "@/control/QuestionPanel.vue";
-import MoneyTreePanel from "@/control/MoneyTreePanel.vue";
-import AskTheAudiencePanel from "@/control/AskTheAudiencePanel.vue";
-import PhoneAFriendPanel from "@/control/PhoneAFriendPanel.vue";
-import SoundboardPanel from "@/control/SoundboardPanel.vue";
-import GameLoaderPanel from "@/control/GameLoaderPanel.vue";
-import RoomPanel from "@/control/RoomPanel.vue";
+import { OPTION_LETTERS, type OptionLetter } from "@/types";
+import { lockAnswer, newGame, sfx, toggleAnswerVisibility, toggleMoneyTree } from "@/state/actions";
+import StageCard from "@/control/StageCard.vue";
+import LadderCard from "@/control/LadderCard.vue";
+import PreviewCard from "@/control/PreviewCard.vue";
+import SoundboardCard from "@/control/SoundboardCard.vue";
+import DisplaysPanel from "@/control/DisplaysPanel.vue";
+import QuestionsPanel from "@/control/QuestionsPanel.vue";
+import { LIFELINES } from "@/control/lifelines";
+import { answersLockable, lifelinePlayable, nextStep } from "@/control/useShowFlow";
 import "@/control/control.css";
 
 startControl();
 useRelayHost();
+
+// Nuxt UI's dark palette keys off the root element; modals and slideovers are
+// teleported to the body, so the class goes on <html>.
+onMounted(() => document.documentElement.classList.add("dark"));
+
+const displaysOpen = ref(false);
+const questionsOpen = ref(false);
+const shortcutsOpen = ref(false);
+const newGameOpen = ref(false);
+
+function confirmNewGame() {
+  newGame();
+  newGameOpen.value = false;
+}
+
+const LIGHTS_LABEL: Record<string, string> = {
+  up: "Lights up",
+  "round-1": "Lights: round 1",
+  "round-2": "Lights: round 2",
+  "round-3": "Lights: round 3",
+};
+
+const roomBadge = computed(() => {
+  const room = state.room;
+  if (!room.online) return { color: "neutral" as const, label: "Room offline", icon: "i-lucide-wifi-off" };
+  if (room.status === "online") {
+    return {
+      color: "success" as const,
+      label: `Room ${room.code} · ${room.presence.audience} in audience`,
+      icon: "i-lucide-users",
+    };
+  }
+  if (room.status === "error") return { color: "error" as const, label: "Room error", icon: "i-lucide-triangle-alert" };
+  return { color: "warning" as const, label: "Connecting…", icon: "i-lucide-loader" };
+});
+
+const progressLabel = computed(() => {
+  const total = state.questionStack.length;
+  const current = state.question.question?.number ?? Math.min(state.game.correctAnswers + 1, total);
+  return `Question ${current} of ${total}`;
+});
+
+function answerKey(letter: OptionLetter) {
+  if (!answersLockable.value) return;
+  if (state.question.answerVisibility[letter]) lockAnswer(letter);
+  else toggleAnswerVisibility(letter);
+}
+
+const SHORTCUTS = [
+  { keys: ["Space"], label: "Do the next step" },
+  { keys: ["A", "B", "C", "D"], label: "Show an answer, then lock it in" },
+  ...LIFELINES.map((lifeline) => ({ keys: [lifeline.shortcut], label: `Play ${lifeline.label}` })),
+  { keys: ["M"], label: "Show or hide the money tree" },
+  { keys: ["X"], label: "Stop all sound" },
+  { keys: ["?"], label: "Show these shortcuts" },
+];
+
+const menuItems = [
+  [{ label: "Keyboard shortcuts", icon: "i-lucide-keyboard", kbds: ["?"], onSelect: () => (shortcutsOpen.value = true) }],
+  [{ label: "New game…", icon: "i-lucide-rotate-ccw", color: "error" as const, onSelect: () => (newGameOpen.value = true) }],
+];
+
+defineShortcuts({
+  " ": (event?: KeyboardEvent) => {
+    // Space would otherwise also click whichever button has focus.
+    event?.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur();
+    nextStep.value.run?.();
+  },
+  ...Object.fromEntries(OPTION_LETTERS.map((letter) => [letter.toLowerCase(), () => answerKey(letter)])),
+  ...Object.fromEntries(
+    LIFELINES.map((lifeline) => [lifeline.shortcut, () => lifelinePlayable(lifeline.id) && lifeline.play()]),
+  ),
+  m: () => toggleMoneyTree(),
+  x: () => sfx({ action: "stop" }),
+  "?": () => (shortcutsOpen.value = !shortcutsOpen.value),
+});
 </script>
 
 <template>
-  <main class="control">
-    <div class="column wide">
-      <QuestionPanel />
-      <AskTheAudiencePanel />
+  <UApp :toaster="{ position: 'bottom-right' }">
+    <div class="min-h-screen bg-default text-default font-sans">
+      <header class="sticky top-0 z-20 border-b border-default bg-default/85 backdrop-blur">
+        <div class="mx-auto max-w-[1600px] flex items-center gap-3 px-4 h-14">
+          <div class="flex items-center gap-2">
+            <UIcon name="i-lucide-gem" class="size-6 text-primary" />
+            <span class="font-show text-2xl tracking-wide">Millionaire</span>
+            <span class="text-xs uppercase tracking-widest text-muted mt-1">Control</span>
+          </div>
+          <USeparator orientation="vertical" class="h-6 hidden md:block" />
+          <div class="hidden md:flex items-center gap-2 text-sm">
+            <UBadge color="neutral" variant="subtle" :label="progressLabel" data-testid="progress" />
+            <UBadge v-if="state.game.over" color="error" variant="subtle" icon="i-lucide-flag" label="Game over" />
+            <UBadge color="neutral" variant="outline" icon="i-lucide-lamp" :label="LIGHTS_LABEL[state.presentation.lights]" />
+          </div>
+          <div class="flex-1" />
+          <UButton
+            :color="roomBadge.color"
+            variant="subtle"
+            size="sm"
+            :icon="roomBadge.icon"
+            :label="roomBadge.label"
+            data-testid="room-badge"
+            @click="displaysOpen = true"
+          />
+          <UButton color="neutral" variant="ghost" icon="i-lucide-monitor-play" label="Displays" @click="displaysOpen = true" />
+          <UButton color="neutral" variant="ghost" icon="i-lucide-list-ordered" label="Questions" @click="questionsOpen = true" />
+          <UDropdownMenu :items="menuItems">
+            <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis-vertical" aria-label="Menu" />
+          </UDropdownMenu>
+          <UButton
+            color="error"
+            icon="i-lucide-volume-x"
+            label="Stop sound"
+            title="Stop all sound (X)"
+            @click="sfx({ action: 'stop' })"
+          />
+        </div>
+      </header>
+
+      <main class="mx-auto max-w-[1600px] p-4 grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] items-start">
+        <StageCard />
+        <div class="space-y-4">
+          <PreviewCard />
+          <LadderCard />
+          <SoundboardCard />
+        </div>
+      </main>
     </div>
-    <div class="column">
-      <MoneyTreePanel />
-      <PhoneAFriendPanel />
-      <SoundboardPanel />
-    </div>
-    <div class="column">
-      <RoomPanel />
-      <GameLoaderPanel />
-    </div>
-  </main>
+
+    <USlideover v-model:open="displaysOpen" title="Displays & room" :ui="{ content: 'max-w-xl' }">
+      <template #body><DisplaysPanel /></template>
+    </USlideover>
+
+    <USlideover v-model:open="questionsOpen" title="Questions" :ui="{ content: 'max-w-xl' }">
+      <template #body><QuestionsPanel /></template>
+    </USlideover>
+
+    <UModal v-model:open="shortcutsOpen" title="Keyboard shortcuts">
+      <template #body>
+        <ul class="space-y-2">
+          <li v-for="shortcut in SHORTCUTS" :key="shortcut.label" class="flex items-center justify-between gap-4">
+            <span class="text-sm">{{ shortcut.label }}</span>
+            <span class="flex gap-1"><UKbd v-for="key in shortcut.keys" :key="key" :value="key" /></span>
+          </li>
+        </ul>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="newGameOpen"
+      title="Start a new game?"
+      description="Progress, lifelines and the current question are reset. The question stack stays loaded."
+    >
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton color="neutral" variant="ghost" label="Cancel" @click="newGameOpen = false" />
+          <UButton color="error" icon="i-lucide-rotate-ccw" label="New game" data-testid="confirm-new-game" @click="confirmNewGame()" />
+        </div>
+      </template>
+    </UModal>
+  </UApp>
 </template>
-
-<style scoped>
-.control {
-  display: grid;
-  grid-template-columns: minmax(420px, 2fr) minmax(300px, 1fr) minmax(320px, 1.2fr);
-  gap: 15px;
-  padding: 15px;
-  align-items: start;
-}
-
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-@media (max-width: 1100px) {
-  .control {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

@@ -1,79 +1,37 @@
-body {
-  margin: 0;
-  background-color: #2f3a4f;
-  color: #e8ecf3;
-  font-family: system-ui, sans-serif;
-  font-size: 15px;
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/* The on-air face, for the question and answers so the producer reads them as
+   they appear on screen. */
+@font-face {
+  font-family: "Conduit";
+  src: url("../assets/fonts/conduit.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
 }
 
-.panel {
-  background-color: #525f78;
-  border-radius: 4px;
-  padding: 12px 15px;
-  box-shadow: 0 1px 3px #0006;
+@theme static {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-show: "Conduit", ui-sans-serif, system-ui, sans-serif;
+
+  /* The show's own colours: lozenge blue, locked-answer orange, correct green. */
+  --color-lozenge: #3b8ad8;
+  --color-locked: #f39b1c;
+  --color-correct: #3fb950;
+  --color-stage-950: #05060f;
+  --color-stage-900: #0b1030;
 }
 
-.panel h2 {
-  margin: 0 0 10px;
-  font-size: 1.05rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+:root {
+  --ui-radius: 0.375rem;
 }
 
-.panel h3 {
-  margin: 12px 0 6px;
-  font-size: 0.95rem;
-}
-
-.panel button {
-  font-size: 1rem;
-  padding: 6px 10px;
-  margin: 3px 0;
-  border: none;
-  border-radius: 3px;
-  background-color: #e8ecf3;
-  color: #1d2433;
-  cursor: pointer;
-}
-
-.panel button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.panel button.primary {
-  background-color: #f39b1c;
-  font-weight: bold;
-}
-
-.panel button.danger {
-  background-color: #c62828;
-  color: white;
-}
-
-.panel button.small {
-  font-size: 0.8rem;
-  padding: 2px 6px;
-  margin-left: 6px;
-}
-
-.panel a {
-  color: #9ecbff;
-}
-
-.panel .row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0;
-}
-
-.panel .hint {
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
-
-.panel .error {
-  color: #ff8a80;
+.dark {
+  --ui-bg: var(--color-stage-950);
+  --ui-bg-muted: #0c1124;
+  --ui-bg-elevated: #121a36;
+  --ui-bg-accented: #1b2548;
+  --ui-border: #1e2a52;
+  --ui-border-muted: #172042;
+  --ui-border-accented: #2a3a6e;
 }

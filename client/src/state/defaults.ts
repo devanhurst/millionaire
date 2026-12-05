@@ -15,6 +15,7 @@ export const defaultGameState = (): GameState => ({
     "phone-a-friend": true,
     "ask-the-audience": true,
   },
+  over: false,
 });
 
 export const defaultQuestionState = (): QuestionState => ({
@@ -22,6 +23,7 @@ export const defaultQuestionState = (): QuestionState => ({
   lockedAnswer: null,
   answerRevealed: false,
   answerVisibility: { A: false, B: false, C: false, D: false },
+  lifelinesUsed: [],
 });
 
 export const defaultAskTheAudienceState = (): AskTheAudienceState => ({

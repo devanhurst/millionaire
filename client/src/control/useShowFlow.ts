@@ -1,0 +1,153 @@
+import { computed } from "vue";
+import { state } from "@/state/store";
+import { OPTION_LETTERS, type Lifeline, type OptionLetter } from "@/types";
+import { formatMoney } from "@/lib/money";
+import {
+  fireNextQuestion,
+  killQuestion,
+  lightsDown,
+  lightsDownPending,
+  nextQuestion,
+  revealCorrectAnswer,
+  showAnswer,
+} from "@/state/actions";
+
+export type StepColor = "primary" | "secondary" | "success" | "error" | "neutral";
+
+export interface Step {
+  label: string;
+  detail?: string;
+  icon: string;
+  color: StepColor;
+  run?: () => void;
+}
+
+const lastQuestionNumber = () => state.questionStack.length;
+
+export const lifelineUsedThisQuestion = (lifeline: Lifeline) =>
+  state.question.lifelinesUsed?.includes(lifeline) ?? false;
+
+// The next answer to put on screen, in A–D order. None once 50:50 has picked
+// which answers stay, or once every answer is up.
+export const nextHiddenAnswer = computed<OptionLetter | null>(() => {
+  const question = state.question;
+  if (!question.question || question.answerRevealed || lifelineUsedThisQuestion("fifty-fifty")) {
+    return null;
+  }
+  return OPTION_LETTERS.find((letter) => !question.answerVisibility[letter]) ?? null;
+});
+
+export const answersLockable = computed(
+  () => !!state.question.question && !state.question.answerRevealed,
+);
+
+export const lifelinesPlayable = computed(
+  () => answersLockable.value && !state.question.lockedAnswer,
+);
+
+export const lifelinePlayable = (lifeline: Lifeline) =>
+  lifelinesPlayable.value && state.game.lifelines[lifeline];
+
+export const revealedCorrect = computed(
+  () =>
+    state.question.answerRevealed &&
+    state.question.lockedAnswer === state.question.question?.correctAnswer,
+);
+
+// The one thing the producer most likely does next, for the big button and the
+// space bar. Everything else stays a click away.
+export const nextStep = computed<Step>(() => {
+  const { question: current, lockedAnswer, answerRevealed } = state.question;
+
+  if (!current) {
+    if (state.game.over) {
+      return {
+        label: "Game over",
+        detail: "Start a new game from the menu",
+        icon: "i-lucide-flag",
+        color: "neutral",
+      };
+    }
+    const next = nextQuestion();
+    if (!next) {
+      return {
+        label: "No questions loaded",
+        detail: "Load a question stack",
+        icon: "i-lucide-file-question",
+        color: "neutral",
+      };
+    }
+    if (lightsDownPending()) {
+      return {
+        label: "Lights down",
+        detail: `Question ${next.number} · ${formatMoney(next.value)}`,
+        icon: "i-lucide-lamp",
+        color: "secondary",
+        run: lightsDown,
+      };
+    }
+    return {
+      label: `Fire question ${next.number}`,
+      detail: formatMoney(next.value),
+      icon: "i-lucide-play",
+      color: "primary",
+      run: fireNextQuestion,
+    };
+  }
+
+  if (!answerRevealed) {
+    const hidden = nextHiddenAnswer.value;
+    if (hidden) {
+      return {
+        label: `Show answer ${hidden}`,
+        detail: current.answers[hidden],
+        icon: "i-lucide-eye",
+        color: "secondary",
+        run: () => showAnswer(hidden),
+      };
+    }
+    if (!lockedAnswer) {
+      return {
+        label: "Waiting for a final answer",
+        detail: "Click an answer or press A–D to lock it in",
+        icon: "i-lucide-hourglass",
+        color: "neutral",
+      };
+    }
+    return {
+      label: "Reveal the answer",
+      detail: `${lockedAnswer} is locked in`,
+      icon: "i-lucide-sparkles",
+      color: "primary",
+      run: revealCorrectAnswer,
+    };
+  }
+
+  if (revealedCorrect.value && current.number < lastQuestionNumber()) {
+    if (lightsDownPending()) {
+      const upcoming = nextQuestion();
+      return {
+        label: "Lights down",
+        detail: upcoming ? `Question ${upcoming.number} · ${formatMoney(upcoming.value)}` : undefined,
+        icon: "i-lucide-lamp",
+        color: "secondary",
+        run: lightsDown,
+      };
+    }
+    return {
+      label: "Clear the money strap",
+      detail: "Ready for the next question",
+      icon: "i-lucide-arrow-right",
+      color: "primary",
+      run: killQuestion,
+    };
+  }
+
+  return {
+    label: "Clear the question",
+    detail: revealedCorrect.value ? "Top prize won!" : "The game is over",
+    icon: "i-lucide-x",
+    color: "neutral",
+    run: killQuestion,
+  };
+});

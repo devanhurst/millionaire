@@ -25,8 +25,8 @@ can be open at once; they keep each other in sync.
 
 **Across machines**, a small Cloudflare Worker in [`relay/`](relay/) with one
 Durable Object per room forwards traffic between the control page and remote
-displays and phones. It holds no game state. Press **Go online** in the control
-page's Displays & Room panel to open a room. Exactly one control tab (chosen
+displays and phones. It holds no game state. Switch the room **Online** in the
+control page's **Displays** panel to open a room. Exactly one control tab (chosen
 with a Web Lock) holds the room connection, and another takes over if that tab
 closes.
 
@@ -37,6 +37,38 @@ closes.
 - Room codes are four consonants, so they never spell a word on air and never
   collide with an app path like `/view`.
 - Phones only ever receive the question and answers while a vote is open.
+
+## Running a game
+
+The control page is built around one big button at the bottom of the stage: it
+always shows the next step in the show (lights down, fire the question, show
+each answer, reveal, clear the money strap) and **Space** presses it. The rest
+is a click away:
+
+- **Answers**: click a hidden answer to show it, and a shown one to lock it in.
+  The correct answer has a check mark that only the control page shows.
+- **Lifelines**: play one from its card under the answers. Phone-a-Friend and
+  Ask the Audience then open their own controls in place: the clock, and live
+  votes with a manual fallback for when the room is offline.
+- **Walk away** reveals the answer with nothing locked in; it and a wrong answer
+  end the game. **Pull** takes a question off screen.
+- The **preview** shows the program, host screen or player screen as they are on
+  air. The **money tree** card banks progress, jumps to any question, toggles
+  lifelines and pings them on screen.
+- **Questions** loads a CSV or a sample stack; **Displays** has every graphic's
+  link and the room. **New game** is in the menu.
+
+| Key | Does |
+| --- | --- |
+| Space | The next step |
+| A–D | Show an answer, then lock it in |
+| 1, 2, 3 | Play 50:50, Phone-a-Friend, Ask the Audience |
+| M | Show or hide the money tree |
+| X | Stop all sound |
+| ? | List these shortcuts |
+
+The control page uses [Nuxt UI](https://ui.nuxt.com) with Tailwind; its styles
+load only there, so the graphics pages stay exactly as they were.
 
 ## Screens and graphics
 
@@ -61,7 +93,7 @@ camera feeds:
 
 In a normal browser tab, autoplay rules may block sound until you click the page.
 The sound view shows a button when that happens. OBS browser sources play
-without it. The soundboard panel can also play sounds in the control tab itself.
+without it. The control page's soundboard can also play sounds in its own tab.
 
 ## Running it
 
@@ -71,8 +103,8 @@ npm run dev          # the app, at http://localhost:5173
 npm run dev:relay    # the relay, at localhost:8787 (only needed for remote displays/voting)
 ```
 
-Then open http://localhost:5173/control. The control page's Displays & Room
-panel links every graphic.
+Then open http://localhost:5173/control. The control page's **Displays** panel
+links every graphic.
 
 Other scripts: `npm run typecheck`, `npm test`, `npm run build`.
 
@@ -96,7 +128,7 @@ Both Workers deploy from GitHub with Cloudflare Workers Builds. See
 
 ## Question stacks
 
-The Game Loader panel loads a CSV with a header row:
+The **Questions** panel loads a CSV with a header row:
 
 ```
 Level,Value,Safety,Question,Answer A,Answer B,Answer C,Answer D,Correct Answer,Fifty-Fifty Answer,Question Notes,Answer Notes
