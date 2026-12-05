@@ -13,6 +13,7 @@ import DisplaysPanel from "@/control/DisplaysPanel.vue";
 import QuestionsPanel from "@/control/QuestionsPanel.vue";
 import { LIFELINES } from "@/control/lifelines";
 import { answersLockable, lifelinePlayable, nextStep } from "@/control/useShowFlow";
+import { hideCorrect, toggleHideCorrect } from "@/control/useHideCorrect";
 import "@/control/control.css";
 
 startControl();
@@ -69,6 +70,7 @@ const SHORTCUTS = [
   { keys: ["Space"], label: "Do the next step" },
   { keys: ["A", "B", "C", "D"], label: "Show an answer, then lock it in" },
   ...LIFELINES.map((lifeline) => ({ keys: [lifeline.shortcut], label: `Play ${lifeline.label}` })),
+  { keys: ["H"], label: "Hide or show answers on this page" },
   { keys: ["M"], label: "Show or hide the money tree" },
   { keys: ["X"], label: "Stop all sound" },
   { keys: ["?"], label: "Show these shortcuts" },
@@ -90,6 +92,7 @@ defineShortcuts({
   ...Object.fromEntries(
     LIFELINES.map((lifeline) => [lifeline.shortcut, () => lifelinePlayable(lifeline.id) && lifeline.play()]),
   ),
+  h: () => toggleHideCorrect(),
   m: () => toggleMoneyTree(),
   x: () => sfx({ action: "stop" }),
   "?": () => (shortcutsOpen.value = !shortcutsOpen.value),
@@ -122,6 +125,20 @@ defineShortcuts({
             data-testid="room-badge"
             @click="displaysOpen = true"
           />
+          <UTooltip
+            :text="hideCorrect ? 'Nothing here marks the correct answer until the reveal' : 'Hide the correct answer on this page, for a host running the game alone'"
+            :kbds="['H']"
+          >
+            <UButton
+              :color="hideCorrect ? 'primary' : 'neutral'"
+              :variant="hideCorrect ? 'soft' : 'ghost'"
+              :icon="hideCorrect ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+              :label="hideCorrect ? 'Correct answer hidden' : 'Correct answer shown'"
+              :aria-pressed="hideCorrect"
+              data-testid="hide-correct"
+              @click="toggleHideCorrect()"
+            />
+          </UTooltip>
           <UButton color="neutral" variant="ghost" icon="i-lucide-monitor-play" label="Displays" @click="displaysOpen = true" />
           <UButton color="neutral" variant="ghost" icon="i-lucide-list-ordered" label="Questions" @click="questionsOpen = true" />
           <UDropdownMenu :items="menuItems">

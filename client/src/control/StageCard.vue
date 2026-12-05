@@ -19,6 +19,7 @@ import {
   nextStep,
 } from "./useShowFlow";
 import LifelineControls from "./LifelineControls.vue";
+import { hideCorrect } from "./useHideCorrect";
 
 const question = computed(() => state.question);
 const current = computed(() => question.value.question);
@@ -63,6 +64,9 @@ const TILE_HINTS: Record<TileState, string> = {
 };
 
 const anyHidden = computed(() => nextHiddenAnswer.value !== null);
+
+// With the correct answer hidden, nothing marks it until the reveal.
+const markCorrect = computed(() => !hideCorrect.value && !question.value.answerRevealed);
 const confettiRunning = computed(() => state.presentation.confettiStartedAt !== null);
 </script>
 
@@ -150,7 +154,7 @@ const confettiRunning = computed(() => state.presentation.confettiStartedAt !== 
             </span>
             <span class="font-show text-2xl truncate flex-1">{{ current.answers[letter] }}</span>
             <UIcon
-              v-if="current.correctAnswer === letter && !question.answerRevealed"
+              v-if="current.correctAnswer === letter && markCorrect"
               name="i-lucide-check"
               class="size-5 text-correct shrink-0"
               :class="{ 'text-black/70': tileState(letter) === 'locked' }"

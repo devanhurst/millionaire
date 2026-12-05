@@ -50,6 +50,11 @@ The rest is a click away:
 
 - **Answers**: click a hidden answer to show it, and a shown one to lock it in.
   The correct answer has a check mark that only the control page shows.
+- **Correct answer hidden** (in the header, or **H**) is for a host running the
+  game alone: the control page then marks no answer as correct until the
+  reveal, leaves the correct answers out of the Questions panel, and turns off
+  the host-screen preview. The answers and question notes still show, to help
+  the host read. It's a setting of that browser; the graphics don't change.
 - **Lifelines**: play one from its card under the answers. Phone-a-Friend and
   Ask the Audience then open their own controls in place: the clock, and live
   votes with a manual fallback for when the room is offline.
@@ -66,6 +71,7 @@ The rest is a click away:
 | Space | The next step |
 | A–D | Show an answer, then lock it in |
 | 1, 2, 3 | Play 50:50, Phone-a-Friend, Ask the Audience |
+| H | Hide or show the correct answer on the control page |
 | M | Show or hide the money tree |
 | X | Stop all sound |
 | ? | List these shortcuts |
