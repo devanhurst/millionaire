@@ -15,7 +15,9 @@ const questionValue = computed(() => formatMoney(state.question.question?.value 
 <template>
   <div class="lower-third">
     <template v-if="state.question.question">
-      <MoneyStrap v-if="state.presentation.moneyStrap" :value="questionValue" />
+      <div v-if="state.presentation.moneyStrap" class="strap-frame">
+        <MoneyStrap :value="questionValue" />
+      </div>
       <div v-else class="question-frame">
         <QuestionStrap :question-state="state.question" />
       </div>
@@ -38,5 +40,15 @@ const questionValue = computed(() => formatMoney(state.question.question?.value 
   flex-direction: column;
   justify-content: end;
   padding-bottom: 50px;
+}
+
+.strap-frame {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding-bottom: 70px;
+  font-family: "Conduit";
 }
 </style>

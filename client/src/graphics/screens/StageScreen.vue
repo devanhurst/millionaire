@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { state } from "@/state/store";
+import { computed } from "vue";
+import { formatMoney } from "@/lib/money";
 import QuestionStrap from "../lowerThird/QuestionStrap.vue";
+import MoneyStrap from "../lowerThird/MoneyStrap.vue";
 import MoneyTreeLadder from "../moneyTree/MoneyTreeLadder.vue";
 import AudienceGraph from "../lifelines/AudienceGraph.vue";
 import PhoneAFriendClock from "../lifelines/PhoneAFriendClock.vue";
@@ -12,12 +15,22 @@ import { usePhoneAFriendClock } from "../lifelines/usePhoneAFriendClock";
 defineProps<{ previewHidden?: boolean }>();
 
 const phoneAFriend = usePhoneAFriendClock();
+// After a correct answer the money strap takes the question's place, as it
+// does on the broadcast.
+const showMoneyStrap = computed(() => state.presentation.moneyStrap && !!state.question.question);
+const questionValue = computed(() => formatMoney(state.question.question?.value ?? 0));
 </script>
 
 <template>
   <div class="stage-screen">
     <div class="question-area">
-      <QuestionStrap :question-state="state.question" :preview-hidden="previewHidden" />
+      <!-- Kept in the layout under the strap so nothing below it moves. -->
+      <div :class="{ hidden: showMoneyStrap }">
+        <QuestionStrap :question-state="state.question" :preview-hidden="previewHidden" />
+      </div>
+      <div v-if="showMoneyStrap" class="money-strap">
+        <MoneyStrap :value="questionValue" />
+      </div>
     </div>
     <div class="lower">
       <div class="details">
@@ -50,7 +63,20 @@ const phoneAFriend = usePhoneAFriendClock();
 }
 
 .question-area {
+  position: relative;
   padding-top: 30px;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.money-strap {
+  position: absolute;
+  inset: 30px 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .lower {
@@ -87,7 +113,9 @@ const phoneAFriend = usePhoneAFriendClock();
   display: flex;
   justify-content: center;
   align-items: center;
-  background-image: url("../../assets/images/money-tree/bg.png");
+  background-image:
+    linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)),
+    url("../../assets/images/money-tree/bg.png");
   background-size: cover;
   background-position: left center;
   border-top-left-radius: 12px;
