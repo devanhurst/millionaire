@@ -3,11 +3,9 @@ import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
 
 // What the contestant leaves with, once the game ends on a wrong answer or a
-// walk-away: a blue band with the title over a dark lozenge, gold dots either
-// side of the amount.
+// walk-away: the title on a band of the Fastest Finger burst, over a black
+// lozenge, gold dots either side of the amount.
 defineProps<{ value: string }>();
-
-const FILL = "radial-gradient(ellipse at 50% 50%, #0d1a3c, #050a1c 70%, #02040c)";
 </script>
 
 <template>
@@ -15,7 +13,7 @@ const FILL = "radial-gradient(ellipse at 50% 50%, #0d1a3c, #050a1c 70%, #02040c)
     <div class="band" />
     <div class="title">Total prize money</div>
     <LozengeRow class="row" :line="5">
-      <Lozenge class="lozenge" :fill="FILL" :border="5.5">
+      <Lozenge class="lozenge" :border="5.5">
         <div class="content">
           <div class="dot" />
           <div class="amount">{{ value }}</div>
@@ -32,18 +30,16 @@ const FILL = "radial-gradient(ellipse at 50% 50%, #0d1a3c, #050a1c 70%, #02040c)
   padding: 18px 0 26px;
 }
 
-/* Deep blue in the middle, lighter towards the edges, with faint rays. */
+/* A slice across the middle of the Fastest Finger results burst, scaled to
+   the frame's width and dimmed as the board dims it. */
 .band {
   position: absolute;
   inset: 0;
-  background:
-    repeating-linear-gradient(
-      105deg,
-      rgb(255 255 255 / 0%) 0 90px,
-      rgb(140 190 255 / 7%) 90px 94px,
-      rgb(255 255 255 / 0%) 94px 220px
-    ),
-    linear-gradient(90deg, #1c4f9a, #0b1f5c 30%, #081648 50%, #0b1f5c 70%, #1c4f9a);
+  background-image:
+    linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)),
+    url("../../assets/images/fastest-finger/board-bg.jpg");
+  background-size: 100% auto;
+  background-position: center;
   border-top: 3px solid #5d8fd0;
   border-bottom: 3px solid #5d8fd0;
 }
