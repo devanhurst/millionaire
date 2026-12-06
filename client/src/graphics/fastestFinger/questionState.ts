@@ -23,5 +23,6 @@ export function fastestFingerQuestionState(round: FastestFingerState): QuestionS
     answerRevealed: false,
     answerVisibility: Object.fromEntries(OPTION_LETTERS.map((letter) => [letter, shown])) as Record<OptionLetter, boolean>,
     lifelinesUsed: [],
+    walkedAway: false,
   };
 }

@@ -40,7 +40,39 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
     });
   }
 
+  let fadeTimer: ReturnType<typeof setInterval> | null = null;
+
+  function cancelFade() {
+    if (fadeTimer) clearInterval(fadeTimer);
+    fadeTimer = null;
+  }
+
+  // Ramps everything playing down to silence, then stops it. A sound started
+  // during the fade isn't part of it.
+  function fadeAll(ms: number) {
+    cancelFade();
+    const fading = [...playing].map((audio) => ({ audio, from: audio.volume }));
+    const startedAt = performance.now();
+    fadeTimer = setInterval(() => {
+      const left = Math.max(0, 1 - (performance.now() - startedAt) / ms);
+      for (const { audio, from } of fading) audio.volume = from * left;
+      if (left > 0) return;
+      cancelFade();
+      for (const { audio } of fading) stop(audio);
+    }, 50);
+    lastBed = null;
+  }
+
+  function stop(audio: HTMLAudioElement) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    playing.delete(audio);
+    if (blocked.delete(audio) && !blocked.size) onBlockedChange(false);
+  }
+
   function stopAll() {
+    cancelFade();
     for (const audio of playing) {
       audio.pause();
       audio.removeAttribute("src");
@@ -76,6 +108,9 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
         return;
       case "stop":
         stopAll();
+        return;
+      case "fade":
+        fadeAll(sfx.ms ?? 3000);
         return;
     }
   }

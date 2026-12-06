@@ -29,6 +29,9 @@ export interface QuestionState {
   answerVisibility: Record<OptionLetter, boolean>;
   // Lifelines played on this question, in order.
   lifelinesUsed: Lifeline[];
+  // The contestant has walked away: the music has faded and the answer is
+  // still to be revealed, silently.
+  walkedAway: boolean;
 }
 
 export interface AskTheAudienceState {
@@ -48,6 +51,9 @@ export type LightState = "up" | "fastest-finger" | "round-1" | "round-2" | "roun
 export interface PresentationState {
   lights: LightState;
   moneyStrap: boolean;
+  // Once the game ends on a wrong answer or a walk-away, the TOTAL PRIZE MONEY
+  // strap takes the question's place with what the contestant leaves with.
+  totalPrize: number | null;
   moneyTreeVisible: boolean;
   confettiStartedAt: number | null;
   phoneAFriend: { startedAt: number | null; endedEarly: boolean };
@@ -161,7 +167,9 @@ export interface GameSnapshot {
 export type SfxAction =
   | { action: "sting" | "play" | "bed"; cue: string }
   | { action: "resume-bed"; cue?: string }
-  | { action: "stop" };
+  | { action: "stop" }
+  // Fades out everything playing, then stops it.
+  | { action: "fade"; ms?: number };
 
 export type GameEvent =
   | ({ type: "sfx" } & SfxAction)

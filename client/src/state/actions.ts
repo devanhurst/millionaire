@@ -3,6 +3,7 @@ import type { Lifeline, LightState, OptionLetter, Question, SfxAction } from "@/
 import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
 import { newDisplayKeys } from "@/lib/graphicLinks";
+import { ladderStats } from "@/lib/ladderStats";
 import {
   defaultAskTheAudienceState,
   defaultFastestFingerRound,
@@ -51,6 +52,7 @@ export function fireNextQuestion() {
     draft.askTheAudience = defaultAskTheAudienceState();
     draft.question = { ...defaultQuestionState(), question: structuredClone(toRaw(question)) };
     draft.presentation.moneyStrap = false;
+    draft.presentation.totalPrize = null;
   });
   if (SHARES_FIRST_BED.includes(question.number)) return;
   sfx({ action: "bed", cue: `think-music:${question.number}` });
@@ -61,6 +63,7 @@ export function killQuestion() {
     draft.question = defaultQuestionState();
     draft.askTheAudience = defaultAskTheAudienceState();
     draft.presentation.moneyStrap = false;
+    draft.presentation.totalPrize = null;
   });
 }
 
@@ -83,13 +86,42 @@ export function toggleAnswerVisibility(letter: OptionLetter) {
 }
 
 export function lockAnswer(letter: OptionLetter) {
-  if (state.question.answerRevealed) return;
+  if (state.question.answerRevealed || state.question.walkedAway) return;
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
   });
   const number = state.question.question?.number ?? 1;
   if (number <= 5) return;
   sfx({ action: "play", cue: `final-answer:${number}` });
+}
+
+// The contestant takes the money: the music fades, and the host reveals the
+// answer afterwards, with no sound.
+export const WALK_AWAY_FADE_MS = 3000;
+
+export function walkAway() {
+  const { question, answerRevealed, lockedAnswer, walkedAway } = state.question;
+  if (!question || answerRevealed || lockedAnswer || walkedAway) return;
+  mutate((draft) => {
+    draft.question.walkedAway = true;
+  });
+  sfx({ action: "fade", ms: WALK_AWAY_FADE_MS });
+}
+
+// What the contestant leaves with once the game ends short of the top prize:
+// all they've banked after walking away, the last safe haven after a wrong answer.
+export function prizeMoney(): number {
+  const stats = ladderStats(state.questionStack, state.game.correctAnswers);
+  return state.question.lockedAnswer ? stats.guaranteed : stats.banked;
+}
+
+export function showTotalPrize() {
+  if (!state.question.answerRevealed) return;
+  const amount = prizeMoney();
+  mutate((draft) => {
+    draft.presentation.moneyStrap = false;
+    draft.presentation.totalPrize = amount;
+  });
 }
 
 export function revealCorrectAnswer() {
@@ -103,6 +135,8 @@ export function revealCorrectAnswer() {
   // game, and so does winning the last question.
   mutate((draft) => {
     draft.question.answerRevealed = true;
+    // Nothing locked in is a walk-away, even without the Walk away button.
+    if (!draft.question.lockedAnswer) draft.question.walkedAway = true;
     draft.presentation.lights = "up";
     if (isCorrect) draft.game.correctAnswers += 1;
     if (!isCorrect || isLast) draft.game.over = true;

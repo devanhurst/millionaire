@@ -6,9 +6,9 @@ import { formatMoney } from "@/lib/money";
 import {
   killQuestion,
   lockAnswer,
-  revealCorrectAnswer,
   showAllAnswers,
   toggleAnswerVisibility,
+  walkAway,
 } from "@/state/actions";
 import {
   alternateStep,
@@ -83,6 +83,14 @@ const markCorrect = computed(() => !hideCorrect.value && !question.value.answerR
             Q{{ current.number }} · {{ formatMoney(current.value) }}
           </UBadge>
           <span v-else class="text-sm text-muted">No question on screen</span>
+          <UBadge
+            v-if="question.walkedAway && !question.answerRevealed"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-footprints"
+          >
+            Walked away
+          </UBadge>
           <UBadge v-if="current?.safety" color="secondary" variant="outline" icon="i-lucide-shield-check">
             Safe haven
           </UBadge>
@@ -97,13 +105,13 @@ const markCorrect = computed(() => !hideCorrect.value && !question.value.answerR
             @click="showAllAnswers()"
           />
           <UButton
-            v-if="current && !question.answerRevealed && !question.lockedAnswer"
+            v-if="current && !question.answerRevealed && !question.lockedAnswer && !question.walkedAway"
             color="neutral"
             variant="ghost"
             icon="i-lucide-footprints"
             label="Walk away"
-            title="Reveal the answer with nothing locked in. Ends the game."
-            @click="revealCorrectAnswer()"
+            title="Fade the music out. Reveal the answer after, with no sound. Ends the game."
+            @click="walkAway()"
           />
           <UButton
             v-if="current && !question.answerRevealed"
