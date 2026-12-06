@@ -201,6 +201,20 @@ Other scripts: `npm run typecheck`, `npm test`, `npm run build`.
 The repo is two npm workspaces: `client/` (the Vue app and the site Worker)
 and `relay/` (the Durable Object relay). Run scripts from the root.
 
+### Adding sounds
+
+Sounds live in `client/public/sounds/` and are mapped to cues in
+`client/src/lib/soundCues.ts`. Every file has its dead air trimmed from both
+ends and its loudness matched (-18 LUFS, peaks under -1 dBTP). Do the same to a
+new file before adding it, with ffmpeg and numpy installed:
+
+```bash
+python3 -I client/scripts/normalize-sounds.py NEW_SOUNDS_DIR OUT_DIR report.tsv
+```
+
+Trimming moves a file's start, so recheck anything timed against it (the
+Fastest Finger stabs and think music, the Phone-a-Friend countdown).
+
 ### Configuration
 
 Production needs none: the site's Worker serves the relay at `/parties/*` on
