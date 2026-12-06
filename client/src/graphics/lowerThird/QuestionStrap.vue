@@ -2,6 +2,8 @@
 import { computed, onUnmounted, ref } from "vue";
 import type { OptionLetter, QuestionState } from "@/types";
 import AnswerLozenge from "./AnswerLozenge.vue";
+import Lozenge from "../lozenge/Lozenge.vue";
+import LozengeRow from "../lozenge/LozengeRow.vue";
 
 // With no question the lozenges stay up, empty, as they do on the studio
 // screens. `previewHidden` dims rather than hides unrevealed answers, for the
@@ -42,28 +44,35 @@ const isCorrect = (letter: OptionLetter) =>
 
 <template>
   <div class="question-strap">
-    <div class="question--lozenge">
-      <div class="question-text-container">
+    <LozengeRow class="question-row">
+      <Lozenge class="question--lozenge">
         <div class="question-text" :class="textWeight">
-          <div v-for="(row, index) in questionRows" :key="index" class="question-row">
+          <div v-for="(row, index) in questionRows" :key="index" class="question-row-text">
             {{ row }}
           </div>
         </div>
-      </div>
-    </div>
+      </Lozenge>
+    </LozengeRow>
     <div class="answers">
-      <div v-for="row in rows" :key="row.join()" class="answers-row">
+      <LozengeRow v-for="row in rows" :key="row.join()" class="answers-row">
         <AnswerLozenge
-          v-for="letter in row"
-          :key="letter"
-          :letter="letter"
-          :answer="questionState.question?.answers[letter] ?? ''"
-          :visible="questionState.answerVisibility[letter]"
+          :letter="row[0]"
+          :answer="questionState.question?.answers[row[0]] ?? ''"
+          :visible="questionState.answerVisibility[row[0]]"
           :dimmed="previewHidden && !!questionState.question"
-          :correct="isCorrect(letter)"
-          :locked="questionState.lockedAnswer === letter"
+          :correct="isCorrect(row[0])"
+          :locked="questionState.lockedAnswer === row[0]"
         />
-      </div>
+        <div class="joint" />
+        <AnswerLozenge
+          :letter="row[1]"
+          :answer="questionState.question?.answers[row[1]] ?? ''"
+          :visible="questionState.answerVisibility[row[1]]"
+          :dimmed="previewHidden && !!questionState.question"
+          :correct="isCorrect(row[1])"
+          :locked="questionState.lockedAnswer === row[1]"
+        />
+      </LozengeRow>
     </div>
   </div>
 </template>
@@ -77,40 +86,43 @@ const isCorrect = (letter: OptionLetter) =>
   font-family: "Conduit";
 }
 
-.question--lozenge {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 100%;
-  height: 139px;
-  background-image: url("../../assets/images/lozenges/question-strap.png");
-  background-repeat: no-repeat;
+/* Point to point, the question spans the middle of the frame and the answers
+   share the same width, with a short joint between each pair. */
+.question-row,
+.answers-row {
+  padding: 0 340px;
 }
 
-.question-text-container {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
+.question-row {
+  height: 139px;
+}
+
+.question--lozenge {
+  flex: 1;
 }
 
 .question-text {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1600px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   color: white;
-  width: 1600px;
   text-align: center;
   font-size: 52px;
-  margin-top: 10px;
-  transform: scale(0.9, 1);
+  padding-top: 10px;
+  transform: translateX(-50%) scale(0.9, 1);
 }
 
 .question-text.condensed {
-  transform: scale(0.7, 1);
+  transform: translateX(-50%) scale(0.7, 1);
 }
 
 .question-text.ultra-condensed {
-  transform: scale(0.5, 1);
+  transform: translateX(-50%) scale(0.5, 1);
 }
 
 .answers {
@@ -121,9 +133,23 @@ const isCorrect = (letter: OptionLetter) =>
 }
 
 .answers-row {
-  display: flex;
-  flex-direction: row;
   height: 88px;
-  width: 100%;
+}
+
+.joint {
+  position: relative;
+  width: 30px;
+  flex-shrink: 0;
+}
+
+.joint::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 5px;
+  transform: translateY(-50%);
+  background: #ade1f6;
 }
 </style>

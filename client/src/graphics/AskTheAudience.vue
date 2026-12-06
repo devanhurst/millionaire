@@ -4,6 +4,8 @@ import { state } from "@/state/store";
 import { hackboxHost, hackboxJoinUrl } from "@/lib/hackbox";
 import QrCode from "./QrCode.vue";
 import AudienceGraph from "./lifelines/AudienceGraph.vue";
+import Lozenge from "./lozenge/Lozenge.vue";
+import LozengeRow from "./lozenge/LozengeRow.vue";
 
 const ata = computed(() => state.askTheAudience);
 const roomCode = computed(() => (state.audience.online ? state.audience.code : null));
@@ -14,12 +16,14 @@ const roomCode = computed(() => (state.audience.online ? state.audience.code : n
     <div class="vote-qr" :class="{ hidden: !ata.roomCodeRevealed || !roomCode }">
       <QrCode v-if="roomCode" :value="hackboxJoinUrl(roomCode)" />
     </div>
-    <div class="vote-lozenge" :class="{ hidden: !ata.roomCodeRevealed || !roomCode }">
-      <div class="vote-text">
-        <div class="subtitle" :class="{ long: hackboxHost.length > 18 }">Vote at {{ hackboxHost }}</div>
-        <div class="room-code">{{ roomCode }}</div>
-      </div>
-    </div>
+    <LozengeRow class="vote-lozenge" :class="{ hidden: !ata.roomCodeRevealed || !roomCode }">
+      <Lozenge class="vote-shape" glow="right">
+        <div class="vote-text">
+          <div class="subtitle" :class="{ long: hackboxHost.length > 18 }">Vote at {{ hackboxHost }}</div>
+          <div class="room-code">{{ roomCode }}</div>
+        </div>
+      </Lozenge>
+    </LozengeRow>
     <div class="audience-graph" :class="{ hidden: !ata.graphRevealed }">
       <AudienceGraph :results="ata.results" :results-revealed="ata.resultsRevealed" />
     </div>
@@ -39,14 +43,14 @@ const roomCode = computed(() => (state.audience.online ? state.audience.code : n
   text-align: center;
   top: 600px;
   color: white;
-  width: 947px;
-  height: 90px;
-  background-image: url("../assets/images/lozenges/answer-left.png");
-  background-repeat: no-repeat;
-  display: flex;
-  justify-content: center;
+  width: 945px;
+  height: 88px;
   padding-left: 340px;
   transition: transform 1.2s ease;
+}
+
+.vote-shape {
+  flex: 1;
 }
 
 .vote-lozenge.hidden {
@@ -74,6 +78,8 @@ const roomCode = computed(() => (state.audience.online ? state.audience.code : n
 }
 
 .vote-text {
+  position: absolute;
+  inset: 0;
   font-size: 30px;
   display: flex;
   flex-direction: row;

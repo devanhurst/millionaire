@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { OptionLetter } from "@/types";
+import Lozenge from "../lozenge/Lozenge.vue";
+import { LOZENGE_FILLS } from "../lozenge/fills";
 
 const props = defineProps<{
   letter: OptionLetter;
@@ -11,9 +13,13 @@ const props = defineProps<{
   dimmed?: boolean;
 }>();
 
-const side = computed(() =>
-  props.letter === "A" || props.letter === "C" ? "answer--lozenge__left" : "answer--lozenge__right",
-);
+// A and C sit on the left, so their outlines light up towards the middle.
+const glow = computed(() => (props.letter === "A" || props.letter === "C" ? "right" : "left"));
+const fill = computed(() => {
+  if (props.correct) return LOZENGE_FILLS.correct;
+  if (props.locked) return LOZENGE_FILLS.final;
+  return LOZENGE_FILLS.idle;
+});
 
 const textWeight = computed(() => {
   const length = props.answer.length;
@@ -25,17 +31,24 @@ const textWeight = computed(() => {
 </script>
 
 <template>
-  <div :class="[side, { locked, correct }]">
+  <Lozenge class="answer-lozenge" :class="{ locked, correct }" :fill="fill" :glow="glow">
     <div class="answer-content" :class="{ hidden: !visible && !dimmed, dimmed: !visible && dimmed }">
       <div class="answer-diamond">◆</div>
       <div class="answer-letter">{{ letter }}:</div>
       <div class="answer-text" :class="textWeight">{{ answer }}</div>
     </div>
-  </div>
+  </Lozenge>
 </template>
 
 <style scoped>
+.answer-lozenge {
+  flex: 1;
+  height: 100%;
+}
+
 .answer-content {
+  position: absolute;
+  inset: 0;
   opacity: 1;
 }
 
@@ -47,37 +60,34 @@ const textWeight = computed(() => {
   opacity: 0.3;
 }
 
-.answer--lozenge__left {
-  width: 50%;
-  height: 100%;
-  background-image: url("../../assets/images/lozenges/answer-left.png");
-  background-repeat: no-repeat;
-}
-
-.answer--lozenge__right {
-  width: 50%;
-  height: 100%;
-  background-image: url("../../assets/images/lozenges/answer-right.png");
-  background-repeat: no-repeat;
+/* Placed from the lozenge's left point. */
+.answer-diamond,
+.answer-letter,
+.answer-text {
+  position: absolute;
+  white-space: nowrap;
 }
 
 .answer-diamond {
+  left: 20px;
+  top: 20px;
   color: #f39b1c;
   transform: scale(1, 0.8);
-  margin-top: 20px;
   font-size: 36px;
 }
 
 .answer-letter {
+  left: 50px;
+  top: 28px;
   color: #f39b1c;
   font-size: 55px;
-  margin-top: 28px;
 }
 
 .answer-text {
+  left: 100px;
+  top: 24px;
   color: white;
   letter-spacing: -1px;
-  margin-top: 24px;
   font-size: 60px;
   transform: scale(0.9, 1);
   transform-origin: left;
@@ -93,52 +103,6 @@ const textWeight = computed(() => {
 
 .answer-text.ultra-mega-condensed {
   transform: scale(0.5, 1);
-}
-
-.answer--lozenge__left .answer-diamond {
-  position: absolute;
-  margin-left: 360px;
-}
-
-.answer--lozenge__left .answer-letter {
-  position: absolute;
-  margin-left: 390px;
-}
-
-.answer--lozenge__left .answer-text {
-  position: absolute;
-  margin-left: 440px;
-}
-
-.answer--lozenge__right .answer-diamond {
-  position: absolute;
-  margin-left: 35px;
-}
-
-.answer--lozenge__right .answer-letter {
-  position: absolute;
-  margin-left: 65px;
-}
-
-.answer--lozenge__right .answer-text {
-  position: absolute;
-  margin-left: 115px;
-}
-
-.answer--lozenge__left.locked {
-  background-image: url("../../assets/images/lozenges/answer-left-final.png");
-}
-
-.answer--lozenge__right.locked {
-  background-image: url("../../assets/images/lozenges/answer-right-final.png");
-}
-
-.answer--lozenge__left.correct {
-  background-image: url("../../assets/images/lozenges/answer-left-correct.png");
-}
-
-.answer--lozenge__right.correct {
-  background-image: url("../../assets/images/lozenges/answer-right-correct.png");
 }
 
 .locked .answer-diamond,
