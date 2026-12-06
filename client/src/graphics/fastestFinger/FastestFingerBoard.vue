@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from "vue";
 import { state, writerNow } from "@/state/store";
 import Lozenge from "../lozenge/Lozenge.vue";
+import { LOZENGE_FILLS } from "../lozenge/fills";
 import { boardLayout, FASTEST_FINGER_TIMING, formatTime, outcome, standings } from "@/lib/fastestFinger";
 
 // The full-screen results: every player's name in seat order. On the reveal
@@ -41,8 +42,9 @@ const isWinner = (id: string) =>
 
 const FILLS = {
   idle: "linear-gradient(#141414, #000 40%)",
-  lit: "linear-gradient(#b4ff9a, #4fe03a 35%, #26b51c)",
-  flash: "linear-gradient(#ffffff, #e6ffe0 40%, #b4ff9a)",
+  // The same flat green as a correct answer.
+  lit: LOZENGE_FILLS.correct,
+  flash: "#ffffff",
 };
 const fillFor = (index: number, correct: boolean, id: string) => {
   if (isWinner(id) && flash.value) return FILLS.flash;
@@ -150,14 +152,15 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
 }
 
 .lit .name-content {
-  color: #f2fff0;
+  color: white;
   text-shadow:
-    0 0 2px #0b4d07,
-    0 0 4px #0b4d07;
+    0 0 2px #000,
+    0 0 3px #000,
+    1px 2px 4px #000c;
 }
 
 .flash .name-content {
-  color: #0b3d07;
+  color: #00702f;
   text-shadow: none;
 }
 
@@ -167,7 +170,11 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
 }
 
 .lit .end {
-  color: #f2fff0;
+  color: white;
+}
+
+.flash .end {
+  color: #00702f;
 }
 
 .name {
