@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { state } from "@/state/store";
 import { formatMoney } from "@/lib/money";
+import { ladderStats } from "@/lib/ladderStats";
 import { pingLifeline, setCorrectAnswers, toggleLifeline, toggleMoneyTree } from "@/state/actions";
 import { LIFELINES } from "./lifelines";
 
@@ -12,10 +13,7 @@ const rungs = computed(() =>
 
 const onScreen = computed(() => state.question.question?.number ?? null);
 const won = computed(() => state.game.correctAnswers);
-const guaranteed = computed(() => {
-  const safeties = state.questionStack.slice(0, won.value).filter((question) => question.safety);
-  return safeties.at(-1)?.value ?? 0;
-});
+const stats = computed(() => ladderStats(state.questionStack, won.value));
 </script>
 
 <template>
@@ -34,14 +32,30 @@ const guaranteed = computed(() => {
       </div>
       <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div class="rounded-md bg-elevated px-2 py-1.5">
-          <div class="text-muted">Banked</div>
-          <div class="font-show text-xl tabular-nums" data-testid="banked">
-            {{ won ? formatMoney(state.questionStack[won - 1]?.value ?? 0) : "$0" }}
-          </div>
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-wallet" /> Banked</div>
+          <div class="font-show text-xl tabular-nums" data-testid="banked">{{ formatMoney(stats.banked) }}</div>
         </div>
         <div class="rounded-md bg-elevated px-2 py-1.5">
-          <div class="text-muted">Guaranteed</div>
-          <div class="font-show text-xl tabular-nums">{{ formatMoney(guaranteed) }}</div>
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-arrow-up" /> To go</div>
+          <div class="font-show text-xl tabular-nums" data-testid="questions-away">
+            {{ stats.questionsAway }} {{ stats.questionsAway === 1 ? "question" : "questions" }}
+          </div>
+        </div>
+      </div>
+      <div class="mt-2 grid grid-cols-3 gap-2 text-xs">
+        <div class="rounded-md bg-elevated px-2 py-1.5 border-l-2 border-correct">
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-check" /> If right</div>
+          <div class="font-show text-lg tabular-nums text-correct" data-testid="playing-for">
+            {{ stats.playingFor === undefined ? "—" : formatMoney(stats.playingFor) }}
+          </div>
+        </div>
+        <div class="rounded-md bg-elevated px-2 py-1.5 border-l-2 border-error">
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-x" /> If wrong</div>
+          <div class="font-show text-lg tabular-nums" data-testid="guaranteed">{{ formatMoney(stats.guaranteed) }}</div>
+        </div>
+        <div class="rounded-md bg-elevated px-2 py-1.5 border-l-2 border-lozenge">
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-arrow-down" /> At risk</div>
+          <div class="font-show text-lg tabular-nums text-error" data-testid="at-risk">{{ formatMoney(stats.atRisk) }}</div>
         </div>
       </div>
     </template>
@@ -54,17 +68,34 @@ const guaranteed = computed(() => {
         :class="{
           'bg-locked text-black': number === onScreen,
           'bg-primary/15 text-highlighted': number !== onScreen && number === won + 1 && !state.game.over,
-          'text-muted': number <= won && number !== onScreen,
-          'text-white': question.safety && number > won && number !== onScreen,
+          'text-muted': number <= won && !question.safety && number !== onScreen,
+          'text-white font-semibold ring-1 ring-inset ring-secondary/50': question.safety && number !== onScreen,
+          'bg-secondary/10': question.safety && number !== onScreen && !(number === won + 1 && !state.game.over),
         }"
       >
         <span class="w-6 text-right" :class="number === onScreen ? 'text-black/70' : 'text-locked'">{{ number }}</span>
         <UIcon
-          :name="number <= won ? 'i-lucide-check' : question.safety ? 'i-lucide-shield' : 'i-lucide-dot'"
+          :name="
+            question.safety
+              ? number <= won
+                ? 'i-lucide-shield-check'
+                : 'i-lucide-shield'
+              : number <= won
+                ? 'i-lucide-check'
+                : 'i-lucide-dot'
+          "
           class="size-4 shrink-0"
           :class="number <= won ? 'text-correct' : question.safety ? 'text-secondary' : 'text-dimmed'"
         />
         <span class="flex-1">{{ formatMoney(question.value) }}</span>
+        <UBadge
+          v-if="question.safety && number <= won"
+          size="sm"
+          color="secondary"
+          variant="subtle"
+          label="Secured"
+          class="font-sans"
+        />
         <UButton
           v-if="number !== onScreen"
           size="xs"

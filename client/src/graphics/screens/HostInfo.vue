@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { ladderStats } from "@/lib/ladderStats";
 import type { GameState, Question, QuestionState } from "@/types";
 
 const props = defineProps<{
@@ -8,24 +9,7 @@ const props = defineProps<{
   gameState: GameState;
 }>();
 
-const questionsAway = computed(() => props.questionStack.length - props.gameState.correctAnswers);
-
-const currentWinnings = computed(() => {
-  const { correctAnswers } = props.gameState;
-  if (correctAnswers === 0) return 0;
-  return props.questionStack[correctAnswers - 1]?.value ?? 0;
-});
-
-const playingFor = computed(() => props.questionStack[props.gameState.correctAnswers]?.value);
-
-const lastSafetyNet = computed(() =>
-  Math.max(
-    0,
-    ...props.questionStack
-      .filter((question) => question.safety && question.value <= currentWinnings.value)
-      .map((question) => question.value),
-  ),
-);
+const stats = computed(() => ladderStats(props.questionStack, props.gameState.correctAnswers));
 
 const lockedAnswerInfoClass = computed(() => {
   const { lockedAnswer, question } = props.questionState;
@@ -37,16 +21,16 @@ const lockedAnswerInfoClass = computed(() => {
 <template>
   <div class="host-info">
     <div class="host-info-row">
-      <div class="host-info-panel questions-away">⬆ {{ questionsAway }} Questions</div>
-      <div class="host-info-panel walk-away">💰 {{ currentWinnings }}</div>
+      <div class="host-info-panel questions-away">⬆ {{ stats.questionsAway }} Questions</div>
+      <div class="host-info-panel walk-away">💰 {{ stats.banked }}</div>
       <div class="host-info-panel answer" :class="lockedAnswerInfoClass">
         {{ lockedAnswerInfoClass === "incorrect" ? questionState.question?.correctAnswer : "" }}
       </div>
     </div>
     <div class="host-info-row">
-      <div class="host-info-panel win-if-correct">✔ {{ playingFor }}</div>
-      <div class="host-info-panel win-if-incorrect">𝗫 {{ lastSafetyNet }}</div>
-      <div class="host-info-panel lose-if-incorrect">⬇ {{ currentWinnings - lastSafetyNet }}</div>
+      <div class="host-info-panel win-if-correct">✔ {{ stats.playingFor }}</div>
+      <div class="host-info-panel win-if-incorrect">𝗫 {{ stats.guaranteed }}</div>
+      <div class="host-info-panel lose-if-incorrect">⬇ {{ stats.atRisk }}</div>
     </div>
     <div class="host-info-row">
       <div v-if="questionState.question?.questionNote" class="host-info-panel note">
