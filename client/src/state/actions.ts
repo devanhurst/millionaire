@@ -438,5 +438,6 @@ export function newAudienceRoom() {
     draft.audience.code = null;
     draft.audience.roster = [];
     draft.fastestFinger.contestants = [];
+    draft.fastestFinger.hotSeat = null;
   });
 }

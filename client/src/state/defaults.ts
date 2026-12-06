@@ -73,7 +73,7 @@ export const defaultAudienceState = (): AudienceState => ({
 // settings outlast it.
 export const defaultFastestFingerRound = (): Omit<
   FastestFingerState,
-  "autoAdmit" | "contestants" | "questions" | "questionIndex" | "timeLimit"
+  "autoAdmit" | "contestants" | "questions" | "questionIndex" | "timeLimit" | "hotSeat"
 > => ({
   phase: "idle",
   roundId: null,
@@ -93,6 +93,7 @@ export const defaultFastestFingerState = (): FastestFingerState => ({
   questions: structuredClone(SAMPLE_FASTEST_FINGER_QUESTIONS),
   questionIndex: 0,
   timeLimit: DEFAULT_TIME_LIMIT,
+  hotSeat: null,
   ...defaultFastestFingerRound(),
 });
 

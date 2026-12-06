@@ -303,6 +303,7 @@ function endRound(winner: string | null) {
     const round = draft.fastestFinger;
     if (winner) {
       round.contestants = round.contestants.filter((id) => id !== winner);
+      round.hotSeat = winner;
       const name = round.players.find((player) => player.id === winner)?.name;
       if (name) draft.game.contestant = name;
     }
