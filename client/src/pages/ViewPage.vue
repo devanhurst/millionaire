@@ -39,6 +39,11 @@ const layers = computed(() => {
 // so the lights and the graphics read as they would on air.
 const preview = route.query.preview !== undefined;
 
+// The composed program view stands in for the whole studio, so it has the
+// studio's backdrop behind its layers. Every graphic on its own stays clear
+// for OBS.
+const studio = computed(() => route.params.graphic === "program");
+
 // The graphics are laid out in pixels for a 1920×1080 frame, so they render on
 // a stage of that size, scaled to fit the window and centred. A window of any
 // other shape gets bars rather than graphics that drift out of line.
@@ -65,7 +70,7 @@ if (!remote) startLocalView();
   <div class="view" :class="{ screen }">
     <div
       class="stage"
-      :class="{ preview }"
+      :class="{ preview, studio }"
       :style="{ width: `${STAGE_WIDTH}px`, height: `${STAGE_HEIGHT}px`, transform: `translate(-50%, -50%) scale(${scale})` }"
       data-testid="stage"
     >
@@ -101,6 +106,10 @@ if (!remote) startLocalView();
 
 .stage.preview {
   background: radial-gradient(ellipse at 50% 40%, #6b7896 0%, #2b3350 55%, #0b1030 100%);
+}
+
+.stage.studio {
+  background: url("../assets/images/studio/bg.webp") center / cover;
 }
 
 .connecting {
