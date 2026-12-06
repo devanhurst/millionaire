@@ -93,18 +93,18 @@ const textWeight = (answer: string) => {
 .answers {
   position: absolute;
   top: 650px;
-  left: 0;
+  left: 70px;
   right: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-/* Each answer's point reaches a little over the camera; its line runs off
-   the frame's right edge. */
+/* Each answer's point reaches just past the drawer's edge; its line runs
+   off the frame's right edge. */
 .answer {
   height: 88px;
-  padding-right: 130px;
+  padding-right: 60px;
   color: white;
   transform: translateX(1000px);
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
