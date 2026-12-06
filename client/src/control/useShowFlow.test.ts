@@ -148,4 +148,29 @@ describe("the next step through a game", () => {
     expect(state.presentation.millionaire).toBe(false);
     vi.useRealTimers();
   });
+
+  it("puts the millionaire strap up for any top prize, in any currency", () => {
+    vi.useFakeTimers();
+    state.settings.currency = "GBP";
+    // A short ladder whose top prize is far from a million.
+    state.questionStack.splice(3);
+    state.questionStack[2].value = 500;
+    state.game.correctAnswers = 2;
+    state.presentation.lights = "round-1";
+    run();
+    showAllAnswers();
+    lockAnswer(state.question.question!.correctAnswer);
+    run();
+    expect(state.presentation.millionaire).toBe(true);
+    expect(state.game.over).toBe(true);
+    vi.advanceTimersByTime(3000);
+    expect(state.presentation.moneyStrap).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("keeps the currency through a new game", () => {
+    state.settings.currency = "EUR";
+    newGame();
+    expect(state.settings.currency).toBe("EUR");
+  });
 });

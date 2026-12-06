@@ -312,6 +312,12 @@ export function toggleMoneyTree() {
   });
 }
 
+export function setCurrency(currency: string) {
+  mutate((draft) => {
+    draft.settings.currency = currency;
+  });
+}
+
 export function loadQuestionStack(stack: Question[]) {
   mutate((draft) => {
     draft.questionStack = structuredClone(toRaw(stack));

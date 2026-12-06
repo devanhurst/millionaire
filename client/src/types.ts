@@ -160,8 +160,15 @@ export interface FastestFingerState {
   winnerShown: boolean;
 }
 
+// How the game is set up, kept across new games.
+export interface SettingsState {
+  // The ISO 4217 code of the currency the game is played in, e.g. "USD".
+  currency: string;
+}
+
 export interface GameSnapshot {
   rev: number;
+  settings: SettingsState;
   questionStack: Question[];
   game: GameState;
   question: QuestionState;

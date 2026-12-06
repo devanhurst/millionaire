@@ -88,6 +88,7 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
   return {
     ...defaults,
     ...saved,
+    settings: section("settings"),
     game: section("game"),
     question: section("question"),
     askTheAudience: section("askTheAudience"),
