@@ -92,7 +92,7 @@ const textWeight = (answer: string) => {
 
 .answers {
   position: absolute;
-  top: 650px;
+  top: 560px;
   left: 70px;
   right: 0;
   display: flex;
