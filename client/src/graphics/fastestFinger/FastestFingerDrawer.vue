@@ -63,10 +63,12 @@ const textWeight = (answer: string) => {
   inset: 0 0 0 110px;
   border-left: 3px solid #c9dcff;
   box-shadow: -4px 0 18px #0a1a6080;
-  background:
-    radial-gradient(circle at 92% 58%, #e6efff 0%, #8fa8ff55 10%, transparent 38%),
-    repeating-conic-gradient(from 0deg at 92% 58%, #a9c0ff1c 0deg 3deg, transparent 3deg 11deg),
-    radial-gradient(ellipse at 80% 60%, #3f4fb8 0%, #1d2878 45%, #0b1146 100%);
+  /* The money tree's background, dimmed the same way. */
+  background-image:
+    linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)),
+    url("../../assets/images/money-tree/bg.png");
+  background-size: cover;
+  background-position: left center;
 }
 
 .question {
