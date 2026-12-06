@@ -130,4 +130,22 @@ describe("the next step through a game", () => {
     expect(state.presentation.totalPrize).toBe(state.questionStack[6].value);
     expect(nextStep.value.label).toBe("Clear the question");
   });
+
+  it("puts the millionaire strap up the moment the top prize is won", () => {
+    vi.useFakeTimers();
+    state.game.correctAnswers = 14;
+    state.presentation.lights = "round-3";
+    run();
+    showAllAnswers();
+    lockAnswer(state.question.question!.correctAnswer);
+    run();
+    expect(state.presentation.millionaire).toBe(true);
+    vi.advanceTimersByTime(3000);
+    // No money strap, and no total prize money step.
+    expect(state.presentation.moneyStrap).toBe(false);
+    expect(nextStep.value.label).toBe("Clear the question");
+    run();
+    expect(state.presentation.millionaire).toBe(false);
+    vi.useRealTimers();
+  });
 });

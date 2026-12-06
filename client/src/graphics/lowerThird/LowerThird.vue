@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/money";
 import QuestionStrap from "./QuestionStrap.vue";
 import MoneyStrap from "./MoneyStrap.vue";
 import TotalPrizeStrap from "./TotalPrizeStrap.vue";
+import MillionaireStrap from "./MillionaireStrap.vue";
 import PhoneAFriend from "../PhoneAFriend.vue";
 import AskTheAudience from "../AskTheAudience.vue";
 import FastestFinger from "../fastestFinger/FastestFinger.vue";
@@ -18,7 +19,10 @@ const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0
 <template>
   <div class="lower-third">
     <template v-if="state.question.question && state.fastestFinger.phase === 'idle'">
-      <div v-if="state.presentation.totalPrize !== null" class="strap-frame">
+      <div v-if="state.presentation.millionaire" class="strap-frame">
+        <MillionaireStrap :name="state.game.contestant" />
+      </div>
+      <div v-else-if="state.presentation.totalPrize !== null" class="strap-frame">
         <TotalPrizeStrap :value="totalPrize" />
       </div>
       <div v-else-if="state.presentation.moneyStrap" class="strap-frame">

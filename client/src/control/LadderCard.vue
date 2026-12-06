@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { state } from "@/state/store";
 import { formatMoney } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
-import { pingLifeline, setCorrectAnswers, toggleLifeline, toggleMoneyTree } from "@/state/actions";
+import { pingLifeline, setContestant, setCorrectAnswers, toggleLifeline, toggleMoneyTree } from "@/state/actions";
 import { LIFELINES } from "./lifelines";
 
 // Top of the ladder first, as on screen.
@@ -30,6 +30,16 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
           @update:model-value="toggleMoneyTree()"
         />
       </div>
+      <UInput
+        class="mt-3 w-full"
+        size="sm"
+        icon="i-lucide-user-round"
+        placeholder="Contestant's name"
+        title="Shown on the millionaire strap. The Fastest Finger winner fills it in."
+        :model-value="state.game.contestant"
+        data-testid="contestant"
+        @update:model-value="setContestant(String($event))"
+      />
       <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div class="rounded-md bg-elevated px-2 py-1.5">
           <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-wallet" /> Banked</div>

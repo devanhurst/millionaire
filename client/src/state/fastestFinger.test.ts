@@ -98,6 +98,7 @@ describe("a round of Fastest Finger", () => {
     run();
     expect(state.fastestFinger.phase).toBe("idle");
     expect(state.fastestFinger.contestants).toEqual(["ben", "cal"]);
+    expect(state.game.contestant).toBe("ANN");
     expect(state.fastestFinger.questionIndex).toBe(1);
     expect(state.presentation.lights).toBe("up");
   });

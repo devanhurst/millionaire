@@ -17,6 +17,9 @@ export interface Question {
 
 export interface GameState {
   correctAnswers: number;
+  // Who is in the hot seat, for the millionaire strap. Set from the Fastest
+  // Finger winner, and editable on the control page.
+  contestant: string;
   lifelines: Record<Lifeline, boolean>;
   // Set when the contestant answers wrong, walks away or wins the top prize.
   over: boolean;
@@ -54,6 +57,8 @@ export interface PresentationState {
   // Once the game ends on a wrong answer or a walk-away, the TOTAL PRIZE MONEY
   // strap takes the question's place with what the contestant leaves with.
   totalPrize: number | null;
+  // The top prize won: the millionaire strap takes the money strap's place.
+  millionaire: boolean;
   moneyTreeVisible: boolean;
   confettiStartedAt: number | null;
   phoneAFriend: { startedAt: number | null; endedEarly: boolean };

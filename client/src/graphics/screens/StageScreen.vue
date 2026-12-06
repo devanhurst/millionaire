@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/money";
 import QuestionStrap from "../lowerThird/QuestionStrap.vue";
 import MoneyStrap from "../lowerThird/MoneyStrap.vue";
 import TotalPrizeStrap from "../lowerThird/TotalPrizeStrap.vue";
+import MillionaireStrap from "../lowerThird/MillionaireStrap.vue";
 import MoneyTreeLadder from "../moneyTree/MoneyTreeLadder.vue";
 import AudienceGraph from "../lifelines/AudienceGraph.vue";
 import PhoneAFriendClock from "../lifelines/PhoneAFriendClock.vue";
@@ -20,8 +21,13 @@ const phoneAFriend = usePhoneAFriendClock();
 // After a correct answer the money strap takes the question's place, as it
 // does on the broadcast.
 const strapShowing = () => !!state.question.question && state.fastestFinger.phase === "idle";
-const showTotalPrize = computed(() => strapShowing() && state.presentation.totalPrize !== null);
-const showMoneyStrap = computed(() => strapShowing() && state.presentation.moneyStrap && !showTotalPrize.value);
+const showMillionaire = computed(() => strapShowing() && state.presentation.millionaire);
+const showTotalPrize = computed(
+  () => strapShowing() && state.presentation.totalPrize !== null && !showMillionaire.value,
+);
+const showMoneyStrap = computed(
+  () => strapShowing() && state.presentation.moneyStrap && !showTotalPrize.value && !showMillionaire.value,
+);
 const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0));
 const questionValue = computed(() => formatMoney(state.question.question?.value ?? 0));
 // During Fastest Finger the monitors show its question in the same strap.
@@ -35,7 +41,7 @@ const questionState = computed(() =>
   <div class="stage-screen">
     <div class="question-area">
       <!-- Kept in the layout under the strap so nothing below it moves. -->
-      <div :class="{ hidden: showMoneyStrap || showTotalPrize }">
+      <div :class="{ hidden: showMoneyStrap || showTotalPrize || showMillionaire }">
         <QuestionStrap :question-state="questionState" :preview-hidden="previewHidden" />
       </div>
       <div v-if="showMoneyStrap" class="money-strap">
@@ -43,6 +49,9 @@ const questionState = computed(() =>
       </div>
       <div v-if="showTotalPrize" class="money-strap">
         <TotalPrizeStrap :value="totalPrize" />
+      </div>
+      <div v-if="showMillionaire" class="money-strap">
+        <MillionaireStrap :name="state.game.contestant" />
       </div>
     </div>
     <div class="lower">

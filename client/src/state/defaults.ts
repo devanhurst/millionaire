@@ -13,6 +13,7 @@ import { DEFAULT_TIME_LIMIT, SAMPLE_FASTEST_FINGER_QUESTIONS } from "@/lib/faste
 
 export const defaultGameState = (): GameState => ({
   correctAnswers: 0,
+  contestant: "",
   lifelines: {
     "fifty-fifty": true,
     "phone-a-friend": true,
@@ -44,6 +45,7 @@ export const defaultPresentationState = (): PresentationState => ({
   lights: "up",
   moneyStrap: false,
   totalPrize: null,
+  millionaire: false,
   moneyTreeVisible: true,
   confettiStartedAt: null,
   phoneAFriend: { startedAt: null, endedEarly: false },
