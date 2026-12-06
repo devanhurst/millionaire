@@ -58,7 +58,7 @@ export const fastestFingerStep = computed<Step>(() => {
       if (round.phase === "idle") {
         return {
           label: "Explain the rules",
-          detail: "Music under the host",
+          detail: "Music under the host, and how to join",
           icon: "i-lucide-book-open",
           color: "secondary",
           run: explainFastestFingerRules,

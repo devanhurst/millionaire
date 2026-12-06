@@ -86,7 +86,8 @@ The rest is a click away:
 Switch the control page to **Fastest Finger** (above the stage) to run the
 qualifying round. The big button and **Space** step through it as on the show:
 
-1. **Explain the rules**: music under the host.
+1. **Explain the rules**: music under the host, with the room's QR code and
+   join code up, as for Ask the Audience.
 2. **Show the question**: the music changes, the lights go down a little and
    the question goes up in the question strap.
 3. **Show the answers**: three beats, each with a pulse of the lights, then all

@@ -4,10 +4,12 @@ import { state } from "@/state/store";
 import QuestionStrap from "../lowerThird/QuestionStrap.vue";
 import FastestFingerDrawer from "./FastestFingerDrawer.vue";
 import FastestFingerBoard from "./FastestFingerBoard.vue";
+import JoinPrompt from "../JoinPrompt.vue";
 import { fastestFingerQuestionState } from "./questionState";
 
-// The Fastest Finger graphics: the question in the main game's strap while
-// the contestants answer, then the order drawer, then the results board.
+// The Fastest Finger graphics: how to join while the rules are explained,
+// then the question in the main game's strap while the contestants answer,
+// then the order drawer, then the results board.
 const round = computed(() => state.fastestFinger);
 const strap = computed(() => ["question", "answering"].includes(round.value.phase) && !!round.value.question);
 const questionState = computed(() => fastestFingerQuestionState(round.value));
@@ -15,6 +17,7 @@ const questionState = computed(() => fastestFingerQuestionState(round.value));
 
 <template>
   <div class="fastest-finger">
+    <JoinPrompt :shown="round.phase === 'rules'" verb="Play" />
     <div v-if="strap" class="question-frame">
       <QuestionStrap :question-state="questionState" />
     </div>
