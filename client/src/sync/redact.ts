@@ -65,6 +65,7 @@ function fastestFingerForDisplay(round: FastestFingerState, host: boolean): Fast
   return {
     ...round,
     contestants: [],
+    hotSeat: null,
     questions: host ? round.questions : [],
     players: round.players.map((player) => ({ ...player, id: seats.get(player.id)! })),
     question,

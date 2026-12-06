@@ -17,9 +17,14 @@ There is no server to run for a local show: everything is a static site.
   in the control page's **Displays** panel and it hosts a Hackbox room; the Ask
   the Audience graphic shows `hackbox.ca`, the room code and a QR code that
   opens the room with the code filled in. The control page sends each phone its
-  screen (a welcome, the question and choices while a vote is open, then
-  thanks) and counts the votes. A room stays open on Hackbox for 24 hours, and
-  the control page returns to it after a reload.
+  screen and counts the votes. Every screen says where the game is and what
+  comes next, so a phone showing one is plainly still connected: a welcome by
+  name, a warning when the Ask the Audience question or a Fastest Finger
+  question is about to appear, a confirmation of every vote and answer, and
+  whether a Fastest Finger player won. The winner's phone then stays on the hot
+  seat; everyone else is told to stand by for Ask the Audience. A room stays
+  open on Hackbox for 24 hours, and the control page returns to it after a
+  reload.
 
 **On one computer**, the control page and the graphics talk over a
 `BroadcastChannel`. Open graphics in the same browser as the control page (tabs,
@@ -86,7 +91,8 @@ The rest is a click away:
 Switch the control page to **Fastest Finger** (above the stage) to run the
 qualifying round. The big button and **Space** step through it as on the show:
 
-1. **Explain the rules**: music under the host.
+1. **Explain the rules**: music under the host, with the room's QR code and
+   join code up, as for Ask the Audience.
 2. **Show the question**: the music changes, the lights go down a little and
    the question goes up in the question strap.
 3. **Show the answers**: three beats, each with a pulse of the lights, then all

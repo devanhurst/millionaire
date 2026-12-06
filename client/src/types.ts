@@ -139,6 +139,9 @@ export interface FastestFingerState {
   questionIndex: number;
   // Seconds to answer.
   timeLimit: number;
+  // The member who last won the round and took the hot seat. Their phone
+  // stays on the hot seat until someone else wins.
+  hotSeat: string | null;
 
   phase: FastestFingerPhase;
   roundId: string | null;
