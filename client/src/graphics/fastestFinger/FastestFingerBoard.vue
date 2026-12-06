@@ -44,10 +44,10 @@ const FILLS = {
   idle: "linear-gradient(#141414, #000 40%)",
   // The same flat green as a correct answer.
   lit: LOZENGE_FILLS.correct,
-  flash: "#ffffff",
 };
 const fillFor = (index: number, correct: boolean, id: string) => {
-  if (isWinner(id) && flash.value) return FILLS.flash;
+  // The winner flashes between unlit and lit.
+  if (isWinner(id) && flash.value) return FILLS.idle;
   return lit(index, correct) ? FILLS.lit : FILLS.idle;
 };
 
@@ -76,7 +76,7 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
         >
           <Lozenge
             class="name-lozenge"
-            :class="{ lit: lit(index, row.correct), flash: isWinner(row.id) && flash }"
+            :class="{ lit: lit(index, row.correct) }"
             :fill="fillFor(index, row.correct, row.id)"
             :style="{ width: `${lozengeWidth}px`, height: `${pitch * 0.76}px`, fontSize: `${pitch * 0.42}px` }"
           >
@@ -159,11 +159,6 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
     1px 2px 4px #000c;
 }
 
-.flash .name-content {
-  color: #00702f;
-  text-shadow: none;
-}
-
 .end {
   color: #8fc3ff;
   font-size: 0.5em;
@@ -171,10 +166,6 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
 
 .lit .end {
   color: white;
-}
-
-.flash .end {
-  color: #00702f;
 }
 
 .name {
