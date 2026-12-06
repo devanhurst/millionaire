@@ -13,8 +13,9 @@ import HostScreen from "@/graphics/screens/HostScreen.vue";
 import PlayerScreen from "@/graphics/screens/PlayerScreen.vue";
 import SoundPlayer from "@/graphics/SoundPlayer.vue";
 
-// Bottom to top, as they would be stacked as separate OBS sources.
-const PROGRAM: Component[] = [Lights, MoneyTree, LowerThird];
+// Bottom to top, as they would be stacked as separate OBS sources. The whole
+// show in one source, so it has the sound too.
+const PROGRAM: Component[] = [Lights, MoneyTree, LowerThird, SoundPlayer];
 
 const GRAPHICS: Record<string, Component[]> = {
   "lower-third": [LowerThird],
@@ -29,15 +30,18 @@ const GRAPHICS: Record<string, Component[]> = {
 };
 
 const route = useRoute();
+
+// The control page's preview frames a view over a stand-in for the camera feed,
+// so the lights and the graphics read as they would on air. It stays silent:
+// the show's sound plays on air, not again on the control page.
+const preview = route.query.preview !== undefined;
+
 const layers = computed(() => {
   const graphic = GRAPHICS[route.params.graphic as string] ?? [];
+  if (preview) return graphic.filter((layer) => layer !== SoundPlayer);
   const withSound = route.query.sound !== undefined && !graphic.includes(SoundPlayer);
   return withSound ? [...graphic, SoundPlayer] : graphic;
 });
-
-// The control page's preview frames a view over a stand-in for the camera feed,
-// so the lights and the graphics read as they would on air.
-const preview = route.query.preview !== undefined;
 
 // The composed program view stands in for the whole studio, so it has the
 // studio's backdrop behind its layers. Every graphic on its own stays clear
