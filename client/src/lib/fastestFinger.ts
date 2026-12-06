@@ -8,14 +8,19 @@ import { OPTION_LETTERS } from "@/types";
 
 // Timing of the round's on-air moments. Tune these to the sound files.
 export const FASTEST_FINGER_TIMING = {
-  // The lights pulse on each beat of the three-beat cue…
-  beatsMs: [0, 600, 1200],
-  // …then the answers appear and the think music starts.
-  answersAtMs: 1800,
+  // The question goes up this long after the lights go down…
+  questionAfterLightsMs: 1000,
+  // …the lights pulse on each stab of the three-stab cue…
+  beatsMs: [350, 720, 1040],
+  // …then, once the last has rung out, the answers appear and the think music
+  // starts. Its closing hit lands 20 seconds in, on the default time limit.
+  answersAtMs: 1500,
   // The results board lights one name every this often, bottom to top…
   sweepStepMs: 250,
   // …and the fastest starts flashing this long after the last.
   winnerAfterSweepMs: 600,
+  // The winner's sting comes in a second after their name starts to flash.
+  winnerStingAfterFlashMs: 1000,
 };
 
 export const DEFAULT_TIME_LIMIT = 20;

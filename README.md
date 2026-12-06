@@ -93,16 +93,16 @@ qualifying round. The big button and **Space** step through it as on the show:
 
 1. **Explain the rules**: music under the host, with the room's QR code and
    join code up, as for Ask the Audience.
-2. **Show the question**: the music changes, the lights go down a little and
-   the question goes up in the question strap.
-3. **Show the answers**: three beats, each with a pulse of the lights, then all
+2. **Show the question**: the music changes and the lights go down a little;
+   a second later the question goes up in the question strap.
+3. **Show the answers**: three stabs, each with a pulse of the lights, then all
    four answers appear, the think music starts and the contestants' phones get
    a keypad. They tap the answers in order and press **Submit**.
 4. **Time's up** comes by itself when the clock runs out (set the seconds in
    the card), or early from the button: the lights pulse and the question goes.
 5. **Bring in the order**: a drawer slides in from the right with the
-   question, and each press brings in the next answer, in order, with its own
-   sting.
+   question and music that plays on until the times are revealed. Each press
+   brings in the next answer, in order, with its own sting over the music.
 6. **Show the contestants** cuts to every player's name; **Who got it right?**
    lights the correct ones green with their times, bottom to top, then the
    fastest name flashes.
@@ -132,13 +132,15 @@ Question,Answer A,Answer B,Answer C,Answer D,Correct Order,Notes
 `Correct Order` is the letters, first to last: `DBAC` or `D, B, A, C`. Notes
 show on the control page and the host screen. Six sample questions are built in.
 
-**Sound.** The round's cues have no files yet; until they're mapped in
-`client/src/lib/soundCues.ts` they log a warning and play nothing:
-`fastest-finger:rules`, `fastest-finger:question`, `fastest-finger:three-beats`,
-`fastest-finger:think`, `fastest-finger:order`, `fastest-finger:order-1` to
-`-4`, `fastest-finger:results` and `fastest-finger:winner`. The beat, answer and
-board timings to line up with them are in `FASTEST_FINGER_TIMING`
-(`client/src/lib/fastestFinger.ts`).
+**Sound.** The round's cues are mapped in `client/src/lib/soundCues.ts`:
+`fastest-finger:rules` (the ambience, looped), `fastest-finger:question`,
+`fastest-finger:three-beats`, `fastest-finger:think`, `fastest-finger:order`
+(looped), `fastest-finger:order-1` to `-4` (a sting per answer, over the order
+music), `fastest-finger:results` (which ends the order music) and
+`fastest-finger:winner` (a second after the winner's name starts flashing). The
+think music's closing hit lands 20 seconds in, on the default time limit;
+another limit ends the answers off the music. The stab, answer and board timings that line up
+with the music are in `FASTEST_FINGER_TIMING` (`client/src/lib/fastestFinger.ts`).
 
 | Key | Does |
 | --- | --- |
@@ -198,6 +200,20 @@ Other scripts: `npm run typecheck`, `npm test`, `npm run build`.
 
 The repo is two npm workspaces: `client/` (the Vue app and the site Worker)
 and `relay/` (the Durable Object relay). Run scripts from the root.
+
+### Adding sounds
+
+Sounds live in `client/public/sounds/` and are mapped to cues in
+`client/src/lib/soundCues.ts`. Every file has its dead air trimmed from both
+ends and its loudness matched (-18 LUFS, peaks under -1 dBTP). Do the same to a
+new file before adding it, with ffmpeg and numpy installed:
+
+```bash
+python3 -I client/scripts/normalize-sounds.py NEW_SOUNDS_DIR OUT_DIR report.tsv
+```
+
+Trimming moves a file's start, so recheck anything timed against it (the
+Fastest Finger stabs and think music, the Phone-a-Friend countdown).
 
 ### Configuration
 
