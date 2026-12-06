@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { OptionLetter } from "@/types";
+import AnswerLabel from "../lozenge/AnswerLabel.vue";
 import Lozenge from "../lozenge/Lozenge.vue";
 import { LOZENGE_FILLS } from "../lozenge/fills";
 
@@ -21,22 +22,25 @@ const fill = computed(() => {
   return LOZENGE_FILLS.idle;
 });
 
-const textWeight = computed(() => {
+// Longer answers are squeezed narrower to fit.
+const squeeze = computed(() => {
   const length = props.answer.length;
-  if (length >= 35) return "ultra-mega-condensed";
-  if (length >= 25) return "ultra-condensed";
-  if (length >= 15) return "condensed";
-  return "";
+  if (length >= 35) return 0.5;
+  if (length >= 25) return 0.6;
+  if (length >= 15) return 0.8;
+  return 0.9;
 });
 </script>
 
 <template>
   <Lozenge class="answer-lozenge" :class="{ locked, correct }" :fill="fill" :glow="glow">
-    <div class="answer-content" :class="{ hidden: !visible && !dimmed, dimmed: !visible && dimmed }">
-      <div class="answer-diamond">◆</div>
-      <div class="answer-letter">{{ letter }}:</div>
-      <div class="answer-text" :class="textWeight">{{ answer }}</div>
-    </div>
+    <AnswerLabel
+      class="answer-content"
+      :class="{ hidden: !visible && !dimmed, dimmed: !visible && dimmed }"
+      :letter="letter"
+      :answer="answer"
+      :squeeze="squeeze"
+    />
   </Lozenge>
 </template>
 
@@ -47,9 +51,14 @@ const textWeight = computed(() => {
 }
 
 .answer-content {
-  position: absolute;
-  inset: 0;
   opacity: 1;
+  --inset: 17px;
+  --diamond-width: 32px;
+  --diamond-height: 25px;
+  --diamond-gap: 1px;
+  --letter-size: 55px;
+  --letter-width: 50px;
+  --text-size: 60px;
 }
 
 .answer-content.hidden {
@@ -60,60 +69,9 @@ const textWeight = computed(() => {
   opacity: 0.3;
 }
 
-/* Placed from the lozenge's left point. */
-.answer-diamond,
-.answer-letter,
-.answer-text {
-  position: absolute;
-  white-space: nowrap;
-}
-
-.answer-diamond {
-  left: 20px;
-  top: 20px;
-  color: #f39b1c;
-  transform: scale(1, 0.8);
-  font-size: 36px;
-}
-
-.answer-letter {
-  left: 50px;
-  top: 28px;
-  color: #f39b1c;
-  font-size: 55px;
-}
-
-.answer-text {
-  left: 100px;
-  top: 24px;
-  color: white;
-  letter-spacing: -1px;
-  font-size: 60px;
-  transform: scale(0.9, 1);
-  transform-origin: left;
-}
-
-.answer-text.condensed {
-  transform: scale(0.8, 1);
-}
-
-.answer-text.ultra-condensed {
-  transform: scale(0.6, 1);
-}
-
-.answer-text.ultra-mega-condensed {
-  transform: scale(0.5, 1);
-}
-
-.locked .answer-diamond,
-.locked .answer-letter,
-.correct .answer-diamond,
-.correct .answer-letter {
-  color: white;
-}
-
-.locked .answer-text,
-.correct .answer-text {
-  color: black;
+.locked .answer-content,
+.correct .answer-content {
+  --mark-colour: white;
+  --text-colour: black;
 }
 </style>

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { state } from "@/state/store";
 import { OPTION_LETTERS } from "@/types";
+import AnswerLabel from "../lozenge/AnswerLabel.vue";
 import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
 
@@ -16,10 +17,11 @@ const places = computed(() =>
   }),
 );
 
-const textWeight = (answer: string) => {
-  if (answer.length >= 35) return "ultra-condensed";
-  if (answer.length >= 25) return "condensed";
-  return "";
+// Longer answers are squeezed narrower to fit.
+const squeeze = (answer: string) => {
+  if (answer.length >= 35) return 0.55;
+  if (answer.length >= 25) return 0.72;
+  return 0.9;
 };
 </script>
 
@@ -33,11 +35,13 @@ const textWeight = (answer: string) => {
     <div class="answers">
       <LozengeRow v-for="(place, index) in places" :key="index" class="answer" :class="{ shown: !!place.letter }">
         <Lozenge class="answer-shape" glow="left">
-          <div v-if="place.letter" class="answer-content">
-            <span class="diamond">◆</span>
-            <span class="letter">{{ place.letter }}:</span>
-            <span class="text" :class="textWeight(place.answer)">{{ place.answer }}</span>
-          </div>
+          <AnswerLabel
+            v-if="place.letter"
+            class="answer-content"
+            :letter="place.letter"
+            :answer="place.answer"
+            :squeeze="squeeze(place.answer)"
+          />
         </Lozenge>
       </LozengeRow>
     </div>
@@ -119,39 +123,12 @@ const textWeight = (answer: string) => {
 }
 
 .answer-content {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  padding-left: 22px;
-}
-
-.diamond {
-  color: #f39b1c;
-  font-size: 34px;
-  transform: scale(1, 0.8);
-  margin-right: 10px;
-}
-
-.letter {
-  color: #f39b1c;
-  font-size: 54px;
-  margin-right: 14px;
-}
-
-.text {
-  font-size: 58px;
-  letter-spacing: -1px;
-  white-space: nowrap;
-  transform: scale(0.9, 1);
-  transform-origin: left;
-}
-
-.text.condensed {
-  transform: scale(0.72, 1);
-}
-
-.text.ultra-condensed {
-  transform: scale(0.55, 1);
+  --inset: 22px;
+  --diamond-width: 26px;
+  --diamond-height: 20px;
+  --diamond-gap: 12px;
+  --letter-size: 54px;
+  --letter-gap: 14px;
+  --text-size: 58px;
 }
 </style>
