@@ -2,6 +2,8 @@
 import { computed } from "vue";
 import { state } from "@/state/store";
 import { OPTION_LETTERS } from "@/types";
+import Lozenge from "../lozenge/Lozenge.vue";
+import LozengeRow from "../lozenge/LozengeRow.vue";
 
 // The order drawer: pulled in from the right with the question, then the
 // answers come in one at a time, in the correct order.
@@ -29,13 +31,15 @@ const textWeight = (answer: string) => {
       </div>
     </div>
     <div class="answers">
-      <div v-for="(place, index) in places" :key="index" class="answer" :class="{ shown: !!place.letter }">
-        <template v-if="place.letter">
-          <span class="diamond">◆</span>
-          <span class="letter">{{ place.letter }}:</span>
-          <span class="text" :class="textWeight(place.answer)">{{ place.answer }}</span>
-        </template>
-      </div>
+      <LozengeRow v-for="(place, index) in places" :key="index" class="answer" :class="{ shown: !!place.letter }">
+        <Lozenge class="answer-shape" glow="left">
+          <div v-if="place.letter" class="answer-content">
+            <span class="diamond">◆</span>
+            <span class="letter">{{ place.letter }}:</span>
+            <span class="text" :class="textWeight(place.answer)">{{ place.answer }}</span>
+          </div>
+        </Lozenge>
+      </LozengeRow>
     </div>
   </div>
 </template>
@@ -96,24 +100,30 @@ const textWeight = (answer: string) => {
   gap: 6px;
 }
 
-/* The lozenge is the main game's right-hand answer, stretched so its
-   right end lands near the frame's edge. */
+/* Each answer's point reaches a little over the camera; its line runs off
+   the frame's right edge. */
 .answer {
-  position: relative;
   height: 88px;
-  display: flex;
-  align-items: center;
-  padding-left: 60px;
+  padding-right: 130px;
   color: white;
-  background-image: url("../../assets/images/lozenges/answer-right.png");
-  background-repeat: no-repeat;
-  background-size: 1240px 88px;
   transform: translateX(1000px);
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .answer.shown {
   transform: translateX(0);
+}
+
+.answer-shape {
+  flex: 1;
+}
+
+.answer-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 22px;
 }
 
 .diamond {

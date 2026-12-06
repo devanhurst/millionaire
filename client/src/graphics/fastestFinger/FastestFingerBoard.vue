@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from "vue";
 import { state, writerNow } from "@/state/store";
+import Lozenge from "../lozenge/Lozenge.vue";
 import { boardLayout, FASTEST_FINGER_TIMING, formatTime, outcome, standings } from "@/lib/fastestFinger";
 
 // The full-screen results: every player's name in seat order. On the reveal
@@ -38,6 +39,16 @@ function lit(index: number, correct: boolean) {
 const isWinner = (id: string) =>
   round.value.winnerShown && result.value.kind === "winner" && result.value.id === id;
 
+const FILLS = {
+  idle: "linear-gradient(#141414, #000 40%)",
+  lit: "linear-gradient(#b4ff9a, #4fe03a 35%, #26b51c)",
+  flash: "linear-gradient(#ffffff, #e6ffe0 40%, #b4ff9a)",
+};
+const fillFor = (index: number, correct: boolean, id: string) => {
+  if (isWinner(id) && flash.value) return FILLS.flash;
+  return lit(index, correct) ? FILLS.lit : FILLS.idle;
+};
+
 // Fits ten rows into the frame, and narrows the names for more columns.
 const pitch = computed(() => Math.min(86, 900 / layout.value.rows));
 const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns - 60));
@@ -61,18 +72,19 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
           class="slot"
           :style="{ height: `${pitch}px` }"
         >
-          <div
-            class="lozenge"
-            :class="{ lit: lit(index, row.correct), winner: isWinner(row.id), flash: isWinner(row.id) && flash }"
+          <Lozenge
+            class="name-lozenge"
+            :class="{ lit: lit(index, row.correct), flash: isWinner(row.id) && flash }"
+            :fill="fillFor(index, row.correct, row.id)"
             :style="{ width: `${lozengeWidth}px`, height: `${pitch * 0.76}px`, fontSize: `${pitch * 0.42}px` }"
           >
-            <div class="fill">
+            <div class="name-content">
               <span class="end">◆</span>
               <span class="name">{{ row.name }}</span>
               <span class="time">{{ lit(index, row.correct) && row.ms !== null ? formatTime(row.ms) : "" }}</span>
               <span class="end">◆</span>
             </div>
-          </div>
+          </Lozenge>
         </div>
       </div>
     </div>
@@ -103,9 +115,9 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
   align-items: stretch;
 }
 
-/* A line runs the width of the frame through each row. */
+/* A line runs the width of the frame through each row, as under every lozenge. */
 .line {
-  background: linear-gradient(#0000 calc(50% - 1.5px), #6aa8ff 0 calc(50% + 1.5px), #0000 0);
+  background: linear-gradient(#0000 calc(50% - 2.5px), #338cd3 0 calc(50% + 2.5px), #0000 0);
 }
 
 /* Every column is as tall as the longest, so its rows sit on the lines. */
@@ -125,38 +137,26 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
   justify-content: center;
 }
 
-/* The outline is the outer shape; the fill sits inside it. */
-.lozenge {
-  --point: 34px;
-  position: relative;
-  padding: 3px;
-  clip-path: polygon(0 50%, var(--point) 0, calc(100% - var(--point)) 0, 100% 50%, calc(100% - var(--point)) 100%, var(--point) 100%);
-  background: linear-gradient(90deg, #b5dcff, #3b8ad8 50%, #b5dcff);
-}
-
-.fill {
-  height: 100%;
+.name-content {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 0 calc(var(--point) - 8px);
-  clip-path: polygon(0 50%, calc(var(--point) - 2px) 0, calc(100% - var(--point) + 2px) 0, 100% 50%, calc(100% - var(--point) + 2px) 100%, calc(var(--point) - 2px) 100%);
-  background: linear-gradient(#141414, #000 40%);
+  padding: 0 1.1em;
   color: white;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 
-.lit .fill {
-  background: linear-gradient(#b4ff9a, #4fe03a 35%, #26b51c);
+.lit .name-content {
   color: #f2fff0;
   text-shadow:
     0 0 2px #0b4d07,
     0 0 4px #0b4d07;
 }
 
-.winner.flash .fill {
-  background: linear-gradient(#ffffff, #e6ffe0 40%, #b4ff9a);
+.flash .name-content {
   color: #0b3d07;
   text-shadow: none;
 }
