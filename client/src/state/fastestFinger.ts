@@ -301,7 +301,11 @@ function endRound(winner: string | null) {
   const played = !!ff().question;
   mutate((draft) => {
     const round = draft.fastestFinger;
-    if (winner) round.contestants = round.contestants.filter((id) => id !== winner);
+    if (winner) {
+      round.contestants = round.contestants.filter((id) => id !== winner);
+      const name = round.players.find((player) => player.id === winner)?.name;
+      if (name) draft.game.contestant = name;
+    }
     if (played) round.questionIndex = Math.min(round.questionIndex + 1, round.questions.length);
     Object.assign(round, defaultFastestFingerRound());
     if (draft.presentation.lights === "fastest-finger") draft.presentation.lights = "up";

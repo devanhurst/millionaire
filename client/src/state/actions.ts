@@ -53,6 +53,7 @@ export function fireNextQuestion() {
     draft.question = { ...defaultQuestionState(), question: structuredClone(toRaw(question)) };
     draft.presentation.moneyStrap = false;
     draft.presentation.totalPrize = null;
+    draft.presentation.millionaire = false;
   });
   if (SHARES_FIRST_BED.includes(question.number)) return;
   sfx({ action: "bed", cue: `think-music:${question.number}` });
@@ -64,6 +65,7 @@ export function killQuestion() {
     draft.askTheAudience = defaultAskTheAudienceState();
     draft.presentation.moneyStrap = false;
     draft.presentation.totalPrize = null;
+    draft.presentation.millionaire = false;
   });
 }
 
@@ -139,6 +141,8 @@ export function revealCorrectAnswer() {
     if (!draft.question.lockedAnswer) draft.question.walkedAway = true;
     draft.presentation.lights = "up";
     if (isCorrect) draft.game.correctAnswers += 1;
+    // The top prize has no money strap: the millionaire strap goes straight up.
+    if (isCorrect && isLast) draft.presentation.millionaire = true;
     if (!isCorrect || isLast) draft.game.over = true;
   });
 
@@ -146,9 +150,11 @@ export function revealCorrectAnswer() {
     sfx({ action: number <= 4 ? "sting" : "play", cue: `correct-answer:${number}` });
     const stillShowing = () =>
       state.question.question?.number === number && state.question.answerRevealed;
-    setTimeout(() => {
-      if (stillShowing()) mutate((draft) => (draft.presentation.moneyStrap = true));
-    }, 1000);
+    if (!isLast) {
+      setTimeout(() => {
+        if (stillShowing()) mutate((draft) => (draft.presentation.moneyStrap = true));
+      }, 1000);
+    }
     if (number === 15) {
       setTimeout(() => mutate((draft) => (draft.presentation.confettiStartedAt = Date.now())), 2000);
     }
@@ -283,6 +289,12 @@ export function setCorrectAnswers(count: number) {
   });
 }
 
+export function setContestant(name: string) {
+  mutate((draft) => {
+    draft.game.contestant = name;
+  });
+}
+
 export function toggleLifeline(lifeline: Lifeline) {
   mutate((draft) => {
     draft.game.lifelines[lifeline] = !draft.game.lifelines[lifeline];
@@ -303,7 +315,7 @@ export function toggleMoneyTree() {
 export function loadQuestionStack(stack: Question[]) {
   mutate((draft) => {
     draft.questionStack = structuredClone(toRaw(stack));
-    draft.game = defaultGameState();
+    draft.game = { ...defaultGameState(), contestant: draft.game.contestant };
     draft.question = defaultQuestionState();
   });
 }
@@ -369,7 +381,9 @@ export function moveQuestion(index: number, offset: number) {
 export function newGame() {
   phoneAFriendTimers.forEach(clearTimeout);
   mutate((draft) => {
-    draft.game = defaultGameState();
+    // The contestant stays: a new game is usually theirs until the next
+    // Fastest Finger winner takes the seat.
+    draft.game = { ...defaultGameState(), contestant: draft.game.contestant };
     draft.question = defaultQuestionState();
     draft.askTheAudience = defaultAskTheAudienceState();
     draft.presentation = {
