@@ -92,12 +92,12 @@ const textWeight = (answer: string) => {
 
 .answers {
   position: absolute;
-  top: 560px;
+  top: 530px;
   left: 70px;
   right: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 18px;
 }
 
 /* Each answer's point reaches just past the drawer's edge; its line runs
