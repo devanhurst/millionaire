@@ -41,7 +41,7 @@ export interface AskTheAudienceState {
   results: Record<OptionLetter, number>;
 }
 
-export type LightState = "up" | "round-1" | "round-2" | "round-3";
+export type LightState = "up" | "fastest-finger" | "round-1" | "round-2" | "round-3";
 
 // Timestamps here are on the clock of the tab that wrote them; views shift
 // them by the offset measured on each snapshot (see store.ts).
@@ -66,6 +66,12 @@ export interface RoomState {
   presence: { displays: number };
 }
 
+export interface AudienceMember {
+  id: string;
+  name: string;
+  online: boolean;
+}
+
 // The Hackbox room the audience joins on their phones to vote.
 export interface AudienceState {
   code: string | null;
@@ -73,6 +79,71 @@ export interface AudienceState {
   status: RoomStatus;
   error: string | null;
   members: number;
+  // Everyone who has joined the room, in the order they joined. Kept for the
+  // whole game, offline or not, so Fastest Finger can tell newcomers apart.
+  roster: AudienceMember[];
+}
+
+// A Fastest Finger question: four answers to put in order.
+export interface FastestFingerQuestion {
+  text: string;
+  answers: Record<OptionLetter, string>;
+  // The correct order, first to last.
+  order: OptionLetter[];
+  note: string;
+}
+
+// The steps of a round, in order. Rules (the music under the host explaining
+// the round) can be skipped.
+export const FASTEST_FINGER_PHASES = [
+  "idle",
+  "rules",
+  "question",
+  "answering",
+  "closed",
+  "order",
+  "board",
+  "results",
+] as const;
+export type FastestFingerPhase = (typeof FASTEST_FINGER_PHASES)[number];
+
+export interface FastestFingerPlayer {
+  id: string;
+  name: string;
+}
+
+export interface FastestFingerResponse {
+  answer: OptionLetter[];
+  // From the keypad appearing on the phone to the press of Submit.
+  ms: number;
+}
+
+export interface FastestFingerState {
+  // Whether everyone who joins the audience room is a contestant.
+  autoAdmit: boolean;
+  // Member ids of those who may play, in seat order.
+  contestants: string[];
+  questions: FastestFingerQuestion[];
+  // The question the next round plays.
+  questionIndex: number;
+  // Seconds to answer.
+  timeLimit: number;
+
+  phase: FastestFingerPhase;
+  roundId: string | null;
+  question: FastestFingerQuestion | null;
+  // This round's contestants, fixed when the question goes up.
+  players: FastestFingerPlayer[];
+  // When the three beats began, before the answers appear.
+  beatsStartedAt: number | null;
+  answersShownAt: number | null;
+  // How many answers the order drawer shows, 0–4.
+  revealed: number;
+  responses: Record<string, FastestFingerResponse>;
+  // When the results board began lighting up the correct answers.
+  sweepStartedAt: number | null;
+  // Once the sweep is done: the fastest name flashes.
+  winnerShown: boolean;
 }
 
 export interface GameSnapshot {
@@ -84,6 +155,7 @@ export interface GameSnapshot {
   presentation: PresentationState;
   room: RoomState;
   audience: AudienceState;
+  fastestFinger: FastestFingerState;
 }
 
 export type SfxAction =
@@ -93,4 +165,5 @@ export type SfxAction =
 
 export type GameEvent =
   | ({ type: "sfx" } & SfxAction)
-  | { type: "ping-lifeline"; lifeline: Lifeline };
+  | { type: "ping-lifeline"; lifeline: Lifeline }
+  | { type: "lights-pulse" };

@@ -94,6 +94,7 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
     presentation: section("presentation"),
     room: section("room"),
     audience: section("audience"),
+    fastestFinger: section("fastestFinger"),
   };
 }
 
@@ -119,6 +120,7 @@ export function startControl() {
     persisted.audience.status = "offline";
     persisted.audience.error = null;
     persisted.audience.members = 0;
+    persisted.audience.roster = persisted.audience.roster.map((member) => ({ ...member, online: false }));
     Object.assign(state, persisted);
   }
 

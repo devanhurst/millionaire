@@ -1,6 +1,7 @@
 import { parse } from "csv-parse/browser/esm/sync";
-import type { OptionLetter, Question } from "@/types";
+import type { FastestFingerQuestion, OptionLetter, Question } from "@/types";
 import { OPTION_LETTERS } from "@/types";
+import { isFullOrder } from "./fastestFinger";
 
 const REQUIRED_COLUMNS = [
   "Question",
@@ -87,4 +88,44 @@ export function questionsToCsv(stack: Question[]): string {
     question.answerNote,
   ]);
   return [CSV_COLUMNS, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n";
+}
+
+// Fastest Finger questions: four answers and their correct order, written as
+// letters ("DBAC" or "D, B, A, C").
+export const FASTEST_FINGER_CSV_COLUMNS = ["Question", "Answer A", "Answer B", "Answer C", "Answer D", "Correct Order", "Notes"];
+
+export function parseOrderText(text: string): OptionLetter[] | null {
+  const letters = text.toUpperCase().replace(/[^A-Z]/g, "").split("");
+  return isFullOrder(letters) ? letters : null;
+}
+
+export function fastestFingerFromCsv(text: string): FastestFingerQuestion[] {
+  const records: Record<string, string>[] = parse(text, { columns: true, skip_empty_lines: true });
+  return records.map((record, index) => {
+    const row = index + 2;
+    for (const column of FASTEST_FINGER_CSV_COLUMNS.slice(0, 6)) {
+      if (!record[column]) throw new Error(`Row ${row}: ${column} is missing`);
+    }
+    const order = parseOrderText(record["Correct Order"]);
+    if (!order) throw new Error(`Row ${row}: Correct Order must list A, B, C and D once each, like DBAC`);
+    return {
+      text: record.Question,
+      answers: { A: record["Answer A"], B: record["Answer B"], C: record["Answer C"], D: record["Answer D"] },
+      order,
+      note: record.Notes ?? "",
+    };
+  });
+}
+
+export function fastestFingerToCsv(questions: FastestFingerQuestion[]): string {
+  const rows = questions.map((question) => [
+    question.text,
+    question.answers.A,
+    question.answers.B,
+    question.answers.C,
+    question.answers.D,
+    question.order.join(""),
+    question.note,
+  ]);
+  return [FASTEST_FINGER_CSV_COLUMNS, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n";
 }

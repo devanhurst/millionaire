@@ -40,7 +40,10 @@ connection; another takes over if that tab closes.
 - Only the host screen is sent the correct answer, the notes and the questions
   still to come. Every other graphic gets the game as the audience sees it, and
   the correct answer only at the reveal.
-- Phones only ever receive the question and answers while a vote is open.
+- Phones only ever receive the question and answers while a vote is open, or
+  while their Fastest Finger round is on. No display gets the audience's
+  Hackbox ids, and before the results the graphics get no more of Fastest
+  Finger's order than is on screen.
 
 ## Running a game
 
@@ -72,9 +75,62 @@ The rest is a click away:
   **Audience** button in the header opens the Hackbox room; **Displays** has
   every graphic's link. **New game** is in the menu.
 
+### Fastest Finger First
+
+Switch the control page to **Fastest Finger** (above the stage) to run the
+qualifying round. The big button and **Space** step through it as on the show:
+
+1. **Explain the rules**: music under the host.
+2. **Show the question**: the music changes, the lights go down a little and
+   the question goes up in the question strap.
+3. **Show the answers**: three beats, each with a pulse of the lights, then all
+   four answers appear, the think music starts and the contestants' phones get
+   a keypad. They tap the answers in order and press **Submit**.
+4. **Time's up** comes by itself when the clock runs out (set the seconds in
+   the card), or early from the button: the lights pulse and the question goes.
+5. **Bring in the order**: a drawer slides in from the right with the
+   question, and each press brings in the next answer, in order, with its own
+   sting.
+6. **Show the contestants** cuts to every player's name; **Who got it right?**
+   lights the correct ones green with their times, bottom to top, then the
+   fastest name flashes.
+
+**Finish** ends the round: the winner leaves the Fastest Finger contestants for
+the hot seat, and the next round plays the next question. A tie (to the
+hundredth of a second) or nobody right means another question. **Pull** ends a
+round at any point with no winner.
+
+Times are Hackbox's own: from the keypad appearing on each phone to Submit, so
+a slow connection costs no one. An answer that was made in time but is still
+in flight when time runs out counts.
+
+**Contestants.** Everyone in the audience room votes in Ask the Audience; only
+contestants play Fastest Finger. With **Auto-admit** on, everyone who joins the
+room becomes a contestant. Turn it off to admit people by hand from the card's
+**Audience only** list, and remove anyone from **Playing**. The contestants
+online when the question goes up are that round's players.
+
+**Questions** for the round load from a CSV in the card's **Questions** panel,
+where they can also be added, edited and downloaded:
+
+```
+Question,Answer A,Answer B,Answer C,Answer D,Correct Order,Notes
+```
+
+`Correct Order` is the letters, first to last: `DBAC` or `D, B, A, C`. Notes
+show on the control page and the host screen. Six sample questions are built in.
+
+**Sound.** The round's cues have no files yet; until they're mapped in
+`client/src/lib/soundCues.ts` they log a warning and play nothing:
+`fastest-finger:rules`, `fastest-finger:question`, `fastest-finger:three-beats`,
+`fastest-finger:think`, `fastest-finger:order`, `fastest-finger:order-1` to
+`-4`, `fastest-finger:results` and `fastest-finger:winner`. The beat, answer and
+board timings to line up with them are in `FASTEST_FINGER_TIMING`
+(`client/src/lib/fastestFinger.ts`).
+
 | Key | Does |
 | --- | --- |
-| Space | The next step |
+| Space | The next step (of the game, or of Fastest Finger) |
 | A–D | Show an answer, then lock it in |
 | 1, 2, 3 | Play 50:50, Phone-a-Friend, Ask the Audience |
 | H | Hide or show the correct answer on the control page |
@@ -99,7 +155,7 @@ camera feeds:
 
 | Path | What it is |
 | --- | --- |
-| `/view/lower-third` | The main game graphic: question and answer lozenges, the money strap, and the Ask the Audience and Phone-a-Friend graphics |
+| `/view/lower-third` | The main game graphic: question and answer lozenges, the money strap, the Ask the Audience and Phone-a-Friend graphics, and Fastest Finger's question, order drawer and results board |
 | `/view/money-tree` | Money tree and lifeline icons |
 | `/view/lights` | Lighting dim per round, and the million-dollar confetti; sits above the cameras |
 | `/view/sound` | All sound cues; add `?sound` to any other view to include them |

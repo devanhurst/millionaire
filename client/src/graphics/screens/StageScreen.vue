@@ -8,6 +8,7 @@ import MoneyTreeLadder from "../moneyTree/MoneyTreeLadder.vue";
 import AudienceGraph from "../lifelines/AudienceGraph.vue";
 import PhoneAFriendClock from "../lifelines/PhoneAFriendClock.vue";
 import { usePhoneAFriendClock } from "../lifelines/usePhoneAFriendClock";
+import { fastestFingerQuestionState } from "../fastestFinger/questionState";
 
 // The studio monitors: the question across the top, the money tree on the
 // right, and each lifeline's outcome once it has been used. The host's copy
@@ -17,8 +18,15 @@ defineProps<{ previewHidden?: boolean }>();
 const phoneAFriend = usePhoneAFriendClock();
 // After a correct answer the money strap takes the question's place, as it
 // does on the broadcast.
-const showMoneyStrap = computed(() => state.presentation.moneyStrap && !!state.question.question);
+const showMoneyStrap = computed(
+  () => state.presentation.moneyStrap && !!state.question.question && state.fastestFinger.phase === "idle",
+);
 const questionValue = computed(() => formatMoney(state.question.question?.value ?? 0));
+// During Fastest Finger the monitors show its question in the same strap.
+const fastestFinger = computed(() => state.fastestFinger.phase !== "idle");
+const questionState = computed(() =>
+  fastestFinger.value ? fastestFingerQuestionState(state.fastestFinger) : state.question,
+);
 </script>
 
 <template>
@@ -26,7 +34,7 @@ const questionValue = computed(() => formatMoney(state.question.question?.value 
     <div class="question-area">
       <!-- Kept in the layout under the strap so nothing below it moves. -->
       <div :class="{ hidden: showMoneyStrap }">
-        <QuestionStrap :question-state="state.question" :preview-hidden="previewHidden" />
+        <QuestionStrap :question-state="questionState" :preview-hidden="previewHidden" />
       </div>
       <div v-if="showMoneyStrap" class="money-strap">
         <MoneyStrap :value="questionValue" />
@@ -35,7 +43,7 @@ const questionValue = computed(() => formatMoney(state.question.question?.value 
     <div class="lower">
       <div class="details">
         <div v-if="$slots.info" class="info"><slot name="info" /></div>
-        <div class="lifelines">
+        <div v-if="!fastestFinger" class="lifelines">
           <AudienceGraph
             v-if="state.askTheAudience.resultsRevealed"
             :results="state.askTheAudience.results"

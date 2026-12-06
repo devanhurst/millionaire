@@ -1,0 +1,135 @@
+import type {
+  FastestFingerPlayer,
+  FastestFingerQuestion,
+  FastestFingerResponse,
+  OptionLetter,
+} from "@/types";
+import { OPTION_LETTERS } from "@/types";
+
+// Timing of the round's on-air moments. Tune these to the sound files.
+export const FASTEST_FINGER_TIMING = {
+  // The lights pulse on each beat of the three-beat cue…
+  beatsMs: [0, 600, 1200],
+  // …then the answers appear and the think music starts.
+  answersAtMs: 1800,
+  // The results board lights one name every this often, bottom to top…
+  sweepStepMs: 250,
+  // …and the fastest starts flashing this long after the last.
+  winnerAfterSweepMs: 600,
+};
+
+export const DEFAULT_TIME_LIMIT = 20;
+
+export const isCorrectOrder = (answer: readonly OptionLetter[], order: readonly OptionLetter[]) =>
+  answer.length === order.length && answer.every((letter, index) => letter === order[index]);
+
+// A valid correct order: each of A–D exactly once.
+export const isFullOrder = (order: readonly string[]): order is OptionLetter[] =>
+  order.length === OPTION_LETTERS.length && OPTION_LETTERS.every((letter) => order.includes(letter));
+
+// Times show to the hundredth, so that's how close a tie is.
+export const hundredths = (ms: number) => Math.round(ms / 10);
+export const formatTime = (ms: number) => (hundredths(ms) / 100).toFixed(2);
+
+export interface Standing extends FastestFingerPlayer {
+  answer: OptionLetter[] | null;
+  ms: number | null;
+  correct: boolean;
+}
+
+// Every player in seat order, with how they did.
+export function standings(
+  players: FastestFingerPlayer[],
+  responses: Record<string, FastestFingerResponse>,
+  order: readonly OptionLetter[],
+): Standing[] {
+  return players.map((player) => {
+    const response = responses[player.id];
+    return {
+      ...player,
+      answer: response?.answer ?? null,
+      ms: response?.ms ?? null,
+      correct: !!response && isCorrectOrder(response.answer, order),
+    };
+  });
+}
+
+export type Outcome =
+  | { kind: "winner"; id: string; ms: number }
+  | { kind: "tie"; ids: string[]; ms: number }
+  | { kind: "nobody" };
+
+export function outcome(rows: Standing[]): Outcome {
+  const correct = rows.filter((row) => row.correct && row.ms !== null);
+  if (!correct.length) return { kind: "nobody" };
+  const best = Math.min(...correct.map((row) => hundredths(row.ms!)));
+  const fastest = correct.filter((row) => hundredths(row.ms!) === best);
+  const ms = Math.min(...fastest.map((row) => row.ms!));
+  return fastest.length === 1 ? { kind: "winner", id: fastest[0].id, ms } : { kind: "tie", ids: fastest.map((row) => row.id), ms };
+}
+
+// The results board lists ten names a column, and up to three columns. Each
+// column lights from the bottom up, side by side.
+const BOARD_ROWS = 10;
+const BOARD_MAX_COLUMNS = 3;
+export function boardLayout(players: number) {
+  const columns = Math.max(1, Math.min(BOARD_MAX_COLUMNS, Math.ceil(players / BOARD_ROWS)));
+  return { columns, rows: Math.max(1, Math.ceil(players / columns)) };
+}
+
+// How long the board takes to light every name.
+export const sweepMs = (players: number) => boardLayout(players).rows * FASTEST_FINGER_TIMING.sweepStepMs;
+
+export const formatOrder = (order: readonly OptionLetter[]) => order.join(", ");
+
+export const blankFastestFingerQuestion = (): FastestFingerQuestion => ({
+  text: "",
+  answers: { A: "", B: "", C: "", D: "" },
+  order: ["A", "B", "C", "D"],
+  note: "",
+});
+
+// Samples to start from. Load your own in the Fastest Finger questions panel.
+export const SAMPLE_FASTEST_FINGER_QUESTIONS: FastestFingerQuestion[] = [
+  {
+    text: "Put these planets in order of their distance from the Sun, starting with the closest.",
+    answers: { A: "Mars", B: "Venus", C: "Jupiter", D: "Mercury" },
+    order: ["D", "B", "A", "C"],
+    note: "Mercury, Venus, Mars, Jupiter.",
+  },
+  {
+    text: "Put these events in chronological order, starting with the earliest.",
+    answers: {
+      A: "The first Moon landing",
+      B: "The fall of the Berlin Wall",
+      C: "The sinking of the Titanic",
+      D: "The end of World War II",
+    },
+    order: ["C", "D", "A", "B"],
+    note: "Titanic 1912, end of WWII 1945, Moon landing 1969, Berlin Wall 1989.",
+  },
+  {
+    text: "Put these quantities in order, starting with the smallest.",
+    answers: { A: "A dozen", B: "A score", C: "A gross", D: "A baker's dozen" },
+    order: ["A", "D", "B", "C"],
+    note: "12, 13, 20, 144.",
+  },
+  {
+    text: "Put these words in alphabetical order.",
+    answers: { A: "Mango", B: "Mandarin", C: "Manatee", D: "Mantle" },
+    order: ["C", "B", "A", "D"],
+    note: "Manatee, Mandarin, Mango, Mantle.",
+  },
+  {
+    text: "Put these countries in order of total area, starting with the largest.",
+    answers: { A: "Canada", B: "Russia", C: "Brazil", D: "Australia" },
+    order: ["B", "A", "C", "D"],
+    note: "Russia, Canada, Brazil, Australia.",
+  },
+  {
+    text: "Put these animals in order of size, starting with the smallest.",
+    answers: { A: "Blue whale", B: "Elephant", C: "Mouse", D: "Horse" },
+    order: ["C", "D", "B", "A"],
+    note: "Mouse, horse, elephant, blue whale.",
+  },
+];

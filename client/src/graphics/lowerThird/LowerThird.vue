@@ -6,15 +6,16 @@ import QuestionStrap from "./QuestionStrap.vue";
 import MoneyStrap from "./MoneyStrap.vue";
 import PhoneAFriend from "../PhoneAFriend.vue";
 import AskTheAudience from "../AskTheAudience.vue";
+import FastestFinger from "../fastestFinger/FastestFinger.vue";
 
 // The main game graphic. The lifeline graphics ride along because they only
-// ever appear with a question up.
+// ever appear with a question up. Fastest Finger takes the stage while it plays.
 const questionValue = computed(() => formatMoney(state.question.question?.value ?? 0));
 </script>
 
 <template>
   <div class="lower-third">
-    <template v-if="state.question.question">
+    <template v-if="state.question.question && state.fastestFinger.phase === 'idle'">
       <div v-if="state.presentation.moneyStrap" class="strap-frame">
         <MoneyStrap :value="questionValue" />
       </div>
@@ -24,6 +25,7 @@ const questionValue = computed(() => formatMoney(state.question.question?.value 
     </template>
     <PhoneAFriend />
     <AskTheAudience />
+    <FastestFinger />
   </div>
 </template>
 
