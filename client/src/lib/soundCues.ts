@@ -82,4 +82,9 @@ export const SOUND_CUES: Record<string, string> = {
   "soundboard:last-night": "sounds/soundboard/last-night.mp3",
   "soundboard:times-up": "sounds/soundboard/times-up.mp3",
   "soundboard:total-prize-money": "sounds/soundboard/total-prize-money.mp3",
+  "fastest-finger:rules": "sounds/soundboard/ambience.mp3",
+  "fastest-finger:question": "sounds/fastest-finger/read-question.mp3",
+  "fastest-finger:three-beats": "sounds/fastest-finger/three-stabs.mp3",
+  "fastest-finger:think": "sounds/fastest-finger/think.mp3",
+  "fastest-finger:order": "sounds/fastest-finger/read-answer-order.mp3",
 };

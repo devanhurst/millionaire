@@ -7,17 +7,19 @@ import { defaultFastestFingerRound } from "./defaults";
 import { emit, mutate, state } from "./store";
 import { sfx } from "./actions";
 
-// Sound cues of the round. None has a file yet: map them in lib/soundCues.ts.
+// Sound cues of the round, mapped to files in lib/soundCues.ts. The per-answer
+// stings, the results and the winner have none yet.
 export const FASTEST_FINGER_CUES = {
-  // Under the host explaining the round.
+  // Loops under the host explaining the round.
   rules: "fastest-finger:rules",
-  // Takes over as the lights go down and the question goes up.
+  // Plays once as the lights go down and the question goes up.
   question: "fastest-finger:question",
-  // Three beats, each with a pulse of the lights, before the answers appear.
+  // Three stabs, each with a pulse of the lights, before the answers appear.
   beats: "fastest-finger:three-beats",
-  // While the contestants answer. Plays once, so it should end with the time.
+  // While the contestants answer. Plays once, ending with the time.
   think: "fastest-finger:think",
-  // Under the order drawer, and a sting for each answer as it goes in.
+  // Loops under the order drawer and the board, until the times are revealed;
+  // and a sting for each answer as it goes in.
   order: "fastest-finger:order",
   orderAnswer: (place: number) => `fastest-finger:order-${place}`,
   // As the results board lights the correct answers, and for the fastest.
@@ -28,9 +30,12 @@ export const FASTEST_FINGER_CUES = {
 const ff = () => state.fastestFinger;
 
 let timers: ReturnType<typeof setTimeout>[] = [];
+// Between the lights going down and the question going up.
+let questionComing = false;
 function clearTimers() {
   timers.forEach(clearTimeout);
   timers = [];
+  questionComing = false;
 }
 const later = (ms: number, run: () => void) => timers.push(setTimeout(run, ms));
 
@@ -149,24 +154,33 @@ export function explainFastestFingerRules() {
   sfx({ action: "bed", cue: FASTEST_FINGER_CUES.rules });
 }
 
-// 2. The music changes, the lights go down a little and the question goes up.
+// 2. The music changes and the lights go down a little; a second later the
+// question goes up.
 export function showFastestFingerQuestion() {
   const question = nextFastestFingerQuestion();
-  if (!question || !["idle", "rules"].includes(ff().phase)) return;
+  if (!question || !["idle", "rules"].includes(ff().phase) || questionComing) return;
   clearTimers();
-  const online = new Map(state.audience.roster.filter((member) => member.online).map((member) => [member.id, member]));
+  questionComing = true;
   mutate((draft) => {
-    Object.assign(draft.fastestFinger, defaultFastestFingerRound(), {
-      phase: "question",
-      roundId: newId(),
-      question: structuredClone(toRaw(question)),
-      players: draft.fastestFinger.contestants
-        .filter((id) => online.has(id))
-        .map((id) => ({ id, name: online.get(id)!.name })),
-    });
     draft.presentation.lights = "fastest-finger";
   });
-  sfx({ action: "bed", cue: FASTEST_FINGER_CUES.question });
+  sfx({ action: "play", cue: FASTEST_FINGER_CUES.question });
+  later(FASTEST_FINGER_TIMING.questionAfterLightsMs, () => {
+    questionComing = false;
+    const online = new Map(
+      state.audience.roster.filter((member) => member.online).map((member) => [member.id, member]),
+    );
+    mutate((draft) => {
+      Object.assign(draft.fastestFinger, defaultFastestFingerRound(), {
+        phase: "question",
+        roundId: newId(),
+        question: structuredClone(toRaw(question)),
+        players: draft.fastestFinger.contestants
+          .filter((id) => online.has(id))
+          .map((id) => ({ id, name: online.get(id)!.name })),
+      });
+    });
+  });
 }
 
 // 3. Three beats, a pulse of the lights on each, then the answers appear, the
