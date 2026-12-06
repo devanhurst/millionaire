@@ -58,6 +58,10 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
 
 <template>
   <div class="board">
+    <div class="backdrop" aria-hidden="true">
+      <div class="half mirrored" />
+      <div class="half" />
+    </div>
     <div class="lines">
       <div v-for="index in layout.rows" :key="index" class="line" :style="{ height: `${pitch}px` }" />
     </div>
@@ -98,10 +102,37 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
   position: absolute;
   inset: 0;
   font-family: "Conduit";
-  background:
-    radial-gradient(circle at 50% 52%, #f4f7ff 0%, #9fb4ff66 8%, transparent 34%),
-    repeating-conic-gradient(from 0deg at 50% 52%, #b8c8ff22 0deg 2.5deg, transparent 2.5deg 9deg),
-    radial-gradient(ellipse at 50% 52%, #3d46b0 0%, #1b2170 45%, #070b33 100%);
+  background: black;
+}
+
+/* The money tree's background, which has its burst at its left edge,
+   mirrored about that edge so the burst sits in the middle of the frame,
+   and zoomed in to fill it. The image's own 10px border strip is cut off
+   where the halves meet. */
+.backdrop {
+  --zoom: 1.35;
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.half {
+  flex: 1;
+  background-image:
+    linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)),
+    url("../../assets/images/money-tree/bg.png");
+  background-size:
+    100% 100%,
+    calc(790px * var(--zoom)) calc(1125px * var(--zoom));
+  /* The burst is 565px down the image; that lands on the frame's middle. */
+  background-position:
+    0 0,
+    calc(-10px * var(--zoom)) calc(540px - 565px * var(--zoom));
+  background-repeat: no-repeat;
+}
+
+.half.mirrored {
+  transform: scaleX(-1);
 }
 
 .lines,
