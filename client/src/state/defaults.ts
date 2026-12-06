@@ -7,9 +7,16 @@ import type {
   PresentationState,
   QuestionState,
   RoomState,
+  SettingsState,
 } from "@/types";
 import { allAs } from "@/lib/questionStacks";
 import { DEFAULT_TIME_LIMIT, SAMPLE_FASTEST_FINGER_QUESTIONS } from "@/lib/fastestFinger";
+
+export const DEFAULT_CURRENCY = "USD";
+
+export const defaultSettingsState = (): SettingsState => ({
+  currency: DEFAULT_CURRENCY,
+});
 
 export const defaultGameState = (): GameState => ({
   correctAnswers: 0,
@@ -99,6 +106,7 @@ export const defaultFastestFingerState = (): FastestFingerState => ({
 
 export const defaultSnapshot = (): GameSnapshot => ({
   rev: 0,
+  settings: defaultSettingsState(),
   questionStack: structuredClone(allAs),
   game: defaultGameState(),
   question: defaultQuestionState(),

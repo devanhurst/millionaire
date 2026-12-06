@@ -8,9 +8,10 @@ import {
   loadQuestionStack,
   moveQuestion,
   removeQuestion,
+  setCurrency,
   updateQuestion,
 } from "@/state/actions";
-import { formatMoney } from "@/lib/money";
+import { CURRENCIES, formatMoney } from "@/lib/money";
 import { questionsFromCsv, questionsToCsv } from "@/lib/loadCsv";
 import { allAs, ogiOgas } from "@/lib/questionStacks";
 import type { Question } from "@/types";
@@ -18,6 +19,11 @@ import { hideCorrect } from "./useHideCorrect";
 import QuestionEditor from "./QuestionEditor.vue";
 
 const toast = useToast();
+
+const currencyItems = CURRENCIES.map(({ code, name }) => ({
+  value: code,
+  label: `${formatMoney(1000, code)} · ${name} (${code})`,
+}));
 const file = ref<File | null>(null);
 const error = ref<string | null>(null);
 
@@ -82,6 +88,22 @@ watch(file, async (chosen) => {
 
 <template>
   <div class="space-y-6">
+    <section class="space-y-2">
+      <UFormField
+        label="Currency"
+        description="What the ladder is played for. Changing it relabels every value, everywhere, straight away; the values themselves stay as they are."
+      >
+        <USelect
+          :model-value="state.settings.currency"
+          :items="currencyItems"
+          icon="i-lucide-banknote"
+          class="w-full"
+          data-testid="currency"
+          @update:model-value="setCurrency(String($event))"
+        />
+      </UFormField>
+    </section>
+
     <section class="space-y-3">
       <UAlert
         color="warning"

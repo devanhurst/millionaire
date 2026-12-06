@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRaw, watch } from "vue";
 import { OPTION_LETTERS, type OptionLetter, type Question } from "@/types";
+import { state } from "@/state/store";
 
 // The form for one question. It edits a copy and hands it back on save.
 const props = defineProps<{ question: Question; title: string }>();
@@ -50,7 +51,12 @@ function save() {
               v-model="draft.value"
               :min="0"
               :step="100"
-              :format-options="{ style: 'currency', currency: 'USD', maximumFractionDigits: 0 }"
+              :format-options="{
+                style: 'currency',
+                currency: state.settings.currency,
+                currencyDisplay: 'narrowSymbol',
+                maximumFractionDigits: 0,
+              }"
               data-testid="edit-value"
             />
           </UFormField>
