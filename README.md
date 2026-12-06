@@ -102,7 +102,7 @@ qualifying round. The big button and **Space** step through it as on the show:
    the card), or early from the button: the lights pulse and the question goes.
 5. **Bring in the order**: a drawer slides in from the right with the
    question and music that plays on until the times are revealed. Each press
-   brings in the next answer, in order.
+   brings in the next answer, in order, with its own sting over the music.
 6. **Show the contestants** cuts to every player's name; **Who got it right?**
    lights the correct ones green with their times, bottom to top, then the
    fastest name flashes.
@@ -132,14 +132,14 @@ Question,Answer A,Answer B,Answer C,Answer D,Correct Order,Notes
 `Correct Order` is the letters, first to last: `DBAC` or `D, B, A, C`. Notes
 show on the control page and the host screen. Six sample questions are built in.
 
-**Sound.** `fastest-finger:rules` (the ambience, looped),
-`fastest-finger:question`, `fastest-finger:three-beats`, `fastest-finger:think`
-and `fastest-finger:order` (looped) are mapped in
-`client/src/lib/soundCues.ts`. The think music's closing hit lands 20 seconds
-in, on the default time limit; another limit ends the answers off the music.
-These have no files yet, so they log a warning and play nothing:
-`fastest-finger:order-1` to `-4` (a sting per answer), `fastest-finger:results`
-and `fastest-finger:winner`. The stab, answer and board timings that line up
+**Sound.** The round's cues are mapped in `client/src/lib/soundCues.ts`:
+`fastest-finger:rules` (the ambience, looped), `fastest-finger:question`,
+`fastest-finger:three-beats`, `fastest-finger:think`, `fastest-finger:order`
+(looped), `fastest-finger:order-1` to `-4` (a sting per answer, over the order
+music) and `fastest-finger:results` (which ends the order music). The think
+music's closing hit lands 20 seconds in, on the default time limit; another
+limit ends the answers off the music. `fastest-finger:winner` has no file yet,
+so it logs a warning and plays nothing. The stab, answer and board timings that line up
 with the music are in `FASTEST_FINGER_TIMING` (`client/src/lib/fastestFinger.ts`).
 
 | Key | Does |

@@ -7,8 +7,8 @@ import { defaultFastestFingerRound } from "./defaults";
 import { emit, mutate, state } from "./store";
 import { sfx } from "./actions";
 
-// Sound cues of the round, mapped to files in lib/soundCues.ts. The per-answer
-// stings, the results and the winner have none yet.
+// Sound cues of the round, mapped to files in lib/soundCues.ts. The winner
+// has none yet.
 export const FASTEST_FINGER_CUES = {
   // Loops under the host explaining the round.
   rules: "fastest-finger:rules",
@@ -18,11 +18,12 @@ export const FASTEST_FINGER_CUES = {
   beats: "fastest-finger:three-beats",
   // While the contestants answer. Plays once, ending with the time.
   think: "fastest-finger:think",
-  // Loops under the order drawer and the board, until the times are revealed;
-  // and a sting for each answer as it goes in.
+  // Loops under the order drawer and the board until the times are revealed,
+  // with a sting over it for each answer as it goes in.
   order: "fastest-finger:order",
   orderAnswer: (place: number) => `fastest-finger:order-${place}`,
-  // As the results board lights the correct answers, and for the fastest.
+  // Cuts the order music as the results board lights the correct answers;
+  // then a sting for the fastest.
   results: "fastest-finger:results",
   winner: "fastest-finger:winner",
 };
