@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { defineShortcuts } from "@nuxt/ui/composables";
 import { startControl, state } from "@/state/store";
 import { useRelayHost } from "@/sync/relayHost";
@@ -7,6 +7,7 @@ import { useHackboxHost } from "@/sync/hackboxHost";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { lockAnswer, newGame, sfx, toggleAnswerVisibility, toggleMoneyTree } from "@/state/actions";
 import StageCard from "@/control/StageCard.vue";
+import FastestFingerCard from "@/control/FastestFingerCard.vue";
 import LadderCard from "@/control/LadderCard.vue";
 import PreviewCard from "@/control/PreviewCard.vue";
 import SoundboardCard from "@/control/SoundboardCard.vue";
@@ -16,6 +17,8 @@ import QuestionsPanel from "@/control/QuestionsPanel.vue";
 import { LIFELINES } from "@/control/lifelines";
 import { answersLockable, lifelinePlayable, nextStep } from "@/control/useShowFlow";
 import { hideCorrect, toggleHideCorrect } from "@/control/useHideCorrect";
+import { controlMode } from "@/control/useControlMode";
+import { fastestFingerStep } from "@/control/useFastestFingerFlow";
 import "@/control/control.css";
 
 startControl();
@@ -52,14 +55,29 @@ const audienceBadge = computed(() => {
   return { color: "warning" as const, label: "Connecting…", icon: "i-lucide-loader" };
 });
 
+// A round of Fastest Finger under way takes the control page with it, here
+// and in every other control tab.
+watch(
+  () => state.fastestFinger.phase,
+  (phase) => {
+    if (phase !== "idle") controlMode.value = "fastest-finger";
+  },
+  { immediate: true },
+);
+const fastestFinger = computed(() => controlMode.value === "fastest-finger");
+const modes = [
+  { label: "Game", value: "game", icon: "i-lucide-gem" },
+  { label: "Fastest Finger", value: "fastest-finger", icon: "i-lucide-zap" },
+];
+
 function answerKey(letter: OptionLetter) {
-  if (!answersLockable.value) return;
+  if (fastestFinger.value || !answersLockable.value) return;
   if (state.question.answerVisibility[letter]) lockAnswer(letter);
   else toggleAnswerVisibility(letter);
 }
 
 const SHORTCUTS = [
-  { keys: ["Space"], label: "Do the next step" },
+  { keys: ["Space"], label: "Do the next step (of the game, or of Fastest Finger)" },
   { keys: ["A", "B", "C", "D"], label: "Show an answer, then lock it in" },
   ...LIFELINES.map((lifeline) => ({ keys: [lifeline.shortcut], label: `Play ${lifeline.label}` })),
   { keys: ["H"], label: "Hide or show the correct answer on this page" },
@@ -78,11 +96,14 @@ defineShortcuts({
     // Space would otherwise also click whichever button has focus.
     event?.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur();
-    nextStep.value.run?.();
+    (fastestFinger.value ? fastestFingerStep : nextStep).value.run?.();
   },
   ...Object.fromEntries(OPTION_LETTERS.map((letter) => [letter.toLowerCase(), () => answerKey(letter)])),
   ...Object.fromEntries(
-    LIFELINES.map((lifeline) => [lifeline.shortcut, () => lifelinePlayable(lifeline.id) && lifeline.play()]),
+    LIFELINES.map((lifeline) => [
+      lifeline.shortcut,
+      () => !fastestFinger.value && lifelinePlayable(lifeline.id) && lifeline.play(),
+    ]),
   ),
   h: () => toggleHideCorrect(),
   m: () => toggleMoneyTree(),
@@ -147,7 +168,11 @@ defineShortcuts({
       </header>
 
       <main class="mx-auto max-w-[1600px] p-4 grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] items-start">
-        <StageCard />
+        <div class="space-y-3 min-w-0">
+          <UTabs v-model="controlMode" :items="modes" :content="false" variant="pill" class="w-fit" data-testid="control-mode" />
+          <FastestFingerCard v-if="fastestFinger" />
+          <StageCard v-else />
+        </div>
         <div class="space-y-4">
           <PreviewCard />
           <LadderCard />

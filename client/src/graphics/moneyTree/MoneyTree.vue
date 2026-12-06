@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { state } from "@/state/store";
 import MoneyTreeLadder from "./MoneyTreeLadder.vue";
+// Fastest Finger plays for no money, so the tree steps aside for it.
 </script>
 
 <template>
   <div class="money-tree--container">
-    <div class="money-tree" :class="{ visible: state.presentation.moneyTreeVisible }">
+    <div class="money-tree" :class="{ visible: state.presentation.moneyTreeVisible && state.fastestFinger.phase === 'idle' }">
       <MoneyTreeLadder />
     </div>
   </div>

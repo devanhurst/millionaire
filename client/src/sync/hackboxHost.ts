@@ -1,9 +1,17 @@
 import { watch } from "vue";
 import type { AudienceState } from "@/types";
 import { mutate, state } from "@/state/store";
-import { recordVote } from "@/state/actions";
+import { newAudienceRoom, recordVote } from "@/state/actions";
+import { recordFastestFingerAnswer, syncRoster } from "@/state/fastestFinger";
 import { hackboxBase } from "@/lib/hackbox";
-import { audienceScreen, parseChoice, VOTE_EVENT } from "./hackboxScreens";
+import {
+  audienceScreen,
+  FASTEST_FINGER_EVENT,
+  parseChoice,
+  parseOrder,
+  screenWatchKey,
+  VOTE_EVENT,
+} from "./hackboxScreens";
 
 // Hosts the audience's Hackbox room from the control page. Hackbox relays the
 // screens this sends to each phone and the votes back; the game itself stays
@@ -27,7 +35,7 @@ interface Member {
 
 type Envelope =
   | { type: "state.host"; payload: { members: Record<string, Member> } }
-  | { type: "msg"; payload: { from: string; event: string; message: { value: unknown } } }
+  | { type: "msg"; payload: { from: string; event: string; message: { value: unknown; ms?: number }; timestamp?: number } }
   | { type: "error"; payload: { message: string } };
 
 function hostId(): string {
@@ -91,6 +99,7 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
           const all = Object.values(envelope.payload.members ?? {});
           members = all.map((member) => member.id);
           setAudience({ members: all.filter((member) => member.online).length });
+          syncRoster(all.map(({ id, name, online }) => ({ id, name, online })));
           const newcomers = members.filter((id) => !greeted.has(id));
           newcomers.forEach((id) => greeted.add(id));
           if (newcomers.length) sendScreens(newcomers);
@@ -98,9 +107,16 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
         }
         case "msg": {
           const { from, event, message } = envelope.payload;
-          if (event !== VOTE_EVENT) return;
-          const choice = parseChoice(message?.value);
-          if (choice) recordVote(from, choice.voteId, choice.answer);
+          if (event === VOTE_EVENT) {
+            const choice = parseChoice(message?.value);
+            if (choice) recordVote(from, choice.voteId, choice.answer);
+          } else if (event === FASTEST_FINGER_EVENT) {
+            const order = parseOrder(message?.value);
+            const ms = typeof message?.ms === "number" ? message.ms : NaN;
+            if (order) recordFastestFingerAnswer(from, order.roundId, order.answer, ms);
+          } else {
+            return;
+          }
           sendScreens([from]);
           return;
         }
@@ -136,9 +152,7 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
           finish();
           if (ROOM_GONE.test(reason)) {
             // Start over in a new room.
-            mutate((draft) => {
-              draft.audience.code = null;
-            });
+            newAudienceRoom();
           } else {
             setAudience({ online: false, status: "error", error: reason || "Hackbox closed the room." });
           }
@@ -150,16 +164,9 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
       });
     };
 
-    // A phone's screen follows the vote: the question when it opens, thanks
-    // or "voting has closed" after.
-    const stopWatching = watch(
-      () => {
-        const { voting, voteId } = state.askTheAudience;
-        const question = state.question.question;
-        return JSON.stringify([voting, voteId, voting ? question?.text : null, voting ? question?.answers : null]);
-      },
-      () => sendScreens(members),
-    );
+    // A phone's screen follows the vote and the Fastest Finger round: the
+    // question when it opens, thanks or "voting has closed" after.
+    const stopWatching = watch(() => screenWatchKey(state), () => sendScreens(members));
 
     function finish() {
       stopWatching();

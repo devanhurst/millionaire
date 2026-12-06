@@ -1,6 +1,7 @@
 import type {
   AskTheAudienceState,
   AudienceState,
+  FastestFingerState,
   GameSnapshot,
   GameState,
   PresentationState,
@@ -8,6 +9,7 @@ import type {
   RoomState,
 } from "@/types";
 import { allAs } from "@/lib/questionStacks";
+import { DEFAULT_TIME_LIMIT, SAMPLE_FASTEST_FINGER_QUESTIONS } from "@/lib/fastestFinger";
 
 export const defaultGameState = (): GameState => ({
   correctAnswers: 0,
@@ -60,6 +62,34 @@ export const defaultAudienceState = (): AudienceState => ({
   status: "offline",
   error: null,
   members: 0,
+  roster: [],
+});
+
+// The round itself, with no question up. The contestants, questions and
+// settings outlast it.
+export const defaultFastestFingerRound = (): Omit<
+  FastestFingerState,
+  "autoAdmit" | "contestants" | "questions" | "questionIndex" | "timeLimit"
+> => ({
+  phase: "idle",
+  roundId: null,
+  question: null,
+  players: [],
+  beatsStartedAt: null,
+  answersShownAt: null,
+  revealed: 0,
+  responses: {},
+  sweepStartedAt: null,
+  winnerShown: false,
+});
+
+export const defaultFastestFingerState = (): FastestFingerState => ({
+  autoAdmit: true,
+  contestants: [],
+  questions: structuredClone(SAMPLE_FASTEST_FINGER_QUESTIONS),
+  questionIndex: 0,
+  timeLimit: DEFAULT_TIME_LIMIT,
+  ...defaultFastestFingerRound(),
 });
 
 export const defaultSnapshot = (): GameSnapshot => ({
@@ -71,4 +101,5 @@ export const defaultSnapshot = (): GameSnapshot => ({
   presentation: defaultPresentationState(),
   room: defaultRoomState(),
   audience: defaultAudienceState(),
+  fastestFinger: defaultFastestFingerState(),
 });

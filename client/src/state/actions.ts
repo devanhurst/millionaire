@@ -5,6 +5,7 @@ import { newId, newRoomCode } from "@/lib/ids";
 import { newDisplayKeys } from "@/lib/graphicLinks";
 import {
   defaultAskTheAudienceState,
+  defaultFastestFingerRound,
   defaultGameState,
   defaultPresentationState,
   defaultQuestionState,
@@ -341,6 +342,7 @@ export function newGame() {
       ...defaultPresentationState(),
       moneyTreeVisible: draft.presentation.moneyTreeVisible,
     };
+    Object.assign(draft.fastestFinger, defaultFastestFingerRound());
   });
   sfx({ action: "stop" });
 }
@@ -377,11 +379,16 @@ export function openAudience() {
 export function closeAudience() {
   mutate((draft) => {
     Object.assign(draft.audience, { online: false, status: "offline", error: null, members: 0 });
+    draft.audience.roster = draft.audience.roster.map((member) => ({ ...member, online: false }));
   });
 }
 
+// A new room has new members, so the old room's roster and Fastest Finger
+// contestants go with it.
 export function newAudienceRoom() {
   mutate((draft) => {
     draft.audience.code = null;
+    draft.audience.roster = [];
+    draft.fastestFinger.contestants = [];
   });
 }
