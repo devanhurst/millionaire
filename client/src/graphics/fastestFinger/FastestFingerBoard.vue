@@ -81,10 +81,10 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
             :style="{ width: `${lozengeWidth}px`, height: `${pitch * 0.76}px`, fontSize: `${pitch * 0.42}px` }"
           >
             <div class="name-content">
-              <span class="end">◆</span>
+              <span class="end" />
               <span class="name">{{ row.name }}</span>
               <span class="time">{{ lit(index, row.correct) && row.ms !== null ? formatTime(row.ms) : "" }}</span>
-              <span class="end">◆</span>
+              <span class="end" />
             </div>
           </Lozenge>
         </div>
@@ -161,13 +161,28 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
     1px 2px 4px #000c;
 }
 
+/* Drawn, not typed: a fallback font's ◆ sits off the line. */
 .end {
-  color: #8fc3ff;
-  font-size: 0.5em;
+  flex-shrink: 0;
+  width: 0.3em;
+  height: 0.3em;
+  margin: 0 0.12em;
+  transform: rotate(45deg);
+  background: #8fc3ff;
 }
 
 .lit .end {
-  color: white;
+  background: white;
+  box-shadow: 0 0 2px #000;
+}
+
+/* Conduit's capitals fill its ascent (0.63em) over a 0.23em descent, so
+   centring the line box leaves them 0.115em high: this drops them back. */
+.name,
+.time {
+  line-height: 1;
+  position: relative;
+  top: 0.115em;
 }
 
 .name {
