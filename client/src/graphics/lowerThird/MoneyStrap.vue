@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
+import Gem from "../lozenge/Gem.vue";
 import { LOZENGE_FILLS } from "../lozenge/fills";
 
 defineProps<{ value: string }>();
@@ -10,9 +11,9 @@ defineProps<{ value: string }>();
   <LozengeRow class="money-strap" :line="7">
     <Lozenge class="money-strap--lozenge" :fill="LOZENGE_FILLS.money" :border="5.5">
       <div class="money-strap--text-container">
-        <div class="money-strap--diamond">◆</div>
+        <Gem class="money-strap--gem" />
         <div class="money-strap--text">{{ value }}</div>
-        <div class="money-strap--diamond">◆</div>
+        <Gem class="money-strap--gem" />
       </div>
     </Lozenge>
   </LozengeRow>
@@ -41,21 +42,8 @@ defineProps<{ value: string }>();
   align-items: center;
 }
 
-.money-strap--diamond {
-  color: #f4c584;
-  font-size: 30px;
+.money-strap--gem {
   margin-inline: 40px;
-  margin-bottom: 3px;
-  text-shadow:
-    0px 0px 10px #f4c584,
-    0px 0px 10px #f4c584,
-    0px 0px 10px #f4c584,
-    0px 0px 20px #f4c584,
-    0px 0px 20px #f4c584,
-    0px 0px 20px #f4c584,
-    0px 0px 20px #f4c584,
-    0px 0px 30px #f4c584,
-    0px 0px 30px #f4c584;
 }
 
 .money-strap--text {

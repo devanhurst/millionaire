@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
+import Gem from "../lozenge/Gem.vue";
 
 // What the contestant leaves with, once the game ends on a wrong answer or a
 // walk-away: the title on a band of the Fastest Finger burst, over a black
-// lozenge, gold dots either side of the amount.
+// lozenge, gold gems either side of the amount.
 defineProps<{ value: string }>();
 </script>
 
@@ -15,9 +16,9 @@ defineProps<{ value: string }>();
     <LozengeRow class="row" :line="5">
       <Lozenge class="lozenge" :border="5.5">
         <div class="content">
-          <div class="dot" />
+          <Gem />
           <div class="amount">{{ value }}</div>
-          <div class="dot" />
+          <Gem />
         </div>
       </Lozenge>
     </LozengeRow>
@@ -73,17 +74,6 @@ defineProps<{ value: string }>();
   justify-content: center;
   align-items: center;
   gap: 90px;
-}
-
-.dot {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 45% 40%, #fff6d0, #f4c584 35%, #b9822c 75%);
-  box-shadow:
-    0 0 14px #f4c584,
-    0 0 30px #f4c584,
-    0 0 50px rgb(244 197 132 / 60%);
 }
 
 .amount {
