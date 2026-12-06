@@ -49,7 +49,7 @@ connection; another takes over if that tab closes.
 
 The control page is built around one big button at the bottom of the stage: it
 always shows the next step in the show (lights down, fire the question, show
-each answer, reveal, clear the money strap) and **Space** presses it. After a
+each answer, reveal, the money strap) and **Space** presses it. After a
 correct answer, clearing the money strap and the next question's lights-down are
 independent: the big button offers lights down, and a button beside it clears
 the strap, so either can go first.
@@ -66,8 +66,11 @@ The rest is a click away:
   Ask the Audience then open their own controls in place: the clock, and live
   votes with a manual fallback for when the audience room isn't open. The
   clock's controls close once the call is over, ended early or out of time.
-- **Walk away** reveals the answer with nothing locked in; it and a wrong answer
-  end the game. **Pull** takes a question off screen.
+- **Walk away** fades the music out. The big button then reveals the correct
+  answer, with no sound. After that reveal, or a wrong answer's, the next step
+  replaces the question with the **TOTAL PRIZE MONEY** strap: everything banked
+  after a walk-away, the last safe haven after a wrong answer. Either ends the
+  game. **Pull** takes a question off screen.
 - The **preview** shows the program, host screen or player screen as they are on
   air. The **money tree** card banks progress, jumps to any question, toggles
   lifelines and pings them on screen.

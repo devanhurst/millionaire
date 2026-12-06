@@ -27,6 +27,7 @@ export const defaultQuestionState = (): QuestionState => ({
   answerRevealed: false,
   answerVisibility: { A: false, B: false, C: false, D: false },
   lifelinesUsed: [],
+  walkedAway: false,
 });
 
 export const defaultAskTheAudienceState = (): AskTheAudienceState => ({
@@ -42,6 +43,7 @@ export const defaultAskTheAudienceState = (): AskTheAudienceState => ({
 export const defaultPresentationState = (): PresentationState => ({
   lights: "up",
   moneyStrap: false,
+  totalPrize: null,
   moneyTreeVisible: true,
   confettiStartedAt: null,
   phoneAFriend: { startedAt: null, endedEarly: false },

@@ -8,8 +8,10 @@ import {
   lightsDown,
   lightsDownPending,
   nextQuestion,
+  prizeMoney,
   revealCorrectAnswer,
   showAnswer,
+  showTotalPrize,
 } from "@/state/actions";
 
 export type StepColor = "primary" | "secondary" | "success" | "error" | "neutral";
@@ -31,14 +33,19 @@ export const lifelineUsedThisQuestion = (lifeline: Lifeline) =>
 // which answers stay, or once every answer is up.
 export const nextHiddenAnswer = computed<OptionLetter | null>(() => {
   const question = state.question;
-  if (!question.question || question.answerRevealed || lifelineUsedThisQuestion("fifty-fifty")) {
+  if (
+    !question.question ||
+    question.answerRevealed ||
+    question.walkedAway ||
+    lifelineUsedThisQuestion("fifty-fifty")
+  ) {
     return null;
   }
   return OPTION_LETTERS.find((letter) => !question.answerVisibility[letter]) ?? null;
 });
 
 export const answersLockable = computed(
-  () => !!state.question.question && !state.question.answerRevealed,
+  () => !!state.question.question && !state.question.answerRevealed && !state.question.walkedAway,
 );
 
 export const lifelinesPlayable = computed(
@@ -117,6 +124,16 @@ export const nextStep = computed<Step>(() => {
     };
   }
 
+  if (!answerRevealed && state.question.walkedAway) {
+    return {
+      label: "Reveal the answer",
+      detail: "Walked away · no sound",
+      icon: "i-lucide-sparkles",
+      color: "primary",
+      run: revealCorrectAnswer,
+    };
+  }
+
   if (!answerRevealed) {
     const hidden = nextHiddenAnswer.value;
     if (hidden) {
@@ -148,6 +165,16 @@ export const nextStep = computed<Step>(() => {
   if (strapAndLightsPending.value) {
     // Both still to do: lights down leads, the strap is the alternate.
     return lightsDownPending() ? lightsDownStep() : CLEAR_STRAP;
+  }
+
+  if (!revealedCorrect.value && state.presentation.totalPrize === null) {
+    return {
+      label: "Total prize money",
+      detail: formatMoney(prizeMoney()),
+      icon: "i-lucide-banknote",
+      color: "primary",
+      run: showTotalPrize,
+    };
   }
 
   return {

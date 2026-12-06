@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { lockAnswer, newGame, revealCorrectAnswer, showAllAnswers, useFiftyFifty } from "@/state/actions";
+import { lockAnswer, newGame, showAllAnswers, useFiftyFifty, walkAway } from "@/state/actions";
 import { alternateStep, nextHiddenAnswer, nextStep } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
@@ -86,27 +86,48 @@ describe("the next step through a game", () => {
     expect(state.question.lifelinesUsed).toEqual(["fifty-fifty"]);
   });
 
-  it("ends the game on a wrong answer and offers nothing to fire", () => {
-    run();
+  it("ends the game on a wrong answer, then shows the total prize money", () => {
+    // Question 6, with question 5 a safe haven at $1,000 passed.
+    state.game.correctAnswers = 5;
+    state.presentation.lights = "round-2";
     run();
     showAllAnswers();
-    lockAnswer("A");
+    lockAnswer("B");
     run();
     expect(state.game.over).toBe(true);
+    expect(nextStep.value.label).toBe("Total prize money");
+    run();
+    expect(state.presentation.totalPrize).toBe(1000);
     expect(nextStep.value.label).toBe("Clear the question");
     run();
+    expect(state.presentation.totalPrize).toBeNull();
     expect(nextStep.value.label).toBe("Game over");
     expect(nextStep.value.run).toBeUndefined();
   });
 
-  it("ends the game on a walk-away", () => {
-    run();
+  it("walks away: fade, silent reveal, then the total prize money", () => {
+    state.game.correctAnswers = 7;
+    state.presentation.lights = "round-2";
     run();
     showAllAnswers();
-    // The Walk away button reveals the answer with nothing locked in.
-    revealCorrectAnswer();
+    walkAway();
+    expect(state.question.walkedAway).toBe(true);
+    expect(state.question.answerRevealed).toBe(false);
+    expect(state.game.over).toBe(false);
+    // Nothing can be locked in once they've walked.
+    lockAnswer("A");
+    expect(state.question.lockedAnswer).toBeNull();
+
+    expect(nextStep.value.label).toBe("Reveal the answer");
+    run();
+    expect(state.question.answerRevealed).toBe(true);
     expect(state.game.over).toBe(true);
-    expect(state.game.correctAnswers).toBe(0);
+    expect(state.game.correctAnswers).toBe(7);
+
+    expect(nextStep.value.label).toBe("Total prize money");
+    run();
+    // All seven banked, not just the safe haven.
+    expect(state.presentation.totalPrize).toBe(state.questionStack[6].value);
     expect(nextStep.value.label).toBe("Clear the question");
   });
 });
