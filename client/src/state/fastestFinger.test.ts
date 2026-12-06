@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { FASTEST_FINGER_TIMING } from "@/lib/fastestFinger";
+import { FASTEST_FINGER_TIMING, sweepMs } from "@/lib/fastestFinger";
 import { fastestFingerStep } from "@/control/useFastestFingerFlow";
 import { recordFastestFingerAnswer, syncRoster } from "./fastestFinger";
 import type { GameEvent } from "@/types";
@@ -95,8 +95,12 @@ describe("a round of Fastest Finger", () => {
     expect(label()).toBe("Who got it right?");
     run();
     expect(state.fastestFinger.winnerShown).toBe(false);
-    await vi.advanceTimersByTimeAsync(5000);
+    expect(cues()).toContain("fastest-finger:results");
+    await vi.advanceTimersByTimeAsync(sweepMs(state.fastestFinger.players.length) + FASTEST_FINGER_TIMING.winnerAfterSweepMs);
     expect(state.fastestFinger.winnerShown).toBe(true);
+    // The winner's sting comes a second after their name starts to flash.
+    expect(cues()).not.toContain("fastest-finger:winner");
+    await vi.advanceTimersByTimeAsync(FASTEST_FINGER_TIMING.winnerStingAfterFlashMs);
     expect(cues()).toContain("fastest-finger:winner");
 
     expect(label()).toBe("Finish: ANN to the hot seat");

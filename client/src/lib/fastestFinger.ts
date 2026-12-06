@@ -19,6 +19,8 @@ export const FASTEST_FINGER_TIMING = {
   sweepStepMs: 250,
   // …and the fastest starts flashing this long after the last.
   winnerAfterSweepMs: 600,
+  // The winner's sting comes in a second after their name starts to flash.
+  winnerStingAfterFlashMs: 1000,
 };
 
 export const DEFAULT_TIME_LIMIT = 20;

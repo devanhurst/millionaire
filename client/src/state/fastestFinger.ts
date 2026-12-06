@@ -7,8 +7,7 @@ import { defaultFastestFingerRound } from "./defaults";
 import { emit, mutate, state } from "./store";
 import { sfx } from "./actions";
 
-// Sound cues of the round, mapped to files in lib/soundCues.ts. The winner
-// has none yet.
+// Sound cues of the round, mapped to files in lib/soundCues.ts.
 export const FASTEST_FINGER_CUES = {
   // Loops under the host explaining the round.
   rules: "fastest-finger:rules",
@@ -23,7 +22,7 @@ export const FASTEST_FINGER_CUES = {
   order: "fastest-finger:order",
   orderAnswer: (place: number) => `fastest-finger:order-${place}`,
   // Cuts the order music as the results board lights the correct answers;
-  // then a sting for the fastest.
+  // then a sting for the fastest, a second after their name starts flashing.
   results: "fastest-finger:results",
   winner: "fastest-finger:winner",
 };
@@ -289,7 +288,10 @@ export function revealFastestFingerResults() {
     mutate((draft) => {
       draft.fastestFinger.winnerShown = true;
     });
-    if (fastestFingerOutcome().kind === "winner") sfx({ action: "sting", cue: FASTEST_FINGER_CUES.winner });
+    if (fastestFingerOutcome().kind !== "winner") return;
+    later(FASTEST_FINGER_TIMING.winnerStingAfterFlashMs, () => {
+      if (ff().roundId === roundId) sfx({ action: "sting", cue: FASTEST_FINGER_CUES.winner });
+    });
   });
 }
 

@@ -136,10 +136,10 @@ show on the control page and the host screen. Six sample questions are built in.
 `fastest-finger:rules` (the ambience, looped), `fastest-finger:question`,
 `fastest-finger:three-beats`, `fastest-finger:think`, `fastest-finger:order`
 (looped), `fastest-finger:order-1` to `-4` (a sting per answer, over the order
-music) and `fastest-finger:results` (which ends the order music). The think
-music's closing hit lands 20 seconds in, on the default time limit; another
-limit ends the answers off the music. `fastest-finger:winner` has no file yet,
-so it logs a warning and plays nothing. The stab, answer and board timings that line up
+music), `fastest-finger:results` (which ends the order music) and
+`fastest-finger:winner` (a second after the winner's name starts flashing). The
+think music's closing hit lands 20 seconds in, on the default time limit;
+another limit ends the answers off the music. The stab, answer and board timings that line up
 with the music are in `FASTEST_FINGER_TIMING` (`client/src/lib/fastestFinger.ts`).
 
 | Key | Does |

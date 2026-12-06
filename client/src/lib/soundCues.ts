@@ -92,4 +92,5 @@ export const SOUND_CUES: Record<string, string> = {
   "fastest-finger:order-3": "sounds/fastest-finger/answer-3.mp3",
   "fastest-finger:order-4": "sounds/fastest-finger/answer-4.mp3",
   "fastest-finger:results": "sounds/fastest-finger/reveal-times.mp3",
+  "fastest-finger:winner": "sounds/fastest-finger/winner.mp3",
 };
