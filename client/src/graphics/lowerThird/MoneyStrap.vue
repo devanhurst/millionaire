@@ -1,33 +1,44 @@
 <script setup lang="ts">
+import Lozenge from "../lozenge/Lozenge.vue";
+import LozengeRow from "../lozenge/LozengeRow.vue";
+import { LOZENGE_FILLS } from "../lozenge/fills";
+
 defineProps<{ value: string }>();
 </script>
 
 <template>
-  <div class="money-strap">
-    <div class="money-strap--text-container">
-      <div class="money-strap--diamond">◆</div>
-      <div class="money-strap--text">{{ value }}</div>
-      <div class="money-strap--diamond">◆</div>
-    </div>
-  </div>
+  <LozengeRow class="money-strap" :line="7">
+    <Lozenge class="money-strap--lozenge" :fill="LOZENGE_FILLS.money" :border="5.5">
+      <div class="money-strap--text-container">
+        <div class="money-strap--diamond">◆</div>
+        <div class="money-strap--text">{{ value }}</div>
+        <div class="money-strap--diamond">◆</div>
+      </div>
+    </Lozenge>
+  </LozengeRow>
 </template>
 
 <style scoped>
 .money-strap {
-  background-image: url("../../assets/images/lozenges/money-strap.png");
-  background-repeat: no-repeat;
   height: 173px;
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
+  padding: 0 371px 0 389px;
 }
 
+.money-strap--lozenge {
+  flex: 1;
+}
+
+/* Centred on the frame, as the strap sits a little right of centre. */
 .money-strap--text-container {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -389px;
+  right: -371px;
   display: flex;
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  width: 100%;
 }
 
 .money-strap--diamond {
