@@ -45,16 +45,14 @@ function formatter(currency: string): Intl.NumberFormat {
   return found;
 }
 
-// A value as the show writes it: "$64,000", "£500". Pass million: true to
-// write whole millions as "€1 MILLION", as the money tree does its top prize.
-export function formatMoney(
-  value: number,
-  currency: string = state.settings.currency,
-  { million = false }: { million?: boolean } = {},
-): string {
-  const format = formatter(currency);
-  if (million && value >= 1_000_000 && value % 1_000_000 === 0) {
-    return `${format.format(value / 1_000_000)} MILLION`;
-  }
-  return format.format(value);
+// A value as the show writes it: "$64,000", "£500".
+export function formatMoney(value: number, currency: string = state.settings.currency): string {
+  return formatter(currency).format(value);
+}
+
+// A rung of the money tree. The top rung, when it is exactly a million, is
+// written "$1 MILLION", as on the show; every other amount is a plain number.
+export function formatRung(value: number, isTop: boolean, currency: string = state.settings.currency): string {
+  if (isTop && value === 1_000_000) return `${formatter(currency).format(1)} MILLION`;
+  return formatMoney(value, currency);
 }

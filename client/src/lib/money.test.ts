@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney } from "./money";
+import { formatMoney, formatRung } from "./money";
 
 describe("formatMoney", () => {
   it("writes dollars by default", () => {
@@ -14,14 +14,21 @@ describe("formatMoney", () => {
     expect(formatMoney(1000, "CAD")).toBe("$1,000");
   });
 
-  it("writes whole millions as MILLION when asked, whatever the currency", () => {
-    expect(formatMoney(1000000, "USD", { million: true })).toBe("$1 MILLION");
-    expect(formatMoney(1000000, "GBP", { million: true })).toBe("£1 MILLION");
-    expect(formatMoney(10000000, "JPY", { million: true })).toBe("¥10 MILLION");
-    expect(formatMoney(1500000, "USD", { million: true })).toBe("$1,500,000");
-  });
-
   it("falls back to dollars for a code it doesn't know", () => {
     expect(formatMoney(100, "NOPE")).toBe("$100");
+  });
+});
+
+describe("formatRung", () => {
+  it("writes a top rung of exactly a million as MILLION, whatever the currency", () => {
+    expect(formatRung(1000000, true, "USD")).toBe("$1 MILLION");
+    expect(formatRung(1000000, true, "GBP")).toBe("£1 MILLION");
+  });
+
+  it("writes any other amount as a plain number", () => {
+    expect(formatRung(1000000, false, "USD")).toBe("$1,000,000");
+    expect(formatRung(2000000, true, "USD")).toBe("$2,000,000");
+    expect(formatRung(10000000, true, "JPY")).toBe("¥10,000,000");
+    expect(formatRung(500000, true, "USD")).toBe("$500,000");
   });
 });

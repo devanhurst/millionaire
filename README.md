@@ -254,6 +254,6 @@ spreadsheet and load again.
 **Currency**, at the top of the panel, sets what the game is played for: dollars,
 pounds, euros, yen and a dozen more. It relabels every value on every page at
 once and is kept through new games; the values themselves don't change. On the
-money tree, a top prize of whole millions reads as `£1 MILLION`; everywhere else
-amounts are plain numbers. Whatever the top prize, winning it puts up the
+money trees, a final question worth exactly a million reads as `£1 MILLION`;
+every other amount, `£2,000,000` included, is a plain number. Whatever the top prize, winning it puts up the
 MILLIONAIRE strap.
