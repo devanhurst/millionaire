@@ -45,7 +45,6 @@ defineProps<{ name: string }>();
   text-transform: uppercase;
   white-space: nowrap;
   color: #e2b765;
-  text-shadow: 0 0 10px rgb(243 155 28 / 35%);
 }
 
 .title {

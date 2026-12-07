@@ -10,7 +10,8 @@ import { onMounted, onUnmounted } from "vue";
 
 const options: ISourceOptions = {
   autoPlay: true,
-  fullScreen: { zIndex: 1 },
+  // Drawn in the lights layer, under the other graphics, not over the window.
+  fullScreen: { enable: false },
   emitters: [0, 25, 50, 75, 100].map((x) => ({
     position: { x, y: -10 },
     rate: { quantity: 5, delay: 0.5 },
@@ -84,3 +85,15 @@ onUnmounted(() => {
 <template>
   <div id="confetti"></div>
 </template>
+
+<style scoped>
+#confetti {
+  position: absolute;
+  inset: 0;
+}
+
+#confetti :deep(canvas) {
+  width: 100% !important;
+  height: 100% !important;
+}
+</style>
