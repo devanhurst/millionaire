@@ -12,9 +12,10 @@ export const FASTEST_FINGER_TIMING = {
   questionAfterLightsMs: 1000,
   // …the lights pulse on each stab of the three-stab cue…
   beatsMs: [350, 720, 1040],
-  // …then, once the last has rung out, the answers appear and the think music
-  // starts. Its closing hit lands 20 seconds in, on the default time limit.
-  answersAtMs: 1500,
+  // …then, a beat after the last has rung out, the answers appear and the
+  // think music starts. Its closing hit lands 20 seconds in, on the default
+  // time limit.
+  answersAtMs: 2500,
   // The results board lights one name every this often, bottom to top…
   sweepStepMs: 250,
   // …and the fastest starts flashing this long after the last.

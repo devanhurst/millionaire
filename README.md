@@ -63,10 +63,12 @@ The rest is a click away:
 - **Answers**: click a hidden answer to show it, and a shown one to lock it in.
   The correct answer has a check mark that only the control page shows.
 - **Correct answer hidden** (in the header, or **H**) is for a host running the
-  game alone: the control page then marks no answer as correct until the
-  reveal, leaves the correct answers out of the Questions panel, and turns off
-  the host-screen preview. The answers and question notes still show, to help
-  the host read. It's a setting of that browser; the graphics don't change.
+  game alone: the control page then behaves like the host screen, marking no
+  answer as correct until one is locked in. Once it is, the check mark and the
+  answer note show, so the host can lead up to the reveal. It also leaves the
+  correct answers out of the Questions panel and turns off the host-screen
+  preview. The answers and question notes always show, to help the host read.
+  It's a setting of that browser; the graphics don't change.
 - **Lifelines**: play one from its card under the answers. Phone-a-Friend and
   Ask the Audience then open their own controls in place: the clock, and live
   votes with a manual fallback for when the audience room isn't open. The
@@ -76,8 +78,9 @@ The rest is a click away:
   replaces the question with the **TOTAL PRIZE MONEY** strap: everything banked
   after a walk-away, the last safe haven after a wrong answer. Either ends the
   game. **Pull** takes a question off screen.
-- **Winning the top prize** puts the **MILLIONAIRE** strap up the moment the
-  answer is revealed, with the contestant's name, in place of the money strap.
+- **Winning the top prize** flashes the answer green like any other, then puts
+  the **MILLIONAIRE** strap up with the contestant's name, in place of the
+  money strap.
   The name is in the money tree card; the Fastest Finger winner fills it in.
 - The **preview** shows the program, host screen or player screen as they are on
   air. The **money tree** card banks progress, jumps to any question, toggles
@@ -95,8 +98,8 @@ qualifying round. The big button and **Space** step through it as on the show:
    join code up, as for Ask the Audience.
 2. **Show the question**: the music changes and the lights go down a little;
    a second later the question goes up in the question strap.
-3. **Show the answers**: three stabs, each with a pulse of the lights, then all
-   four answers appear, the think music starts and the contestants' phones get
+3. **Show the answers**: three stabs, each with a pulse of the lights, a second's pause, then
+   all four answers appear, the think music starts and the contestants' phones get
    a keypad. They tap the answers in order and press **Submit**.
 4. **Time's up** comes by itself when the clock runs out (set the seconds in
    the card), or early from the button: the lights pulse and the question goes.
@@ -251,6 +254,7 @@ spreadsheet and load again.
 **Currency**, at the top of the panel, is the text written before every value,
 exactly as typed: `$`, `£`, `€`, `CA$`, or anything else (the show fonts may
 not have every symbol). It relabels every value on every page at once and is
-kept through new games; the values themselves don't change. Whole
-millions read as `£1 MILLION`. Whatever the top prize, winning it puts up the
+kept through new games; the values themselves don't change. On the money
+trees, a final question worth exactly a million reads as `£1 MILLION`; every
+other amount, `£2,000,000` included, is a plain number. Whatever the top prize, winning it puts up the
 MILLIONAIRE strap.

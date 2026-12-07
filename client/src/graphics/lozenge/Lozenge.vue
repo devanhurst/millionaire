@@ -4,7 +4,9 @@ import { lozengePath } from "./lozengePath";
 
 // The show's lozenge: a bar with pointed ends, drawn at whatever size its box
 // is given. The outline is SVG; the fill is any CSS background, clipped to the
-// shape, so it can be a colour, a gradient or an image. Content goes on top.
+// shape, so it can be a colour, a gradient or an image; layers that a single
+// background can't make go in the fill slot, clipped the same way. Content
+// goes on top.
 const props = withDefaults(
   defineProps<{
     // Any CSS background.
@@ -56,7 +58,9 @@ const stops = computed(() => {
 
 <template>
   <div ref="root" class="lozenge">
-    <div class="fill" :style="{ background: fill, clipPath: path ? `path('${path}')` : 'none' }" />
+    <div class="fill" :style="{ background: fill, clipPath: path ? `path('${path}')` : 'none' }">
+      <slot name="fill" />
+    </div>
     <svg class="outline" :width="size.width" :height="size.height" aria-hidden="true">
       <defs>
         <linearGradient :id="gradientId" gradientUnits="userSpaceOnUse" x1="0" y1="0" :x2="size.width" y2="0">
