@@ -411,8 +411,7 @@ export const bobHouse: Question[] = [
     correctAnswer: "A",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote:
-      "On the show, Bob asked the audience: A 64%, B 22%, C 12%, D 2%",
+    answerNote: "",
   },
   {
     number: 11,
@@ -428,7 +427,7 @@ export const bobHouse: Question[] = [
     correctAnswer: "B",
     fiftyFifty: "D",
     questionNote: "",
-    answerNote: "Lundgren: Rocky IV, Mr. T: Rocky III, Hulk Hogan: Rocky III",
+    answerNote: "",
   },
   {
     number: 12,
@@ -476,8 +475,7 @@ export const bobHouse: Question[] = [
     correctAnswer: "B",
     fiftyFifty: "A",
     questionNote: "",
-    answerNote:
-      "Spain, France, Mexico, the Republic of Texas, the Confederacy and the United States",
+    answerNote: "",
   },
   {
     number: 15,
@@ -493,7 +491,7 @@ export const bobHouse: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "A",
     questionNote: "",
-    answerNote: "Einsteinium, Bohrium and Fermium are all elements",
+    answerNote: "",
   },
 ];
 
@@ -627,8 +625,7 @@ export const kevinOlmstead: Question[] = [
     correctAnswer: "A",
     fiftyFifty: "D",
     questionNote: "",
-    answerNote:
-      "On the show, Kevin asked the audience: A 65%, B 8%, C 7%, D 20%",
+    answerNote: "",
   },
   {
     number: 9,
@@ -660,7 +657,7 @@ export const kevinOlmstead: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "D",
     questionNote: "",
-    answerNote: "Cathy was created by Cathy Guisewite",
+    answerNote: "",
   },
   {
     number: 11,
@@ -676,7 +673,7 @@ export const kevinOlmstead: Question[] = [
     correctAnswer: "D",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote: "On the show, Kevin's 50:50 left Cedar and Beech",
+    answerNote: "",
   },
   {
     number: 12,
@@ -708,8 +705,7 @@ export const kevinOlmstead: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote:
-      "On the show, Kevin phoned Eric, an archivist, who was certain it was James Agee",
+    answerNote: "",
   },
   {
     number: 14,
@@ -891,8 +887,7 @@ export const kevinSmith: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote:
-      "On the show, Kevin asked the audience: A 0%, B 13%, C 82%, D 5%",
+    answerNote: "",
   },
   {
     number: 10,
@@ -972,8 +967,7 @@ export const kevinSmith: Question[] = [
     correctAnswer: "B",
     fiftyFifty: "D",
     questionNote: "",
-    answerNote:
-      "On the show, Kevin phoned Jerry, who was 80% sure of D: Library of Congress. Kevin went with B instead",
+    answerNote: "",
   },
   {
     number: 15,
@@ -1202,8 +1196,7 @@ export const kenJenningsMattDamon: Question[] = [
     correctAnswer: "A",
     fiftyFifty: "D",
     questionNote: "",
-    answerNote:
-      "On the show, Ken and Matt asked the audience: A 57%, B 13%, C 8%, D 22%",
+    answerNote: "",
   },
   {
     number: 14,
@@ -1219,7 +1212,7 @@ export const kenJenningsMattDamon: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "A",
     questionNote: "",
-    answerNote: "On the show, Ken and Matt asked the host, and Jimmy said C",
+    answerNote: "",
   },
   {
     number: 15,
@@ -1235,8 +1228,7 @@ export const kenJenningsMattDamon: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote:
-      "On the show, the 50:50 left Petrichor and Susurrus. Petrichor is the smell of rain",
+    answerNote: "",
   },
 ];
 
@@ -1385,8 +1377,7 @@ export const oscarNunezKateFlannery: Question[] = [
     correctAnswer: "D",
     fiftyFifty: "A",
     questionNote: "",
-    answerNote:
-      "On the show, Oscar and Kate asked the audience: A 21%, B 2%, C 9%, D 68%",
+    answerNote: "",
   },
   {
     number: 10,
@@ -1418,8 +1409,7 @@ export const oscarNunezKateFlannery: Question[] = [
     correctAnswer: "A",
     fiftyFifty: "C",
     questionNote: "",
-    answerNote:
-      "The Grammy and Tony are about 9 1/2 inches tall, the Oscar 13 1/2",
+    answerNote: "",
   },
   {
     number: 12,
@@ -1451,8 +1441,7 @@ export const oscarNunezKateFlannery: Question[] = [
     correctAnswer: "A",
     fiftyFifty: "D",
     questionNote: "",
-    answerNote:
-      "On the show, the 50:50 left Luzia and Managua, and Jimmy guessed A",
+    answerNote: "",
   },
   {
     number: 14,
@@ -1468,8 +1457,7 @@ export const oscarNunezKateFlannery: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote:
-      "On the show, they phoned Brian Baumgartner, who ran out of time",
+    answerNote: "",
   },
   {
     number: 15,
@@ -1650,8 +1638,7 @@ export const jamieDingBenAffleck: Question[] = [
     correctAnswer: "B",
     fiftyFifty: "A",
     questionNote: "",
-    answerNote:
-      "On the show, Jamie and Ben asked the audience: A 23%, B 50%, C 16%, D 11%",
+    answerNote: "",
   },
   {
     number: 11,
@@ -1715,8 +1702,7 @@ export const jamieDingBenAffleck: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "A",
     questionNote: "",
-    answerNote:
-      "On the show, the 50:50 left Splitting the atom and First airplane flight",
+    answerNote: "",
   },
   {
     number: 15,
@@ -1732,8 +1718,7 @@ export const jamieDingBenAffleck: Question[] = [
     correctAnswer: "D",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote:
-      "On the show, Jimmy ruled out A and B and chose D. Their friend Stephen Morrison couldn't guess in time",
+    answerNote: "",
   },
 ];
 
@@ -1914,8 +1899,7 @@ export const tomHoobler: Question[] = [
     correctAnswer: "B",
     fiftyFifty: "C",
     questionNote: "",
-    answerNote:
-      "On the show, Tom asked the audience: A 11%, B 50%, C 25%, D 14%",
+    answerNote: "",
   },
   {
     number: 12,
@@ -1931,7 +1915,7 @@ export const tomHoobler: Question[] = [
     correctAnswer: "A",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote: "On the show, the 50:50 left John Glenn and Neil Armstrong",
+    answerNote: "",
   },
   {
     number: 13,
@@ -1947,8 +1931,7 @@ export const tomHoobler: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "B",
     questionNote: "",
-    answerNote:
-      "On the show, Tom phoned his wife, who said I.M. Pei before he could read the options",
+    answerNote: "",
   },
   {
     number: 14,
@@ -1980,8 +1963,7 @@ export const tomHoobler: Question[] = [
     correctAnswer: "C",
     fiftyFifty: "D",
     questionNote: "",
-    answerNote:
-      "On the show, Tom walked away with $500,000. Shaw won an Oscar for the screenplay of Pygmalion (1938)",
+    answerNote: "",
   },
 ];
 
