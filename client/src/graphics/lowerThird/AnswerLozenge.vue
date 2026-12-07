@@ -52,10 +52,10 @@ const squeeze = computed(() => {
 
 .answer-content {
   opacity: 1;
-  --inset: 17px;
-  --diamond-width: 32px;
-  --diamond-height: 25px;
-  --diamond-gap: 1px;
+  --inset: 28px;
+  --diamond-width: 20px;
+  --diamond-height: 16px;
+  --diamond-gap: 2px;
   --letter-size: 55px;
   --letter-width: 50px;
   --text-size: 60px;
