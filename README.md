@@ -96,6 +96,16 @@ The rest is a click away:
   **Audience** button in the header opens the Hackbox room; **Displays** has
   every graphic's link. **New game** is in the menu.
 
+**Shorter (or longer) stacks.** The game plays in rounds, each ending on a safe
+haven, and the music follows a question's place in its round rather than its
+number. Round 1 plays under one think-music bed up to its safe haven; every
+question after it has its own lights-down, think music and final-answer cue,
+rising in key towards the round's safe haven, and the last question always
+gets the top prize's cues. For a 12-question game, delete three questions and
+mark question 2 as the first safe haven (then 7 and 12): round 1 is questions
+1–2, and the rest play like 6–15 of the full show. See
+`client/src/lib/rounds.ts`.
+
 ### Fastest Finger First
 
 Switch the control page to **Fastest Finger** (above the stage) to run the

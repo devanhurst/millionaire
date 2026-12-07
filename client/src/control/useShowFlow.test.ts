@@ -226,6 +226,35 @@ describe("the next step through a game", () => {
     vi.useRealTimers();
   });
 
+  it("plays a 12-question game's sounds by each question's place in its round", () => {
+    vi.useFakeTimers();
+    // Questions 13–15 go, and the first safe haven moves from 5 to 2.
+    state.questionStack.splice(12);
+    state.questionStack.forEach((question) => (question.safety = [2, 7, 12].includes(question.number)));
+    const cues: string[] = [];
+    const stop = onGameEvent((event) => {
+      if (event.type === "sfx" && "cue" in event && event.cue) cues.push(event.cue);
+    });
+    while (!state.game.over) {
+      // Lights down and clearing the strap, whichever are due, then fire.
+      for (let steps = 0; !nextStep.value.label.startsWith("Fire question") && steps < 3; steps++) run();
+      run();
+      showAllAnswers();
+      lockAnswer(state.question.question!.correctAnswer);
+      run(); // reveal
+      vi.advanceTimersByTime(3000);
+    }
+    stop();
+    vi.useRealTimers();
+    expect(cues).toEqual([
+      "lights-down:1", "think-music:1", "correct-answer:1",
+      "correct-answer:5",
+      ...[6, 7, 8, 9, 10, 11, 12, 13, 14, 15].flatMap((slot) => [
+        `lights-down:${slot}`, `think-music:${slot}`, `final-answer:${slot}`, `correct-answer:${slot}`,
+      ]),
+    ]);
+  });
+
   it("keeps the currency symbol through a new game", () => {
     state.settings.currencySymbol = "€";
     newGame();

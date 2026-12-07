@@ -1,9 +1,10 @@
 import { toRaw } from "vue";
-import type { Lifeline, LightState, OptionLetter, Question, SfxAction } from "@/types";
+import type { Lifeline, OptionLetter, Question, SfxAction } from "@/types";
 import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
 import { newDisplayKeys } from "@/lib/graphicLinks";
 import { ladderStats } from "@/lib/ladderStats";
+import { questionCues } from "@/lib/rounds";
 import {
   defaultAskTheAudienceState,
   defaultFastestFingerRound,
@@ -14,35 +15,32 @@ import {
 } from "./defaults";
 import { emit, mutate, state } from "./store";
 
-// Questions 2–5 play under the think music that started with question 1, so
-// they get no lights-down cue and no new bed.
-const SHARES_FIRST_BED = [2, 3, 4, 5];
-
 export function sfx(sound: SfxAction) {
   emit({ type: "sfx", ...sound });
 }
+
+// The sounds and lights of a question, by its place in its round: see rounds.ts.
+const cuesFor = (number: number) => questionCues(state.questionStack, number);
 
 export const nextQuestion = (): Question | undefined =>
   state.game.over ? undefined : state.questionStack[state.game.correctAnswers];
 
 // Whether the next question opens with a lights-down cue that hasn't played yet.
+// Round 1's later questions play under the bed its first question started, so
+// they get no lights-down cue and no new bed.
 export function lightsDownPending(): boolean {
   const question = nextQuestion();
-  return !!question && !SHARES_FIRST_BED.includes(question.number) && state.presentation.lights === "up";
-}
-
-function lightsFor(questionNumber: number): LightState {
-  if (questionNumber <= 5) return "round-1";
-  if (questionNumber <= 10) return "round-2";
-  return "round-3";
+  return !!question && !!cuesFor(question.number).lightsDown && state.presentation.lights === "up";
 }
 
 export function lightsDown() {
   const question = nextQuestion();
-  if (!question || SHARES_FIRST_BED.includes(question.number)) return;
-  sfx({ action: "play", cue: `lights-down:${question.number}` });
+  if (!question) return;
+  const cues = cuesFor(question.number);
+  if (!cues.lightsDown) return;
+  sfx({ action: "play", cue: cues.lightsDown });
   mutate((draft) => {
-    draft.presentation.lights = lightsFor(question.number);
+    draft.presentation.lights = cues.lights;
     draft.presentation.rules = defaultRulesState();
   });
 }
@@ -58,8 +56,8 @@ export function fireNextQuestion() {
     draft.presentation.totalPrize = null;
     draft.presentation.millionaire = false;
   });
-  if (SHARES_FIRST_BED.includes(question.number)) return;
-  sfx({ action: "bed", cue: `think-music:${question.number}` });
+  const { thinkMusic } = cuesFor(question.number);
+  if (thinkMusic) sfx({ action: "bed", cue: thinkMusic });
 }
 
 // Explain the Rules: an optional flow before question 1's lights-down, under
@@ -143,9 +141,8 @@ export function lockAnswer(letter: OptionLetter) {
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
   });
-  const number = state.question.question?.number ?? 1;
-  if (number <= 5) return;
-  sfx({ action: "play", cue: `final-answer:${number}` });
+  const { finalAnswer } = cuesFor(state.question.question?.number ?? 1);
+  if (finalAnswer) sfx({ action: "play", cue: finalAnswer });
 }
 
 // The contestant takes the money: the music fades, and the host reveals the
@@ -183,6 +180,7 @@ export function revealCorrectAnswer() {
   const isCorrect = state.question.lockedAnswer === question.correctAnswer;
   const { number } = question;
   const isLast = number >= state.questionStack.length;
+  const cues = cuesFor(number);
 
   // A wrong answer or a walk-away (revealing with nothing locked) ends the
   // game, and so does winning the last question.
@@ -196,7 +194,7 @@ export function revealCorrectAnswer() {
   });
 
   if (isCorrect) {
-    sfx({ action: number <= 4 ? "sting" : "play", cue: `correct-answer:${number}` });
+    sfx({ action: cues.correctIsSting ? "sting" : "play", cue: cues.correctAnswer });
     const stillShowing = () =>
       state.question.question?.number === number && state.question.answerRevealed;
     // The answer flashes green first; then the money strap takes the
@@ -208,11 +206,11 @@ export function revealCorrectAnswer() {
         else draft.presentation.moneyStrap = true;
       });
     }, 1000);
-    if (number === 15) {
+    if (isLast) {
       setTimeout(() => mutate((draft) => (draft.presentation.confettiStartedAt = Date.now())), 2000);
     }
   } else if (state.question.lockedAnswer) {
-    sfx({ action: "play", cue: `wrong-answer:${number}` });
+    sfx({ action: "play", cue: cues.wrongAnswer });
   }
 }
 
