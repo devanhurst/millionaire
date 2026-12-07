@@ -1989,7 +1989,7 @@ export const tomHoobler: Question[] = [
 export const sampleStacks: { name: string; stack: Question[] }[] = [
   { name: "Bob House", stack: bobHouse },
   { name: "Kevin Olmstead", stack: kevinOlmstead },
-  { name: "Tom Hoobler ($500,000)", stack: tomHoobler },
+  { name: "Tom Hoobler", stack: tomHoobler },
   { name: "Kevin Smith", stack: kevinSmith },
   { name: "Ogi Ogas", stack: ogiOgas },
   { name: "Ken Jennings & Matt Damon", stack: kenJenningsMattDamon },
