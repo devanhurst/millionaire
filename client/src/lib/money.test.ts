@@ -20,6 +20,11 @@ describe("formatMoney", () => {
     expect(formatMoney(1500000, "USD")).toBe("$1,500,000");
   });
 
+  it("writes millions as plain numbers when asked", () => {
+    expect(formatMoney(1000000, "USD", { million: false })).toBe("$1,000,000");
+    expect(formatMoney(2000000, "GBP", { million: false })).toBe("£2,000,000");
+  });
+
   it("falls back to dollars for a code it doesn't know", () => {
     expect(formatMoney(100, "NOPE")).toBe("$100");
   });
