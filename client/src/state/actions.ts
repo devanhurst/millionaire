@@ -141,8 +141,6 @@ export function revealCorrectAnswer() {
     if (!draft.question.lockedAnswer) draft.question.walkedAway = true;
     draft.presentation.lights = "up";
     if (isCorrect) draft.game.correctAnswers += 1;
-    // The top prize has no money strap: the millionaire strap goes straight up.
-    if (isCorrect && isLast) draft.presentation.millionaire = true;
     if (!isCorrect || isLast) draft.game.over = true;
   });
 
@@ -150,11 +148,15 @@ export function revealCorrectAnswer() {
     sfx({ action: number <= 4 ? "sting" : "play", cue: `correct-answer:${number}` });
     const stillShowing = () =>
       state.question.question?.number === number && state.question.answerRevealed;
-    if (!isLast) {
-      setTimeout(() => {
-        if (stillShowing()) mutate((draft) => (draft.presentation.moneyStrap = true));
-      }, 1000);
-    }
+    // The answer flashes green first; then the money strap takes the
+    // question's place, or for the top prize the millionaire strap does.
+    setTimeout(() => {
+      if (!stillShowing()) return;
+      mutate((draft) => {
+        if (isLast) draft.presentation.millionaire = true;
+        else draft.presentation.moneyStrap = true;
+      });
+    }, 1000);
     if (number === 15) {
       setTimeout(() => mutate((draft) => (draft.presentation.confettiStartedAt = Date.now())), 2000);
     }

@@ -78,8 +78,9 @@ The rest is a click away:
   replaces the question with the **TOTAL PRIZE MONEY** strap: everything banked
   after a walk-away, the last safe haven after a wrong answer. Either ends the
   game. **Pull** takes a question off screen.
-- **Winning the top prize** puts the **MILLIONAIRE** strap up the moment the
-  answer is revealed, with the contestant's name, in place of the money strap.
+- **Winning the top prize** flashes the answer green like any other, then puts
+  the **MILLIONAIRE** strap up with the contestant's name, in place of the
+  money strap.
   The name is in the money tree card; the Fastest Finger winner fills it in.
 - The **preview** shows the program, host screen or player screen as they are on
   air. The **money tree** card banks progress, jumps to any question, toggles
