@@ -248,8 +248,9 @@ Reordering moves the questions and leaves the ladder's values where they are.
 **Download CSV** saves the stack in the same format, ready to edit in a
 spreadsheet and load again.
 
-**Currency**, at the top of the panel, sets what the game is played for: dollars,
-pounds, euros, yen and a dozen more. It relabels every value on every page at
-once and is kept through new games; the values themselves don't change. Whole
+**Currency**, at the top of the panel, is the text written before every value,
+exactly as typed: `$`, `£`, `€`, `CA$`, or anything else (the show fonts may
+not have every symbol). It relabels every value on every page at once and is
+kept through new games; the values themselves don't change. Whole
 millions read as `£1 MILLION`. Whatever the top prize, winning it puts up the
 MILLIONAIRE strap.

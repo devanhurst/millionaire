@@ -162,8 +162,8 @@ export interface FastestFingerState {
 
 // How the game is set up, kept across new games.
 export interface SettingsState {
-  // The ISO 4217 code of the currency the game is played in, e.g. "USD".
-  currency: string;
+  // Written before every value, as the host typed it, e.g. "$" or "£".
+  currencySymbol: string;
 }
 
 export interface GameSnapshot {

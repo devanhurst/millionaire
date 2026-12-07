@@ -12,10 +12,10 @@ import type {
 import { allAs } from "@/lib/questionStacks";
 import { DEFAULT_TIME_LIMIT, SAMPLE_FASTEST_FINGER_QUESTIONS } from "@/lib/fastestFinger";
 
-export const DEFAULT_CURRENCY = "USD";
+export const DEFAULT_CURRENCY_SYMBOL = "$";
 
 export const defaultSettingsState = (): SettingsState => ({
-  currency: DEFAULT_CURRENCY,
+  currencySymbol: DEFAULT_CURRENCY_SYMBOL,
 });
 
 export const defaultGameState = (): GameState => ({

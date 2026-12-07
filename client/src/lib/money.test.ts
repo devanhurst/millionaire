@@ -7,20 +7,17 @@ describe("formatMoney", () => {
     expect(formatMoney(1000000)).toBe("$1 MILLION");
   });
 
-  it("writes the chosen currency's symbol", () => {
-    expect(formatMoney(500, "GBP")).toBe("£500");
-    expect(formatMoney(32000, "EUR")).toBe("€32,000");
-    // The narrow symbol: a Canadian game is played for dollars, not CA$.
-    expect(formatMoney(1000, "CAD")).toBe("$1,000");
+  it("writes whatever symbol the host typed, as is", () => {
+    expect(formatMoney(500, "£")).toBe("£500");
+    expect(formatMoney(32000, "€")).toBe("€32,000");
+    expect(formatMoney(1000, "CA$")).toBe("CA$1,000");
+    expect(formatMoney(250, "Kr ")).toBe("Kr 250");
+    expect(formatMoney(250, "")).toBe("250");
   });
 
-  it("writes whole millions as MILLION, whatever the currency", () => {
-    expect(formatMoney(1000000, "GBP")).toBe("£1 MILLION");
-    expect(formatMoney(10000000, "JPY")).toBe("¥10 MILLION");
-    expect(formatMoney(1500000, "USD")).toBe("$1,500,000");
-  });
-
-  it("falls back to dollars for a code it doesn't know", () => {
-    expect(formatMoney(100, "NOPE")).toBe("$100");
+  it("writes whole millions as MILLION, whatever the symbol", () => {
+    expect(formatMoney(1000000, "£")).toBe("£1 MILLION");
+    expect(formatMoney(10000000, "¥")).toBe("¥10 MILLION");
+    expect(formatMoney(1500000, "$")).toBe("$1,500,000");
   });
 });
