@@ -1284,7 +1284,7 @@ export const oscarNunezKateFlannery: Question[] = [
       A: "Sneeze",
       B: "Sweat",
       C: "Bald",
-      D: "Overreact",
+      D: "Overeat",
     },
     correctAnswer: "B",
     fiftyFifty: "A",
