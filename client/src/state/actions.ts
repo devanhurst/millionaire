@@ -365,9 +365,9 @@ export function toggleMoneyTree() {
   });
 }
 
-export function setCurrency(currency: string) {
+export function setCurrencySymbol(symbol: string) {
   mutate((draft) => {
-    draft.settings.currency = currency;
+    draft.settings.currencySymbol = symbol;
   });
 }
 

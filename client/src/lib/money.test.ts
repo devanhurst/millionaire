@@ -7,28 +7,25 @@ describe("formatMoney", () => {
     expect(formatMoney(1000000)).toBe("$1,000,000");
   });
 
-  it("writes the chosen currency's symbol", () => {
-    expect(formatMoney(500, "GBP")).toBe("£500");
-    expect(formatMoney(32000, "EUR")).toBe("€32,000");
-    // The narrow symbol: a Canadian game is played for dollars, not CA$.
-    expect(formatMoney(1000, "CAD")).toBe("$1,000");
-  });
-
-  it("falls back to dollars for a code it doesn't know", () => {
-    expect(formatMoney(100, "NOPE")).toBe("$100");
+  it("writes whatever symbol the host typed, as is", () => {
+    expect(formatMoney(500, "£")).toBe("£500");
+    expect(formatMoney(32000, "€")).toBe("€32,000");
+    expect(formatMoney(1000, "CA$")).toBe("CA$1,000");
+    expect(formatMoney(250, "Kr ")).toBe("Kr 250");
+    expect(formatMoney(250, "")).toBe("250");
   });
 });
 
 describe("formatRung", () => {
-  it("writes a top rung of exactly a million as MILLION, whatever the currency", () => {
-    expect(formatRung(1000000, true, "USD")).toBe("$1 MILLION");
-    expect(formatRung(1000000, true, "GBP")).toBe("£1 MILLION");
+  it("writes a top rung of exactly a million as MILLION, whatever the symbol", () => {
+    expect(formatRung(1000000, true, "$")).toBe("$1 MILLION");
+    expect(formatRung(1000000, true, "£")).toBe("£1 MILLION");
   });
 
   it("writes any other amount as a plain number", () => {
-    expect(formatRung(1000000, false, "USD")).toBe("$1,000,000");
-    expect(formatRung(2000000, true, "USD")).toBe("$2,000,000");
-    expect(formatRung(10000000, true, "JPY")).toBe("¥10,000,000");
-    expect(formatRung(500000, true, "USD")).toBe("$500,000");
+    expect(formatRung(1000000, false, "$")).toBe("$1,000,000");
+    expect(formatRung(2000000, true, "$")).toBe("$2,000,000");
+    expect(formatRung(10000000, true, "¥")).toBe("¥10,000,000");
+    expect(formatRung(500000, true, "$")).toBe("$500,000");
   });
 });
