@@ -8,6 +8,11 @@ const props = defineProps<{ question: Question; title: string }>();
 const emit = defineEmits<{ save: [question: Question]; cancel: [] }>();
 
 const draft = ref<Question>(structuredClone(toRaw(props.question)));
+// The value is typed as a plain number; the label says what it's in.
+const valueLabel = computed(() => {
+  const symbol = state.settings.currencySymbol.trim();
+  return symbol ? `Value (${symbol})` : "Value";
+});
 
 // 50:50 leaves the correct answer and one wrong one, so the two can't match.
 const fiftyFiftyChoices = computed(() => OPTION_LETTERS.filter((letter) => letter !== draft.value.correctAnswer));
@@ -46,17 +51,12 @@ function save() {
     <template #body>
       <form class="space-y-4" data-testid="question-editor" @submit.prevent="save">
         <div class="flex items-end gap-4">
-          <UFormField label="Value" class="w-48">
+          <UFormField :label="valueLabel" class="w-48">
             <UInputNumber
               v-model="draft.value"
               :min="0"
               :step="100"
-              :format-options="{
-                style: 'currency',
-                currency: state.settings.currency,
-                currencyDisplay: 'narrowSymbol',
-                maximumFractionDigits: 0,
-              }"
+              :format-options="{ maximumFractionDigits: 0 }"
               data-testid="edit-value"
             />
           </UFormField>

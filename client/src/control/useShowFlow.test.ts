@@ -209,7 +209,7 @@ describe("the next step through a game", () => {
 
   it("puts the millionaire strap up for any top prize, in any currency", () => {
     vi.useFakeTimers();
-    state.settings.currency = "GBP";
+    state.settings.currencySymbol = "£";
     // A short ladder whose top prize is far from a million.
     state.questionStack.splice(3);
     state.questionStack[2].value = 500;
@@ -226,9 +226,9 @@ describe("the next step through a game", () => {
     vi.useRealTimers();
   });
 
-  it("keeps the currency through a new game", () => {
-    state.settings.currency = "EUR";
+  it("keeps the currency symbol through a new game", () => {
+    state.settings.currencySymbol = "€";
     newGame();
-    expect(state.settings.currency).toBe("EUR");
+    expect(state.settings.currencySymbol).toBe("€");
   });
 });
