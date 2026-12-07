@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, type Component } from "vue";
 import { useRoute } from "vue-router";
 import { startLocalView } from "@/state/store";
 import { connectDisplay } from "@/sync/displayConnection";
+import { isComposited, resolveBackground } from "@/lib/viewBackground";
 import "@/graphics/graphics.css";
 import LowerThird from "@/graphics/lowerThird/LowerThird.vue";
 import MoneyTree from "@/graphics/moneyTree/MoneyTree.vue";
@@ -60,9 +61,15 @@ fit();
 window.addEventListener("resize", fit);
 onBeforeUnmount(() => window.removeEventListener("resize", fit));
 
-// Screens fill a monitor, so their bars are black; overlays keep them clear
-// for OBS.
+// Black on its own, so the graphics can be read in a browser tab; clear when
+// OBS (or the control page's preview) composites it; or whatever `?bg=` asks,
+// for an app that has to chroma key it. Screens fill a monitor, so they are
+// black unless asked otherwise. See lib/viewBackground.ts.
 const screen = computed(() => ["host-screen", "player-screen"].includes(route.params.graphic as string));
+const composited = isComposited() || preview;
+const background = computed(() =>
+  resolveBackground(route.query.bg, { composited, screen: screen.value }) ?? "transparent",
+);
 
 const room = typeof route.query.room === "string" ? route.query.room : null;
 const key = typeof route.query.key === "string" ? route.query.key : null;
@@ -71,7 +78,7 @@ if (!remote) startLocalView();
 </script>
 
 <template>
-  <div class="view" :class="{ screen }">
+  <div class="view" :style="{ background }">
     <div
       class="stage"
       :class="{ preview, studio }"
@@ -93,10 +100,6 @@ if (!remote) startLocalView();
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-}
-
-.view.screen {
-  background: black;
 }
 
 /* Clipped, so graphics waiting off the edge don't show in the bars. */

@@ -209,8 +209,21 @@ camera feeds:
 
 Every view draws a 16:9 frame laid out for 1920×1080 and scales it to fit its
 window, so the graphics stay in line at any size. A window of another shape gets
-bars: black on the host and player screens, transparent on the broadcast
-graphics.
+bars.
+
+Behind the graphics, a view is black when you open it on its own, so it can be
+read in a browser tab, and transparent in an OBS browser source or framed in
+another page (the control page's preview), so it composites over the cameras.
+The host and player screens are always black. Add `bg` to a link to choose:
+
+- `?bg=transparent` keeps it clear, for other software that composites with
+  alpha but isn't detected as OBS.
+- `?bg=00b140` (any hex colour, with or without `#`, or a CSS colour name such
+  as `magenta`) fills the window, bars included, for software that can only
+  chroma key the graphics out.
+
+The **Background** setting at the top of the control page's **Displays** panel
+adds it to every link the panel copies or opens.
 
 In a normal browser tab, autoplay rules may block sound until you click the page.
 The sound view shows a button when that happens. OBS browser sources play

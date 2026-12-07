@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { useToast } from "@nuxt/ui/composables";
 import { state } from "@/state/store";
 import { relayHost } from "@/sync/relaySocket";
 import { goOffline, goOnline, resetDisplayKeys } from "@/state/actions";
 import { GRAPHIC_LINKS, HOST_GRAPHIC } from "@/lib/graphicLinks";
 import { publicBase } from "@/lib/publicUrl";
+import { BACKGROUND_OPTIONS, backgroundQuery } from "@/lib/viewBackground";
 import type { RoomStatus } from "@/types";
 
 const toast = useToast();
 const room = computed(() => state.room);
 
-const localLink = (slug: string) => `${window.location.origin}/view/${slug}`;
+// The background every link asks for: a setting of this browser, so links
+// copied later match the ones copied before.
+const BACKGROUND_KEY = "millionaire:control:link-background";
+const background = ref(localStorage.getItem(BACKGROUND_KEY) ?? "auto");
+watch(background, (value) => localStorage.setItem(BACKGROUND_KEY, value));
+
+const localPath = (slug: string) => `/view/${slug}${backgroundQuery(background.value, true)}`;
+const localLink = (slug: string) => `${window.location.origin}${localPath(slug)}`;
 const remoteLink = (slug: string) =>
-  `${publicBase}/view/${slug}?room=${room.value.code}&key=${room.value.displayKeys?.[slug] ?? ""}`;
+  `${publicBase}/view/${slug}?room=${room.value.code}&key=${room.value.displayKeys?.[slug] ?? ""}` +
+  backgroundQuery(background.value, false);
 
 async function copy(text: string, what: string) {
   try {
@@ -44,6 +53,16 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
 
 <template>
   <div class="space-y-8">
+    <section class="space-y-3">
+      <div>
+        <h3 class="font-semibold">Background</h3>
+        <p class="text-sm text-muted">
+          What every link below shows behind the graphics. Automatic is clear in OBS, for compositing, and
+          black in any other window. If your software can't use transparency, pick a colour to key out.
+        </p>
+      </div>
+      <USelect v-model="background" :items="BACKGROUND_OPTIONS" class="w-full" data-testid="link-background" />
+    </section>
 
     <section class="space-y-3">
       <div>
@@ -70,7 +89,7 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
             variant="ghost"
             icon="i-lucide-external-link"
             aria-label="Open"
-            :to="`/view/${link.slug}`"
+            :to="localPath(link.slug)"
             target="_blank"
           />
         </li>
