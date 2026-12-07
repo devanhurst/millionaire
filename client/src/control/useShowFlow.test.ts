@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, showRulesSafeHaven, showAllAnswers, useFiftyFifty, walkAway } from "@/state/actions";
+import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, useFiftyFifty, walkAway } from "@/state/actions";
 import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
@@ -210,12 +210,12 @@ describe("the next step through a game", () => {
   it("puts the millionaire strap up for any top prize, in any currency", () => {
     vi.useFakeTimers();
     state.settings.currencySymbol = "£";
-    // A short ladder whose top prize is far from a million.
-    state.questionStack.splice(3);
-    state.questionStack[2].value = 500;
-    state.game.correctAnswers = 2;
-    state.presentation.lights = "round-1";
-    run();
+    // A 12-question ladder whose top prize is far from a million.
+    setFormat(12);
+    state.questionStack[11].value = 500;
+    state.game.correctAnswers = 11;
+    run(); // lights down
+    run(); // fire
     showAllAnswers();
     lockAnswer(state.question.question!.correctAnswer);
     run();
@@ -228,9 +228,7 @@ describe("the next step through a game", () => {
 
   it("plays a 12-question game's sounds by each question's place in its round", () => {
     vi.useFakeTimers();
-    // Questions 13–15 go, and the first safe haven moves from 5 to 2.
-    state.questionStack.splice(12);
-    state.questionStack.forEach((question) => (question.safety = [2, 7, 12].includes(question.number)));
+    setFormat(12);
     const cues: string[] = [];
     const stop = onGameEvent((event) => {
       if (event.type === "sfx" && "cue" in event && event.cue) cues.push(event.cue);
@@ -253,6 +251,41 @@ describe("the next step through a game", () => {
         `lights-down:${slot}`, `think-music:${slot}`, `final-answer:${slot}`, `correct-answer:${slot}`,
       ]),
     ]);
+  });
+
+  describe("switching format", () => {
+    const havens = () => state.questionStack.filter((question) => question.safety).map((question) => question.number);
+
+    it("goes to 12 by dropping round 1's questions 2–4, and starts a new game", () => {
+      const fifteen = state.questionStack.map((question) => question.text);
+      state.game.correctAnswers = 3;
+      setFormat(12);
+      expect(state.questionStack.map((question) => question.text)).toEqual([fifteen[0], ...fifteen.slice(4)]);
+      expect(state.questionStack.map((question) => question.number)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+      expect(havens()).toEqual([2, 7, 12]);
+      expect(state.game.correctAnswers).toBe(0);
+    });
+
+    it("goes back to 15 with three blank questions after question 1, valued between it and the safety net", () => {
+      setFormat(12);
+      const [first, net] = state.questionStack;
+      setFormat(15);
+      expect(state.questionStack).toHaveLength(15);
+      expect(state.questionStack.slice(1, 4).map((question) => question.text)).toEqual(["", "", ""]);
+      const values = state.questionStack.slice(0, 5).map((question) => question.value);
+      expect(values[0]).toBe(first.value);
+      expect(values[4]).toBe(net.value);
+      expect([...values].sort((a, b) => a - b)).toEqual(values);
+      expect(havens()).toEqual([5, 10, 15]);
+    });
+
+    it("won't play a stack of any other length", () => {
+      state.questionStack.splice(13);
+      expect(nextStep.value.label).toBe("Stack must have 15 or 12 questions");
+      expect(nextStep.value.run).toBeUndefined();
+      setFormat(12);
+      expect(nextStep.value.label).toBe("Lights down");
+    });
   });
 
   it("keeps the currency symbol through a new game", () => {

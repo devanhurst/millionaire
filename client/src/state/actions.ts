@@ -4,7 +4,7 @@ import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
 import { newDisplayKeys } from "@/lib/graphicLinks";
 import { ladderStats } from "@/lib/ladderStats";
-import { questionCues } from "@/lib/rounds";
+import { FORMATS, formatFor, questionCues, withFormatSafetyNets } from "@/lib/rounds";
 import {
   defaultAskTheAudienceState,
   defaultFastestFingerRound,
@@ -22,8 +22,11 @@ export function sfx(sound: SfxAction) {
 // The sounds and lights of a question, by its place in its round: see rounds.ts.
 const cuesFor = (number: number) => questionCues(state.questionStack, number);
 
+// Only a 15- or 12-question stack can be played: see rounds.ts.
+export const stackPlayable = () => !!formatFor(state.questionStack);
+
 export const nextQuestion = (): Question | undefined =>
-  state.game.over ? undefined : state.questionStack[state.game.correctAnswers];
+  state.game.over || !stackPlayable() ? undefined : state.questionStack[state.game.correctAnswers];
 
 // Whether the next question opens with a lights-down cue that hasn't played yet.
 // Round 1's later questions play under the bed its first question started, so
@@ -67,7 +70,7 @@ export const rulesAvailable = () =>
   !state.game.over &&
   !state.question.question &&
   state.game.correctAnswers === 0 &&
-  state.questionStack.length > 0 &&
+  stackPlayable() &&
   state.presentation.lights === "up";
 
 // The safe havens the host names, bottom first. The top prize isn't one.
@@ -376,22 +379,25 @@ export function setCurrencySymbol(symbol: string) {
 
 export function loadQuestionStack(stack: Question[]) {
   mutate((draft) => {
-    draft.questionStack = structuredClone(toRaw(stack));
+    draft.questionStack = renumber(structuredClone(toRaw(stack)));
     draft.game = { ...defaultGameState(), contestant: draft.game.contestant };
     draft.question = defaultQuestionState();
   });
 }
 
 // Editing the stack. A question's number is its place in the stack, which
-// the sound cues and the ladder go by, so every change renumbers.
-function renumber(stack: Question[]) {
+// the sound cues and the ladder go by, so every change renumbers. The safety
+// nets follow the stack's length, so every change puts them back in place.
+function renumber(stack: Question[]): Question[] {
   stack.forEach((question, index) => (question.number = index + 1));
+  return withFormatSafetyNets(stack);
 }
 
 export function updateQuestion(index: number, question: Question) {
   mutate((draft) => {
     const edited = { ...structuredClone(toRaw(question)), number: index + 1 };
     draft.questionStack[index] = edited;
+    renumber(draft.questionStack);
     // A fix to the question on screen shows straight away.
     if (draft.question.question?.number === edited.number) draft.question.question = structuredClone(edited);
   });
@@ -411,18 +417,25 @@ export function blankQuestion(value: number): Question {
   };
 }
 
-export function addQuestion(question: Question) {
-  mutate((draft) => {
-    draft.questionStack.push(structuredClone(toRaw(question)));
-    renumber(draft.questionStack);
-  });
-}
-
-export function removeQuestion(index: number) {
-  mutate((draft) => {
-    draft.questionStack.splice(index, 1);
-    renumber(draft.questionStack);
-  });
+// Switches between the 15- and 12-question formats, and starts a new game.
+// Round 1 is what changes: going to 12 removes questions 2–4, keeping its first
+// question and its safety net; going to 15 adds blank questions after question
+// 1, with values spread between question 1's and the safety net's.
+export function setFormat(length: number) {
+  if (state.questionStack.length === length || !FORMATS.some((format) => format.length === length)) return;
+  const stack = structuredClone(toRaw(state.questionStack));
+  if (stack.length > length) stack.splice(1, stack.length - length);
+  const missing = length - stack.length;
+  if (missing > 0) {
+    const low = stack[0]?.value ?? 0;
+    const high = stack[1]?.value ?? low;
+    const step = (high - low) / (missing + 1);
+    const blanks = Array.from({ length: missing }, (_, k) =>
+      blankQuestion(Math.round((low + step * (k + 1)) / 100) * 100),
+    );
+    stack.splice(Math.min(1, stack.length), 0, ...blanks);
+  }
+  loadQuestionStack(stack);
 }
 
 // Moves a question up or down the ladder. The ladder's values and safe

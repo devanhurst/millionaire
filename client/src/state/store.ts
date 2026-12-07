@@ -1,3 +1,4 @@
+import { withFormatSafetyNets } from "@/lib/rounds";
 import { reactive, ref, toRaw } from "vue";
 import type { GameEvent, GameSnapshot } from "@/types";
 import { defaultSnapshot } from "./defaults";
@@ -88,6 +89,8 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
   return {
     ...defaults,
     ...saved,
+    // Saved before the safety nets were fixed by the format, it may have its own.
+    questionStack: withFormatSafetyNets(saved.questionStack ?? defaults.questionStack),
     settings: section("settings"),
     game: section("game"),
     question: section("question"),

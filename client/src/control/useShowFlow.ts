@@ -6,6 +6,7 @@ import {
   explainTheRules,
   finishRules,
   rulesAvailable,
+  stackPlayable,
   fireNextQuestion,
   killQuestion,
   lightsDown,
@@ -129,6 +130,14 @@ export const nextStep = computed<Step>(() => {
         label: "Game over",
         detail: "Start a new game from the menu",
         icon: "i-lucide-flag",
+        color: "neutral",
+      };
+    }
+    if (state.questionStack.length > 0 && !stackPlayable()) {
+      return {
+        label: "Stack must have 15 or 12 questions",
+        detail: `It has ${state.questionStack.length} · pick a format in Questions`,
+        icon: "i-lucide-list-x",
         color: "neutral",
       };
     }

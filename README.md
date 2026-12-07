@@ -96,14 +96,25 @@ The rest is a click away:
   **Audience** button in the header opens the Hackbox room; **Displays** has
   every graphic's link. **New game** is in the menu.
 
-**Shorter (or longer) stacks.** The game plays in rounds, each ending on a safe
-haven, and the music follows a question's place in its round rather than its
-number. Round 1 plays under one think-music bed up to its safe haven; every
+**Formats.** A game is 15 or 12 questions, picked under **Format** in the
+Questions panel; the stack always has exactly that many, and questions can be
+edited and moved but not added or deleted. The safety nets are fixed by the
+format, whatever the stack or its CSV says:
+
+| Format | Round 1 | Round 2 | Round 3 | Safety nets |
+|---|---|---|---|---|
+| 15 questions | 1–5 | 6–10 | 11–15 | 5, 10 |
+| 12 questions | 1–2 | 3–7 | 8–12 | 2, 7 |
+
+Switching starts a new game. Going to 12 removes questions 2–4, keeping round
+1's first question and its safety net; going to 15 adds three blank questions
+after question 1 to fill in. A CSV must have 15 or 12 questions.
+
+The music follows a question's place in its round, as cut for the 15-question
+show: round 1 plays under one think-music bed up to its safety net, and every
 question after it has its own lights-down, think music and final-answer cue,
-rising in key towards the round's safe haven, and the last question always
-gets the top prize's cues. For a 12-question game, delete three questions and
-mark question 2 as the first safe haven (then 7 and 12): round 1 is questions
-1–2, and the rest play like 6–15 of the full show. See
+rising in key towards the round's safety net. In the 12-question format,
+question 2 plays question 5's sounds and questions 3–12 play like 6–15. See
 `client/src/lib/rounds.ts`.
 
 ### Fastest Finger First

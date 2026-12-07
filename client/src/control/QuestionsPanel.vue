@@ -3,17 +3,16 @@ import { ref, watch } from "vue";
 import { useToast } from "@nuxt/ui/composables";
 import { state } from "@/state/store";
 import {
-  addQuestion,
-  blankQuestion,
   loadQuestionStack,
   moveQuestion,
-  removeQuestion,
   setCurrencySymbol,
+  setFormat,
   updateQuestion,
 } from "@/state/actions";
 import { formatMoney } from "@/lib/money";
 import { questionsFromCsv, questionsToCsv } from "@/lib/loadCsv";
 import { sampleStacks } from "@/lib/questionStacks";
+import { FORMATS, PLAYABLE_LENGTHS } from "@/lib/rounds";
 import type { Question } from "@/types";
 import { hideCorrect } from "./useHideCorrect";
 import QuestionEditor from "./QuestionEditor.vue";
@@ -28,6 +27,9 @@ const file = ref<File | null>(null);
 const error = ref<string | null>(null);
 
 function load(name: string, stack: Question[]) {
+  if (!PLAYABLE_LENGTHS.includes(stack.length)) {
+    throw new Error(`It has ${stack.length} questions; a stack needs 15 or 12.`);
+  }
   loadQuestionStack(stack);
   error.value = null;
   toast.add({ title: "Questions loaded", description: `${name}: ${stack.length} questions`, icon: "i-lucide-list-checks" });
@@ -42,22 +44,18 @@ function downloadCsv() {
   URL.revokeObjectURL(link.href);
 }
 
-// The question being edited: its place in the stack, or "new" for one being added.
-const editing = ref<{ index: number | "new"; question: Question } | null>(null);
+const formatItems = FORMATS.map((format) => ({ label: `${format.length} questions`, value: format.length }));
+
+// The question being edited, by its place in the stack.
+const editing = ref<{ index: number; question: Question } | null>(null);
 
 function editQuestion(index: number) {
   editing.value = { index, question: state.questionStack[index] };
 }
 
-function newQuestion() {
-  const last = state.questionStack.at(-1);
-  editing.value = { index: "new", question: blankQuestion(last ? last.value * 2 : 100) };
-}
-
 function saveQuestion(question: Question) {
   if (!editing.value) return;
-  if (editing.value.index === "new") addQuestion(question);
-  else updateQuestion(editing.value.index, question);
+  updateQuestion(editing.value.index, question);
   editing.value = null;
 }
 
@@ -71,7 +69,6 @@ const rowMenu = (index: number) => [
       onSelect: () => moveQuestion(index, 1),
     },
   ],
-  [{ label: "Delete", icon: "i-lucide-trash-2", color: "error" as const, onSelect: () => removeQuestion(index) }],
 ];
 
 watch(file, async (chosen) => {
@@ -101,6 +98,18 @@ watch(file, async (chosen) => {
           class="w-full"
           data-testid="currency"
           @update:model-value="setCurrencySymbol(String($event))"
+        />
+      </UFormField>
+      <UFormField
+        label="Format"
+        description="15 questions: safety nets on 5 and 10. 12 questions: safety nets on 2 and 7. Switching starts a new game. Going to 12 removes questions 2–4; going to 15 adds three blank questions after question 1 to fill in."
+      >
+        <USelect
+          :model-value="state.questionStack.length"
+          :items="formatItems"
+          class="w-48"
+          data-testid="format"
+          @update:model-value="setFormat(Number($event))"
         />
       </UFormField>
     </section>
@@ -148,7 +157,8 @@ watch(file, async (chosen) => {
         />
       </div>
       <p class="text-sm text-muted">
-        Edits apply straight away, without resetting the game. Moving a question keeps the ladder's values in place.
+        Edits apply straight away, without resetting the game. Moving a question keeps the ladder's values and
+        safety nets in place.
       </p>
       <ol class="divide-y divide-default rounded-lg border border-default">
         <li
@@ -162,7 +172,8 @@ watch(file, async (chosen) => {
             {{ formatMoney(question.value) }}
           </span>
           <span class="flex-1 min-w-0">
-            <span class="block truncate">{{ question.text }}</span>
+            <span v-if="question.text" class="block truncate">{{ question.text }}</span>
+            <span v-else class="block truncate text-muted italic">Blank question: edit to fill in</span>
             <span v-if="!hideCorrect" class="block text-xs text-muted truncate">
               {{ question.correctAnswer }}: {{ question.answers[question.correctAnswer] }}
             </span>
@@ -181,22 +192,13 @@ watch(file, async (chosen) => {
           </UDropdownMenu>
         </li>
       </ol>
-      <UButton
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-plus"
-        label="Add question"
-        block
-        data-testid="add-question"
-        @click="newQuestion()"
-      />
     </section>
 
     <QuestionEditor
       v-if="editing"
       :key="String(editing.index)"
       :question="editing.question"
-      :title="editing.index === 'new' ? 'New question' : `Question ${editing.index + 1}`"
+      :title="`Question ${editing.index + 1}`"
       @save="saveQuestion"
       @cancel="editing = null"
     />

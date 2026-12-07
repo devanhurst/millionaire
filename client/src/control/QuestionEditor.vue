@@ -71,7 +71,6 @@ function save() {
               data-testid="edit-value"
             />
           </UFormField>
-          <USwitch v-model="draft.safety" label="Safe haven" class="pb-2" />
         </div>
 
         <UFormField label="Question">

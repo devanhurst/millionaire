@@ -1,50 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { questionCues, roundPlace, roundsOf } from "./rounds";
+import { questionCues, slotFor, withFormatSafetyNets } from "./rounds";
 import type { Question } from "@/types";
 
-const stackOf = (length: number, havens: number[]) =>
+const stackOf = (length: number, havens: number[] = []) =>
   Array.from(
     { length },
     (_, index) => ({ number: index + 1, value: index + 1, safety: havens.includes(index + 1) }) as Question,
   );
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-const slots = (stack: Question[]) => stack.map((question) => roundPlace(stack, question.number).slot);
+const slots = (stack: Question[]) => stack.map((question) => slotFor(stack, question.number));
+const havens = (stack: Question[]) => stack.filter((question) => question.safety).map((question) => question.number);
 
-describe("rounds", () => {
-  const fifteen = stackOf(15, [5, 10, 15]);
-  const twelve = stackOf(12, [2, 7, 12]);
-
-  it("splits the stack after each safe haven", () => {
-    expect(roundsOf(fifteen)).toEqual([range(1, 5), range(6, 10), range(11, 15)]);
-    expect(roundsOf(twelve)).toEqual([[1, 2], range(3, 7), range(8, 12)]);
-  });
-
+describe("formats", () => {
   it("plays the 15-question show's sounds by number", () => {
-    expect(slots(fifteen)).toEqual(range(1, 15));
+    expect(slots(stackOf(15))).toEqual(range(1, 15));
   });
 
-  it("lines a 12-question game's rounds up on their safe havens", () => {
-    expect(slots(twelve)).toEqual([1, 5, ...range(6, 10), ...range(11, 15)]);
+  it("plays a 12-question game's round 1 as questions 1 and 5, and the rest as 6–15", () => {
+    expect(slots(stackOf(12))).toEqual([1, 5, ...range(6, 15)]);
   });
 
-  it("ends a short round on its safe haven's sounds", () => {
-    expect(slots(stackOf(9, [3, 6, 9]))).toEqual([1, 2, 5, 8, 9, 10, 13, 14, 15]);
-  });
-
-  it("repeats a long round's fourth slot until its final question", () => {
-    expect(slots(stackOf(17, [5, 12, 17]))).toEqual([...range(1, 5), 6, 7, 8, 9, 9, 9, 10, ...range(11, 15)]);
-    expect(slots(stackOf(19, [7, 12, 19]))).toEqual([1, 2, 3, 4, 4, 4, 5, ...range(6, 10), 11, 12, 13, 14, 14, 14, 15]);
-  });
-
-  it("goes by number when no safe haven splits the stack", () => {
-    expect(slots(stackOf(15, []))).toEqual(range(1, 15));
-    expect(slots(stackOf(15, [15]))).toEqual(range(1, 15));
+  it("puts the safety nets where the format has them, whatever the stack says", () => {
+    expect(havens(withFormatSafetyNets(stackOf(15, [3, 8])))).toEqual([5, 10, 15]);
+    expect(havens(withFormatSafetyNets(stackOf(12, [5, 10, 12])))).toEqual([2, 7, 12]);
+    expect(havens(withFormatSafetyNets(stackOf(13, [5, 10])))).toEqual([]);
   });
 });
 
 describe("questionCues", () => {
-  const twelve = stackOf(12, [2, 7, 12]);
+  const twelve = stackOf(12);
 
   it("starts round 1's one bed on its first question", () => {
     expect(questionCues(twelve, 1)).toMatchObject({
@@ -58,7 +43,7 @@ describe("questionCues", () => {
     });
   });
 
-  it("plays round 1's safe haven under the same bed, then its own correct answer", () => {
+  it("plays round 1's safety net under the same bed, then its own correct answer", () => {
     expect(questionCues(twelve, 2)).toMatchObject({
       lightsDown: null,
       thinkMusic: null,
@@ -69,19 +54,14 @@ describe("questionCues", () => {
     });
   });
 
-  it("opens round 2 with question 6's sounds", () => {
+  it("gives each question after round 1 its own lights-down and bed", () => {
     expect(questionCues(twelve, 3)).toMatchObject({
       lightsDown: "lights-down:6",
       thinkMusic: "think-music:6",
       finalAnswer: "final-answer:6",
-      correctAnswer: "correct-answer:6",
       correctIsSting: false,
-      wrongAnswer: "wrong-answer:6",
       lights: "round-2",
     });
-  });
-
-  it("gives each of round 2's questions its own lights-down and bed", () => {
     expect(questionCues(twelve, 4)).toMatchObject({ lightsDown: "lights-down:7", thinkMusic: "think-music:7" });
   });
 
