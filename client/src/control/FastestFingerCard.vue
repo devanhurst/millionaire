@@ -35,6 +35,8 @@ const orderShown = computed(() => {
   if (phase === "board" || phase === "results") return question.value.order;
   return phase === "order" ? question.value.order.slice(0, round.value.revealed) : [];
 });
+// With the correct answer hidden, the note waits for the whole order.
+const noteShown = computed(() => !hideCorrect.value || orderShown.value.length === question.value?.order.length);
 const placeOf = (letter: OptionLetter) => {
   const place = orderShown.value.indexOf(letter);
   return place === -1 ? null : place + 1;
@@ -113,7 +115,7 @@ const fastestFirst = computed(() =>
         </div>
         <p v-if="orderShown.length" class="text-center text-sm text-muted">
           Correct order: <span class="font-show text-lg text-correct">{{ formatOrder(orderShown) }}</span>
-          <template v-if="question.note && !hideCorrect"> · {{ question.note }}</template>
+          <template v-if="question.note && noteShown"> · {{ question.note }}</template>
         </p>
       </template>
       <div v-else class="py-6 flex flex-col items-center gap-2">

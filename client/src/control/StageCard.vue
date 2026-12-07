@@ -64,8 +64,15 @@ const TILE_HINTS: Record<TileState, string> = {
 
 const anyHidden = computed(() => nextHiddenAnswer.value !== null);
 
-// With the correct answer hidden, nothing marks it until the reveal.
-const markCorrect = computed(() => !hideCorrect.value && !question.value.answerRevealed);
+// With the correct answer hidden, the page follows the host screen: nothing
+// marks it until an answer is locked in.
+const markCorrect = computed(
+  () => !question.value.answerRevealed && (!hideCorrect.value || question.value.lockedAnswer !== null),
+);
+// Like the host screen, the answer note shows once an answer is locked in.
+const answerNoteShown = computed(
+  () => !!current.value?.answerNote && (question.value.answerRevealed || question.value.lockedAnswer !== null),
+);
 </script>
 
 <template>
@@ -176,9 +183,9 @@ const markCorrect = computed(() => !hideCorrect.value && !question.value.answerR
         </div>
 
         <div
-          v-if="current.questionNote || (question.answerRevealed && current.answerNote)"
+          v-if="current.questionNote || answerNoteShown"
           class="grid gap-3"
-          :class="current.questionNote && question.answerRevealed && current.answerNote ? 'md:grid-cols-2' : ''"
+          :class="current.questionNote && answerNoteShown ? 'md:grid-cols-2' : ''"
         >
           <UAlert
             v-if="current.questionNote"
@@ -189,7 +196,7 @@ const markCorrect = computed(() => !hideCorrect.value && !question.value.answerR
             :description="current.questionNote"
           />
           <UAlert
-            v-if="question.answerRevealed && current.answerNote"
+            v-if="answerNoteShown"
             color="success"
             variant="soft"
             icon="i-lucide-message-square-quote"

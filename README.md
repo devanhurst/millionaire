@@ -63,10 +63,12 @@ The rest is a click away:
 - **Answers**: click a hidden answer to show it, and a shown one to lock it in.
   The correct answer has a check mark that only the control page shows.
 - **Correct answer hidden** (in the header, or **H**) is for a host running the
-  game alone: the control page then marks no answer as correct until the
-  reveal, leaves the correct answers out of the Questions panel, and turns off
-  the host-screen preview. The answers and question notes still show, to help
-  the host read. It's a setting of that browser; the graphics don't change.
+  game alone: the control page then behaves like the host screen, marking no
+  answer as correct until one is locked in. Once it is, the check mark and the
+  answer note show, so the host can lead up to the reveal. It also leaves the
+  correct answers out of the Questions panel and turns off the host-screen
+  preview. The answers and question notes always show, to help the host read.
+  It's a setting of that browser; the graphics don't change.
 - **Lifelines**: play one from its card under the answers. Phone-a-Friend and
   Ask the Audience then open their own controls in place: the clock, and live
   votes with a manual fallback for when the audience room isn't open. The
