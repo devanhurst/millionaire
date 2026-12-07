@@ -9,6 +9,7 @@ import {
   moveQuestion,
   removeQuestion,
   setCurrencySymbol,
+  setSafetyNetMode,
   updateQuestion,
 } from "@/state/actions";
 import { formatMoney } from "@/lib/money";
@@ -101,6 +102,17 @@ watch(file, async (chosen) => {
           class="w-full"
           data-testid="currency"
           @update:model-value="setCurrencySymbol(String($event))"
+        />
+      </UFormField>
+      <UFormField
+        label="Safety nets"
+        description="When the contestant picks, only the first safe haven below the top is fixed. Before each later question, a button beside the big button makes it their second safety net, once a game. The stack's other safe havens below the top are ignored."
+      >
+        <USwitch
+          :model-value="state.settings.safetyNets === 'player-choice'"
+          label="Contestant picks the second safety net"
+          data-testid="safety-net-mode"
+          @update:model-value="setSafetyNetMode($event ? 'player-choice' : 'fixed')"
         />
       </UFormField>
     </section>

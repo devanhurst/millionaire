@@ -17,6 +17,7 @@ export const DEFAULT_CURRENCY_SYMBOL = "$";
 
 export const defaultSettingsState = (): SettingsState => ({
   currencySymbol: DEFAULT_CURRENCY_SYMBOL,
+  safetyNets: "fixed",
 });
 
 export const defaultGameState = (): GameState => ({
@@ -28,6 +29,7 @@ export const defaultGameState = (): GameState => ({
     "ask-the-audience": true,
   },
   over: false,
+  chosenSafetyNet: null,
 });
 
 export const defaultQuestionState = (): QuestionState => ({

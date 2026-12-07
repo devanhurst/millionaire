@@ -12,6 +12,7 @@ import {
 } from "@/state/actions";
 import {
   alternateStep,
+  safetyNetStep,
   answersLockable,
   lifelineUsedThisQuestion,
   nextHiddenAnswer,
@@ -242,6 +243,21 @@ const answerNoteShown = computed(
           <template #trailing>
             <UKbd v-if="nextStep.run" value="Space" class="ms-auto" />
           </template>
+        </UButton>
+        <UButton
+          v-if="safetyNetStep"
+          size="xl"
+          :color="safetyNetStep.color"
+          :variant="safetyNetStep.label.startsWith('Make') ? 'outline' : 'soft'"
+          :icon="safetyNetStep.icon"
+          class="py-4 shrink-0"
+          data-testid="safety-net-step"
+          @click="safetyNetStep.run?.()"
+        >
+          <span class="flex flex-col items-start leading-tight">
+            <span class="text-lg font-semibold">{{ safetyNetStep.label }}</span>
+            <span class="text-sm font-normal opacity-80">{{ safetyNetStep.detail }}</span>
+          </span>
         </UButton>
         <UButton
           v-if="alternateStep"

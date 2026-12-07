@@ -6,6 +6,8 @@ import {
   explainTheRules,
   finishRules,
   rulesAvailable,
+  safetyNetOffer,
+  toggleChosenSafetyNet,
   fireNextQuestion,
   killQuestion,
   lightsDown,
@@ -116,6 +118,28 @@ export const alternateStep = computed<Step | null>(() => {
   if (strapAndLightsPending.value && lightsDownPending()) return CLEAR_STRAP;
   if (!rulesAvailable() || !lightsDownPending()) return null;
   return rulesActive.value ? FINISH_RULES : EXPLAIN_RULES;
+});
+
+// When the contestant picks their second safety net: before each lights-down
+// it may go on the question coming up, and be taken back until the lights go down.
+export const safetyNetStep = computed<Step | null>(() => {
+  const offer = safetyNetOffer();
+  if (!offer) return null;
+  return offer.chosen
+    ? {
+        label: `Q${offer.number} is the safety net`,
+        detail: "Click to undo",
+        icon: "i-lucide-shield-check",
+        color: "secondary",
+        run: toggleChosenSafetyNet,
+      }
+    : {
+        label: `Make Q${offer.number} the safety net`,
+        detail: "The contestant's second net",
+        icon: "i-lucide-shield",
+        color: "secondary",
+        run: toggleChosenSafetyNet,
+      };
 });
 
 // The one thing the producer most likely does next, for the big button and the

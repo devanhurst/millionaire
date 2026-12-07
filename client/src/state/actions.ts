@@ -1,10 +1,17 @@
 import { toRaw } from "vue";
-import type { Lifeline, OptionLetter, Question, SfxAction } from "@/types";
+import type { Lifeline, OptionLetter, Question, SafetyNetMode, SfxAction } from "@/types";
 import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
 import { newDisplayKeys } from "@/lib/graphicLinks";
 import { ladderStats } from "@/lib/ladderStats";
 import { questionCues } from "@/lib/rounds";
+import {
+  chosenSafetyNet,
+  firstSafetyNet,
+  playedLadder,
+  playerChoosesNet,
+  safetyNetPending,
+} from "@/lib/safetyNets";
 import {
   defaultAskTheAudienceState,
   defaultFastestFingerRound,
@@ -19,11 +26,42 @@ export function sfx(sound: SfxAction) {
   emit({ type: "sfx", ...sound });
 }
 
+// The ladder as this game plays it, with the safety nets where the settings
+// and the contestant put them: see safetyNets.ts.
+export const ladder = () => playedLadder(state);
+
 // The sounds and lights of a question, by its place in its round: see rounds.ts.
-const cuesFor = (number: number) => questionCues(state.questionStack, number);
+const cuesFor = (number: number) => questionCues(ladder(), number, safetyNetPending(state));
 
 export const nextQuestion = (): Question | undefined =>
-  state.game.over ? undefined : state.questionStack[state.game.correctAnswers];
+  state.game.over ? undefined : ladder()[state.game.correctAnswers];
+
+// Before the lights go down on a question past the first safety net and short
+// of the top, the contestant may make it their second net, once a game. Until
+// the lights go down the pick can be undone.
+export function safetyNetOffer(): { number: number; chosen: boolean } | null {
+  if (!playerChoosesNet(state) || state.presentation.lights !== "up") return null;
+  const next = nextQuestion();
+  const first = firstSafetyNet(state.questionStack);
+  if (!next || !first || next.number <= first.number || next.number >= state.questionStack.length) return null;
+  const chosen = chosenSafetyNet(state);
+  if (chosen !== null && chosen !== next.number) return null;
+  return { number: next.number, chosen: chosen === next.number };
+}
+
+export function toggleChosenSafetyNet() {
+  const offer = safetyNetOffer();
+  if (!offer) return;
+  mutate((draft) => {
+    draft.game.chosenSafetyNet = offer.chosen ? null : offer.number;
+  });
+}
+
+export function setSafetyNetMode(mode: SafetyNetMode) {
+  mutate((draft) => {
+    draft.settings.safetyNets = mode;
+  });
+}
 
 // Whether the next question opens with a lights-down cue that hasn't played yet.
 // Round 1's later questions play under the bed its first question started, so
@@ -50,7 +88,9 @@ export function fireNextQuestion() {
   if (!question) return;
   mutate((draft) => {
     draft.askTheAudience = defaultAskTheAudienceState();
-    draft.question = { ...defaultQuestionState(), question: structuredClone(toRaw(question)) };
+    // From the stack itself, with the safety net as this game plays it.
+    const fired = structuredClone(toRaw(state.questionStack[question.number - 1]));
+    draft.question = { ...defaultQuestionState(), question: { ...fired, safety: question.safety } };
     draft.presentation.rules = defaultRulesState();
     draft.presentation.moneyStrap = false;
     draft.presentation.totalPrize = null;
@@ -72,7 +112,7 @@ export const rulesAvailable = () =>
 
 // The safe havens the host names, bottom first. The top prize isn't one.
 export const rulesSafeHavens = (): Question[] =>
-  state.questionStack.filter((question) => question.safety && question.number < state.questionStack.length);
+  ladder().filter((question) => question.safety && question.number < state.questionStack.length);
 
 export function explainTheRules() {
   mutate((draft) => {
@@ -161,7 +201,7 @@ export function walkAway() {
 // What the contestant leaves with once the game ends short of the top prize:
 // all they've banked after walking away, the last safe haven after a wrong answer.
 export function prizeMoney(): number {
-  const stats = ladderStats(state.questionStack, state.game.correctAnswers);
+  const stats = ladderStats(ladder(), state.game.correctAnswers);
   return state.question.lockedAnswer ? stats.guaranteed : stats.banked;
 }
 

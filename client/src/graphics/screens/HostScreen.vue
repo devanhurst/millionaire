@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { state } from "@/state/store";
+import { playedLadder } from "@/lib/safetyNets";
 import StageScreen from "./StageScreen.vue";
 import HostInfo from "./HostInfo.vue";
 import FastestFingerHostInfo from "./FastestFingerHostInfo.vue";
@@ -13,7 +14,7 @@ import FastestFingerHostInfo from "./FastestFingerHostInfo.vue";
         v-else
         :game-state="state.game"
         :question-state="state.question"
-        :question-stack="state.questionStack"
+        :question-stack="playedLadder(state)"
       />
     </template>
   </StageScreen>

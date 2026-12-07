@@ -15,6 +15,9 @@ import type { LightState, Question } from "@/types";
 // - A round of more than five questions, round 1 included, plays its first
 //   three questions on its first three slots, then repeats its fourth slot
 //   until the final question takes the fifth.
+// - When the contestant has still to pick their second safety net, the round
+//   after the first net is round 2 with no end yet: it climbs to its fourth
+//   slot and stays there. Only the top prize plays slot 15.
 
 export type RoundKind = 1 | 2 | 3;
 
@@ -52,7 +55,7 @@ function byNumber(number: number): RoundPlace {
   return { kind, position: slot - start, length: ROUND_LENGTH, slot };
 }
 
-export function roundPlace(stack: readonly Question[], number: number): RoundPlace {
+export function roundPlace(stack: readonly Question[], number: number, netPending = false): RoundPlace {
   const rounds = roundsOf(stack);
   const roundIndex = rounds.findIndex((round) => round.includes(number));
   if (rounds.length < 2 || roundIndex < 0) return byNumber(number);
@@ -61,6 +64,11 @@ export function roundPlace(stack: readonly Question[], number: number): RoundPla
   const position = round.indexOf(number);
   const length = round.length;
   const fromEnd = length - 1 - position;
+
+  if (netPending && roundIndex > 0 && roundIndex === rounds.length - 1) {
+    if (fromEnd === 0) return { kind: 3, position, length, slot: 3 * ROUND_LENGTH };
+    return { kind: 2, position, length, slot: ROUND_LENGTH + Math.min(position + 1, ROUND_LENGTH - 1) };
+  }
 
   const kind: RoundKind = roundIndex === 0 ? 1 : roundIndex === rounds.length - 1 ? 3 : 2;
   const base = (kind - 1) * ROUND_LENGTH;
@@ -84,8 +92,8 @@ export interface QuestionCues {
   lights: LightState;
 }
 
-export function questionCues(stack: readonly Question[], number: number): QuestionCues {
-  const { kind, position, length, slot } = roundPlace(stack, number);
+export function questionCues(stack: readonly Question[], number: number, netPending = false): QuestionCues {
+  const { kind, position, length, slot } = roundPlace(stack, number, netPending);
   const roundOne = kind === 1;
   // Round 1 shares one bed, started by its first question; every question
   // after it has its own lights-down and think music.

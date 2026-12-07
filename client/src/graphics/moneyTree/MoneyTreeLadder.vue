@@ -3,9 +3,10 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import { state, writerNow } from "@/state/store";
 import { formatRung } from "@/lib/money";
 import { climbDuration, rulesLadder } from "@/lib/rulesLadder";
+import { playedLadder } from "@/lib/safetyNets";
 import LifelineIcons from "./LifelineIcons.vue";
 
-const steps = computed(() => state.questionStack.filter((question) => question.value !== 0));
+const steps = computed(() => playedLadder(state).filter((question) => question.value !== 0));
 // The final question is the only rung that may read "$1 MILLION".
 const topNumber = computed(() => Math.max(...steps.value.map((question) => question.number)));
 

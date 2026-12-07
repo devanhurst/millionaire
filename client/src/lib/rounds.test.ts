@@ -96,3 +96,24 @@ describe("questionCues", () => {
     });
   });
 });
+
+describe("while the contestant has still to pick their second net", () => {
+  // Only the first net and the top are safe havens so far.
+  const open = stackOf(15, [5, 15]);
+  const pendingSlots = (stack: Question[]) =>
+    stack.map((question) => roundPlace(stack, question.number, true).slot);
+
+  it("plays round 2 after the first net, holding its fourth track, and the top prize last", () => {
+    expect(pendingSlots(open)).toEqual([...range(1, 5), 6, 7, 8, 9, 9, 9, 9, 9, 9, 15]);
+  });
+
+  it("lights round 2 until the top prize", () => {
+    expect(questionCues(open, 9, true).lights).toBe("round-2");
+    expect(questionCues(open, 15, true)).toMatchObject({ lights: "round-3", thinkMusic: "think-music:15" });
+  });
+
+  it("lines up the rounds once the net is picked, round 3 back from the top", () => {
+    expect(slots(stackOf(15, [5, 9, 15]))).toEqual([...range(1, 5), 7, 8, 9, 10, 11, 12, 13, 14, 14, 15]);
+    expect(slots(stackOf(15, [5, 12, 15]))).toEqual([...range(1, 5), 6, 7, 8, 9, 9, 9, 10, 13, 14, 15]);
+  });
+});

@@ -2,7 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
 import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, showRulesSafeHaven, showAllAnswers, useFiftyFifty, walkAway } from "@/state/actions";
-import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
+import { alternateStep, nextHiddenAnswer, nextStep, rulesActive, safetyNetStep } from "./useShowFlow";
+import { formatMoney } from "@/lib/money";
 
 const run = () => nextStep.value.run?.();
 
@@ -253,6 +254,52 @@ describe("the next step through a game", () => {
         `lights-down:${slot}`, `think-music:${slot}`, `final-answer:${slot}`, `correct-answer:${slot}`,
       ]),
     ]);
+  });
+
+  it("lets the contestant pick their second safety net, and plays round 2 until they do", () => {
+    vi.useFakeTimers();
+    state.settings.safetyNets = "player-choice";
+    const cues: string[] = [];
+    const stop = onGameEvent((event) => {
+      if (event.type === "sfx" && "cue" in event && event.cue) cues.push(event.cue);
+    });
+    const offered: number[] = [];
+    while (!state.game.over) {
+      if (safetyNetStep.value) offered.push(state.game.correctAnswers + 1);
+      // The contestant takes question 9 as their net.
+      if (state.game.correctAnswers === 8) {
+        expect(safetyNetStep.value?.label).toBe("Make Q9 the safety net");
+        safetyNetStep.value!.run!();
+        expect(safetyNetStep.value?.label).toBe("Q9 is the safety net");
+      }
+      for (let steps = 0; !nextStep.value.label.startsWith("Fire question") && steps < 3; steps++) run();
+      run();
+      showAllAnswers();
+      lockAnswer(state.question.question!.correctAnswer);
+      run();
+      vi.advanceTimersByTime(3000);
+    }
+    stop();
+    vi.useRealTimers();
+    // Offered from question 6 up to the pick, and not after it.
+    expect(offered).toEqual([6, 7, 8, 9]);
+    const finalAnswers = cues.filter((cue) => cue.startsWith("final-answer:"));
+    expect(finalAnswers).toEqual([6, 7, 8, 10, 11, 12, 13, 14, 14, 15].map((slot) => `final-answer:${slot}`));
+    newGame();
+    expect(state.game.chosenSafetyNet).toBeNull();
+  });
+
+  it("guarantees the picked net after a wrong answer", () => {
+    state.settings.safetyNets = "player-choice";
+    state.game.correctAnswers = 7;
+    state.game.chosenSafetyNet = 7;
+    run(); // lights down on question 8
+    run(); // fire
+    showAllAnswers();
+    const wrong = (["A", "B", "C", "D"] as const).find((letter) => letter !== state.question.question!.correctAnswer)!;
+    lockAnswer(wrong);
+    run(); // reveal
+    expect(nextStep.value.detail).toBe(formatMoney(state.questionStack[6].value));
   });
 
   it("keeps the currency symbol through a new game", () => {

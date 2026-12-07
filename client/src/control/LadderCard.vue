@@ -3,17 +3,18 @@ import { computed } from "vue";
 import { state } from "@/state/store";
 import { formatMoney, formatRung } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
+import { playedLadder } from "@/lib/safetyNets";
 import { pingLifeline, setContestant, setCorrectAnswers, toggleLifeline, toggleMoneyTree } from "@/state/actions";
 import { LIFELINES } from "./lifelines";
 
 // Top of the ladder first, as on screen.
 const rungs = computed(() =>
-  state.questionStack.map((question, index) => ({ question, number: index + 1 })).reverse(),
+  playedLadder(state).map((question, index) => ({ question, number: index + 1 })).reverse(),
 );
 
 const onScreen = computed(() => state.question.question?.number ?? null);
 const won = computed(() => state.game.correctAnswers);
-const stats = computed(() => ladderStats(state.questionStack, won.value));
+const stats = computed(() => ladderStats(playedLadder(state), won.value));
 </script>
 
 <template>

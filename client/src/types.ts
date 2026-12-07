@@ -24,6 +24,9 @@ export interface GameState {
   lifelines: Record<Lifeline, boolean>;
   // Set when the contestant answers wrong, walks away or wins the top prize.
   over: boolean;
+  // The question the contestant picked as their second safety net, when the
+  // settings let them pick one.
+  chosenSafetyNet: number | null;
 }
 
 export interface QuestionState {
@@ -173,10 +176,18 @@ export interface FastestFingerState {
   winnerShown: boolean;
 }
 
+// Where the safety nets fall. "fixed": on the stack's safe havens.
+// "player-choice": only the stack's first safe haven below the top is fixed;
+// the contestant then picks one later question, before it is played, as the
+// second net, and the stack's other safe havens below the top are ignored.
+export type SafetyNetMode = "fixed" | "player-choice";
+
 // How the game is set up, kept across new games.
 export interface SettingsState {
   // Written before every value, as the host typed it, e.g. "$" or "£".
   currencySymbol: string;
+  // Whether the stack fixes every safety net, or the contestant picks the second.
+  safetyNets: SafetyNetMode;
 }
 
 export interface GameSnapshot {

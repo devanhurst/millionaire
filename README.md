@@ -103,8 +103,19 @@ question after it has its own lights-down, think music and final-answer cue,
 rising in key towards the round's safe haven, and the last question always
 gets the top prize's cues. For a 12-question game, delete three questions and
 mark question 2 as the first safe haven (then 7 and 12): round 1 is questions
-1–2, and the rest play like 6–15 of the full show. See
-`client/src/lib/rounds.ts`.
+1–2, and the rest play like 6–15 of the full show. A round longer than five
+plays tracks 1–3, then holds on track 4 until its last question plays track 5.
+See `client/src/lib/rounds.ts`.
+
+**The contestant picks the second safety net.** Switch on **Contestant picks the
+second safety net** in the Questions panel. Only the stack's first safe haven
+below the top is then fixed. Before each lights-down after it, a **Make Q*n* the
+safety net** button sits beside the big button; it can be undone until the
+lights go down, and the pick lasts until a new game. Until the pick, those
+questions play round 2's music, holding on its fourth track, and only the top
+prize plays the million-dollar cues. The picked question takes round 2's safe
+haven cues, and round 3 is lined up back from the top. See
+`client/src/lib/safetyNets.ts`.
 
 ### Fastest Finger First
 
