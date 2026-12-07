@@ -167,6 +167,8 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
   width: 0.3em;
   height: 0.3em;
   margin: 0 0.12em;
+  position: relative;
+  left: 0.12em;
   transform: rotate(45deg);
   background: #8fc3ff;
 }

@@ -123,10 +123,10 @@ const squeeze = (answer: string) => {
 }
 
 .answer-content {
-  --inset: 26px;
+  --inset: 32px;
   --diamond-width: 18px;
   --diamond-height: 14px;
-  --diamond-gap: 16px;
+  --diamond-gap: 6px;
   --letter-size: 54px;
   --letter-gap: 14px;
   --text-size: 58px;
