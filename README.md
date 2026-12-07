@@ -98,8 +98,8 @@ qualifying round. The big button and **Space** step through it as on the show:
    join code up, as for Ask the Audience.
 2. **Show the question**: the music changes and the lights go down a little;
    a second later the question goes up in the question strap.
-3. **Show the answers**: three stabs, each with a pulse of the lights, then all
-   four answers appear, the think music starts and the contestants' phones get
+3. **Show the answers**: three stabs, each with a pulse of the lights, a second's pause, then
+   all four answers appear, the think music starts and the contestants' phones get
    a keypad. They tap the answers in order and press **Submit**.
 4. **Time's up** comes by itself when the clock runs out (set the seconds in
    the card), or early from the button: the lights pulse and the question goes.
