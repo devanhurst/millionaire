@@ -219,13 +219,18 @@ export function revealCorrectAnswer() {
 export function useFiftyFifty() {
   const question = state.question.question;
   if (!question) return;
+  let kept = question.fiftyFifty;
+  if (!kept) {
+    const wrong = OPTION_LETTERS.filter((letter) => letter !== question.correctAnswer);
+    kept = wrong[Math.floor(Math.random() * wrong.length)];
+  }
   mutate((draft) => {
     draft.question.answerVisibility = {
       A: false,
       B: false,
       C: false,
       D: false,
-      [question.fiftyFifty]: true,
+      [kept]: true,
       [question.correctAnswer]: true,
     };
     draft.game.lifelines["fifty-fifty"] = false;

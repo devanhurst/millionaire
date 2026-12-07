@@ -19,9 +19,20 @@ const fiftyFiftyChoices = computed(() => OPTION_LETTERS.filter((letter) => lette
 watch(
   () => draft.value.correctAnswer,
   (correct) => {
-    if (draft.value.fiftyFifty === correct) draft.value.fiftyFifty = fiftyFiftyChoices.value[0];
+    if (draft.value.fiftyFifty === correct) draft.value.fiftyFifty = "";
   },
 );
+
+// An empty answer means 50:50 picks a wrong one at random when it's played.
+const RANDOM = "random";
+const fiftyFiftyItems = computed(() => [
+  { label: "Random wrong answer", value: RANDOM },
+  ...letterItems(fiftyFiftyChoices.value),
+]);
+const fiftyFiftyModel = computed({
+  get: () => draft.value.fiftyFifty || RANDOM,
+  set: (value: string) => (draft.value.fiftyFifty = value === RANDOM ? "" : (value as OptionLetter)),
+});
 
 const problems = computed(() => {
   const found: string[] = [];
@@ -77,8 +88,8 @@ function save() {
           <UFormField label="Correct answer">
             <USelect v-model="draft.correctAnswer" :items="letterItems(OPTION_LETTERS)" class="w-full" data-testid="edit-correct" />
           </UFormField>
-          <UFormField label="50:50 keeps" help="The wrong answer left beside the correct one.">
-            <USelect v-model="draft.fiftyFifty" :items="letterItems(fiftyFiftyChoices)" class="w-full" data-testid="edit-fifty" />
+          <UFormField label="50:50 keeps" help="The wrong answer left beside the correct one. Random picks one when played.">
+            <USelect v-model="fiftyFiftyModel" :items="fiftyFiftyItems" class="w-full" data-testid="edit-fifty" />
           </UFormField>
         </div>
 

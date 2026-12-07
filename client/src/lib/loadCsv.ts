@@ -11,7 +11,6 @@ const REQUIRED_COLUMNS = [
   "Answer C",
   "Answer D",
   "Correct Answer",
-  "Fifty-Fifty Answer",
 ];
 
 // The columns a question CSV has, in the order questionsToCsv writes them.
@@ -57,7 +56,7 @@ export function questionsFromCsv(text: string): Question[] {
           D: record["Answer D"],
         },
         correctAnswer: letter(record["Correct Answer"], "Correct Answer", row),
-        fiftyFifty: letter(record["Fifty-Fifty Answer"], "Fifty-Fifty Answer", row),
+        fiftyFifty: record["Fifty-Fifty Answer"]?.trim() ? letter(record["Fifty-Fifty Answer"], "Fifty-Fifty Answer", row) : ("" as const),
         questionNote: record["Question Notes"] ?? "",
         answerNote: record["Answer Notes"] ?? "",
       };
