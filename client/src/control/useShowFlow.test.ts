@@ -131,7 +131,7 @@ describe("the next step through a game", () => {
     expect(nextStep.value.label).toBe("Clear the question");
   });
 
-  it("puts the millionaire strap up the moment the top prize is won", () => {
+  it("puts the millionaire strap up once the top prize's answer has flashed green", () => {
     vi.useFakeTimers();
     state.game.correctAnswers = 14;
     state.presentation.lights = "round-3";
@@ -139,8 +139,12 @@ describe("the next step through a game", () => {
     showAllAnswers();
     lockAnswer(state.question.question!.correctAnswer);
     run();
+    // The answer shows green first, as for any other question.
+    expect(state.question.answerRevealed).toBe(true);
+    expect(state.presentation.millionaire).toBe(false);
+    vi.advanceTimersByTime(1000);
     expect(state.presentation.millionaire).toBe(true);
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(2000);
     // No money strap, and no total prize money step.
     expect(state.presentation.moneyStrap).toBe(false);
     expect(nextStep.value.label).toBe("Clear the question");
@@ -161,9 +165,9 @@ describe("the next step through a game", () => {
     showAllAnswers();
     lockAnswer(state.question.question!.correctAnswer);
     run();
-    expect(state.presentation.millionaire).toBe(true);
     expect(state.game.over).toBe(true);
     vi.advanceTimersByTime(3000);
+    expect(state.presentation.millionaire).toBe(true);
     expect(state.presentation.moneyStrap).toBe(false);
     vi.useRealTimers();
   });

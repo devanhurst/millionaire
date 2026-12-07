@@ -10,6 +10,10 @@ defineProps<{ value: string }>();
 <template>
   <LozengeRow class="money-strap" :line="7">
     <Lozenge class="money-strap--lozenge" :fill="LOZENGE_FILLS.money" :border="5.5">
+      <template #fill>
+        <div class="money-strap--layer money-strap--right" :style="{ background: LOZENGE_FILLS.moneyRight }" />
+        <div class="money-strap--layer" :style="{ background: LOZENGE_FILLS.moneyRays }" />
+      </template>
       <div class="money-strap--text-container">
         <Gem class="money-strap--gem" />
         <div class="money-strap--text">{{ value }}</div>
@@ -27,6 +31,16 @@ defineProps<{ value: string }>();
 
 .money-strap--lozenge {
   flex: 1;
+}
+
+.money-strap--layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* The right side's colours fade in across the middle, with no seam. */
+.money-strap--right {
+  mask-image: linear-gradient(to right, transparent 42%, black 60%);
 }
 
 /* Centred on the frame, as the strap sits a little right of centre. */
@@ -48,7 +62,7 @@ defineProps<{ value: string }>();
 
 .money-strap--text {
   font-family: "Copperplate";
-  font-size: 128px;
+  font-size: 116px;
   letter-spacing: 4px;
   color: #eda850;
   text-shadow:

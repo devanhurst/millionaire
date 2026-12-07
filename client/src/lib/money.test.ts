@@ -4,7 +4,7 @@ import { formatMoney } from "./money";
 describe("formatMoney", () => {
   it("writes dollars by default", () => {
     expect(formatMoney(64000)).toBe("$64,000");
-    expect(formatMoney(1000000)).toBe("$1 MILLION");
+    expect(formatMoney(1000000)).toBe("$1,000,000");
   });
 
   it("writes the chosen currency's symbol", () => {
@@ -14,10 +14,11 @@ describe("formatMoney", () => {
     expect(formatMoney(1000, "CAD")).toBe("$1,000");
   });
 
-  it("writes whole millions as MILLION, whatever the currency", () => {
-    expect(formatMoney(1000000, "GBP")).toBe("£1 MILLION");
-    expect(formatMoney(10000000, "JPY")).toBe("¥10 MILLION");
-    expect(formatMoney(1500000, "USD")).toBe("$1,500,000");
+  it("writes whole millions as MILLION when asked, whatever the currency", () => {
+    expect(formatMoney(1000000, "USD", { million: true })).toBe("$1 MILLION");
+    expect(formatMoney(1000000, "GBP", { million: true })).toBe("£1 MILLION");
+    expect(formatMoney(10000000, "JPY", { million: true })).toBe("¥10 MILLION");
+    expect(formatMoney(1500000, "USD", { million: true })).toBe("$1,500,000");
   });
 
   it("falls back to dollars for a code it doesn't know", () => {

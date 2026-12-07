@@ -62,7 +62,7 @@ defineProps<{ value: string }>();
 
 .amount {
   font-family: "Copperplate";
-  font-size: 112px;
+  font-size: 102px;
   letter-spacing: 4px;
   color: #eda850;
   text-shadow:

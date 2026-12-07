@@ -6,6 +6,11 @@ import LifelineIcons from "./LifelineIcons.vue";
 
 const currentStep = computed(() => state.game.correctAnswers);
 const steps = computed(() => state.questionStack.filter((question) => question.value !== 0));
+// Only the top prize is written as "$1 MILLION"; a million lower down the
+// tree is a plain number.
+const topPrize = computed(() => Math.max(0, ...steps.value.map((question) => question.value)));
+const amount = (value: number) =>
+  formatMoney(value, state.settings.currency, { million: value === topPrize.value });
 </script>
 
 <template>
@@ -28,7 +33,7 @@ const steps = computed(() => state.questionStack.filter((question) => question.v
         >
           ◆
         </div>
-        <div class="money-tree--step-amount">{{ formatMoney(question.value) }}</div>
+        <div class="money-tree--step-amount">{{ amount(question.value) }}</div>
       </div>
     </div>
   </div>
