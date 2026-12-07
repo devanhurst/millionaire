@@ -7,6 +7,7 @@ import type {
   PresentationState,
   QuestionState,
   RoomState,
+  RulesState,
   SettingsState,
 } from "@/types";
 import { allAs } from "@/lib/questionStacks";
@@ -56,6 +57,13 @@ export const defaultPresentationState = (): PresentationState => ({
   moneyTreeVisible: true,
   confettiStartedAt: null,
   phoneAFriend: { startedAt: null, endedEarly: false },
+  rules: defaultRulesState(),
+});
+
+export const defaultRulesState = (): RulesState => ({
+  active: false,
+  climbStartedAt: null,
+  safeHaven: null,
 });
 
 export const defaultRoomState = (): RoomState => ({

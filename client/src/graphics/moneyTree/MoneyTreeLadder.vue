@@ -1,13 +1,46 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { state } from "@/state/store";
+import { computed, onUnmounted, ref, watch } from "vue";
+import { state, writerNow } from "@/state/store";
 import { formatRung } from "@/lib/money";
+import { climbDuration, rulesLadder } from "@/lib/rulesLadder";
 import LifelineIcons from "./LifelineIcons.vue";
 
-const currentStep = computed(() => state.game.correctAnswers);
 const steps = computed(() => state.questionStack.filter((question) => question.value !== 0));
 // The final question is the only rung that may read "$1 MILLION".
 const topNumber = computed(() => Math.max(...steps.value.map((question) => question.number)));
+
+// While the money tree climbs for the rules, a clock ticks until it is done.
+const now = ref(writerNow());
+let ticker: ReturnType<typeof setInterval> | null = null;
+const stopTicking = () => {
+  if (ticker) clearInterval(ticker);
+  ticker = null;
+};
+watch(
+  () => state.presentation.rules?.climbStartedAt ?? null,
+  (startedAt) => {
+    stopTicking();
+    now.value = writerNow();
+    if (startedAt === null) return;
+    const endsAt = startedAt + climbDuration(state.questionStack.length);
+    ticker = setInterval(() => {
+      now.value = writerNow();
+      if (now.value > endsAt) stopTicking();
+    }, 25);
+  },
+  { immediate: true },
+);
+onUnmounted(stopTicking);
+
+// The rules show the tree as though a level were won; otherwise it's the game's.
+const look = computed(
+  () =>
+    (state.presentation.rules && rulesLadder(state.presentation.rules, state.questionStack.length, now.value)) ?? {
+      reached: state.game.correctAnswers,
+      boxed: true,
+    },
+);
+const currentStep = computed(() => look.value.reached);
 </script>
 
 <template>
@@ -18,7 +51,7 @@ const topNumber = computed(() => Math.max(...steps.value.map((question) => quest
         v-for="question in steps"
         :key="question.number"
         class="money-tree--step"
-        :class="{ safety: question.safety, selected: question.number === currentStep }"
+        :class="{ safety: question.safety, selected: question.number === currentStep && look.boxed }"
       >
         <div class="money-tree--step-number">{{ question.number }}</div>
         <div

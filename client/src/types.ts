@@ -47,6 +47,17 @@ export interface AskTheAudienceState {
   results: Record<OptionLetter, number>;
 }
 
+// Explain the Rules, before question 1: the money tree climbs to the top prize
+// as the host says how far it is, then shows each safe haven as though reached.
+export interface RulesState {
+  // The flow is under way: the music has started and the big button walks it.
+  active: boolean;
+  // When the money tree began climbing to the top prize.
+  climbStartedAt: number | null;
+  // The safe haven on show, by question number.
+  safeHaven: number | null;
+}
+
 export type LightState = "up" | "fastest-finger" | "round-1" | "round-2" | "round-3";
 
 // Timestamps here are on the clock of the tab that wrote them; views shift
@@ -62,6 +73,7 @@ export interface PresentationState {
   moneyTreeVisible: boolean;
   confettiStartedAt: number | null;
   phoneAFriend: { startedAt: number | null; endedEarly: boolean };
+  rules: RulesState;
 }
 
 export type RoomStatus = "offline" | "connecting" | "online" | "error";

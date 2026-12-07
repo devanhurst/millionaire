@@ -10,6 +10,7 @@ import {
   defaultGameState,
   defaultPresentationState,
   defaultQuestionState,
+  defaultRulesState,
 } from "./defaults";
 import { emit, mutate, state } from "./store";
 
@@ -42,6 +43,7 @@ export function lightsDown() {
   sfx({ action: "play", cue: `lights-down:${question.number}` });
   mutate((draft) => {
     draft.presentation.lights = lightsFor(question.number);
+    draft.presentation.rules = defaultRulesState();
   });
 }
 
@@ -51,12 +53,54 @@ export function fireNextQuestion() {
   mutate((draft) => {
     draft.askTheAudience = defaultAskTheAudienceState();
     draft.question = { ...defaultQuestionState(), question: structuredClone(toRaw(question)) };
+    draft.presentation.rules = defaultRulesState();
     draft.presentation.moneyStrap = false;
     draft.presentation.totalPrize = null;
     draft.presentation.millionaire = false;
   });
   if (SHARES_FIRST_BED.includes(question.number)) return;
   sfx({ action: "bed", cue: `think-music:${question.number}` });
+}
+
+// Explain the Rules: an optional flow before question 1's lights-down, under
+// its own music. The money tree climbs to the top prize ("you're 15 questions
+// away from a million"), then shows each safe haven as though reached.
+export const rulesAvailable = () =>
+  !state.game.over &&
+  !state.question.question &&
+  state.game.correctAnswers === 0 &&
+  state.questionStack.length > 0 &&
+  state.presentation.lights === "up";
+
+// The safe havens the host names, bottom first. The top prize isn't one.
+export const rulesSafeHavens = (): Question[] =>
+  state.questionStack.filter((question) => question.safety && question.number < state.questionStack.length);
+
+export function explainTheRules() {
+  mutate((draft) => {
+    draft.presentation.rules = { ...defaultRulesState(), active: true };
+    draft.presentation.moneyTreeVisible = true;
+  });
+  sfx({ action: "play", cue: "soundboard:explain-the-rules" });
+}
+
+export function climbMoneyTree() {
+  mutate((draft) => {
+    draft.presentation.rules = { active: true, climbStartedAt: Date.now(), safeHaven: null };
+  });
+}
+
+export function showRulesSafeHaven(number: number) {
+  mutate((draft) => {
+    draft.presentation.rules = { active: true, climbStartedAt: null, safeHaven: number };
+  });
+}
+
+// Back to the game's own tree. The music plays on until the lights go down.
+export function finishRules() {
+  mutate((draft) => {
+    draft.presentation.rules = defaultRulesState();
+  });
 }
 
 export function killQuestion() {

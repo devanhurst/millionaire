@@ -3,6 +3,12 @@ import { state } from "@/state/store";
 import { OPTION_LETTERS, type Lifeline, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
 import {
+  climbMoneyTree,
+  explainTheRules,
+  finishRules,
+  rulesAvailable,
+  rulesSafeHavens,
+  showRulesSafeHaven,
   fireNextQuestion,
   killQuestion,
   lightsDown,
@@ -86,10 +92,56 @@ const strapAndLightsPending = computed(
   () => revealedCorrect.value && (state.question.question?.number ?? 0) < lastQuestionNumber(),
 );
 
+const EXPLAIN_RULES: Step = {
+  label: "Explain the rules",
+  detail: "Optional · starts the rules music",
+  icon: "i-lucide-book-open",
+  color: "secondary",
+  run: explainTheRules,
+};
+
+// Explain the Rules, once started: climb the tree, show each safe haven, finish.
+function rulesStep(): Step {
+  const { climbStartedAt, safeHaven } = state.presentation.rules;
+  const top = state.questionStack[state.questionStack.length - 1];
+  if (climbStartedAt === null && safeHaven === null) {
+    return {
+      label: "Climb the money tree",
+      detail: `${state.questionStack.length} questions away from ${formatMoney(top?.value ?? 0)}`,
+      icon: "i-lucide-trending-up",
+      color: "primary",
+      run: climbMoneyTree,
+    };
+  }
+  const haven = rulesSafeHavens().find((question) => question.number > (safeHaven ?? 0));
+  if (haven) {
+    return {
+      label: `Safe haven: ${formatMoney(haven.value)}`,
+      detail: `Question ${haven.number}`,
+      icon: "i-lucide-shield-check",
+      color: "primary",
+      run: () => showRulesSafeHaven(haven.number),
+    };
+  }
+  return {
+    label: "Finish the rules",
+    detail: "Clear the money tree",
+    icon: "i-lucide-check",
+    color: "primary",
+    run: finishRules,
+  };
+}
+
+const rulesActive = () => state.presentation.rules?.active && rulesAvailable();
+
 // The other of those two, offered beside the next step so either can go first.
-export const alternateStep = computed<Step | null>(() =>
-  strapAndLightsPending.value && lightsDownPending() ? CLEAR_STRAP : null,
-);
+// Before question 1, the rules are offered beside lights down, and lights down
+// stays beside them while they run.
+export const alternateStep = computed<Step | null>(() => {
+  if (strapAndLightsPending.value && lightsDownPending()) return CLEAR_STRAP;
+  if (!rulesAvailable() || !lightsDownPending()) return null;
+  return rulesActive() ? lightsDownStep() : EXPLAIN_RULES;
+});
 
 // The one thing the producer most likely does next, for the big button and the
 // space bar. Everything else stays a click away.
@@ -114,6 +166,7 @@ export const nextStep = computed<Step>(() => {
         color: "neutral",
       };
     }
+    if (rulesActive()) return rulesStep();
     if (lightsDownPending()) return lightsDownStep();
     return {
       label: `Fire question ${next.number}`,
