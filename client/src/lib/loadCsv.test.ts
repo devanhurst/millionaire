@@ -27,6 +27,11 @@ describe("questionsFromCsv", () => {
     expect(second).toMatchObject({ number: 2, safety: false, correctAnswer: "B", fiftyFifty: "A" });
   });
 
+  it("leaves the 50:50 answer empty when the column is blank", () => {
+    const csv = [HEADER, "1,100,FALSE,Q,a,b,c,d,C,,,"].join("\n");
+    expect(questionsFromCsv(csv)[0].fiftyFifty).toBe("");
+  });
+
   it("names the row and column that is missing", () => {
     const csv = [HEADER, "1,100,FALSE,,a,b,c,d,C,D,,"].join("\n");
     expect(() => questionsFromCsv(csv)).toThrow("Row 2: Question is missing");

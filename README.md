@@ -250,7 +250,7 @@ Level,Value,Safety,Question,Answer A,Answer B,Answer C,Answer D,Correct Answer,F
 ```
 
 `Safety` is `TRUE` for a guaranteed level. `Fifty-Fifty Answer` is the wrong
-answer that survives 50:50. Notes appear on the host screen. Two sample stacks are built in.
+answer that survives 50:50; leave it empty to have one picked at random. Notes appear on the host screen. Two sample stacks are built in.
 
 Questions can also be edited, added, reordered and deleted in the panel, mid-game
 if need be; a fix to the question on screen shows on the graphics straight away.

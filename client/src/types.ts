@@ -10,7 +10,8 @@ export interface Question {
   text: string;
   answers: Record<OptionLetter, string>;
   correctAnswer: OptionLetter;
-  fiftyFifty: OptionLetter;
+  // The wrong answer 50:50 keeps; empty to pick one at random when it is used.
+  fiftyFifty: OptionLetter | "";
   questionNote: string;
   answerNote: string;
 }
