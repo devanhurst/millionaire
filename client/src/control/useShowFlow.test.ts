@@ -51,7 +51,7 @@ describe("the next step through a game", () => {
       state.presentation.lights = "round-1";
       run(); // fire question 5
       showAllAnswers();
-      lockAnswer("C");
+      lockAnswer(state.question.question!.correctAnswer);
       run(); // reveal
       expect(state.game.correctAnswers).toBe(5);
     };

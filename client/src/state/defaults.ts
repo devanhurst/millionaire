@@ -10,7 +10,7 @@ import type {
   RulesState,
   SettingsState,
 } from "@/types";
-import { allAs } from "@/lib/questionStacks";
+import { ogiOgas } from "@/lib/questionStacks";
 import { DEFAULT_TIME_LIMIT, SAMPLE_FASTEST_FINGER_QUESTIONS } from "@/lib/fastestFinger";
 
 export const DEFAULT_CURRENCY_SYMBOL = "$";
@@ -115,7 +115,7 @@ export const defaultFastestFingerState = (): FastestFingerState => ({
 export const defaultSnapshot = (): GameSnapshot => ({
   rev: 0,
   settings: defaultSettingsState(),
-  questionStack: structuredClone(allAs),
+  questionStack: structuredClone(ogiOgas),
   game: defaultGameState(),
   question: defaultQuestionState(),
   askTheAudience: defaultAskTheAudienceState(),

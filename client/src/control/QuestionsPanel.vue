@@ -13,13 +13,17 @@ import {
 } from "@/state/actions";
 import { formatMoney } from "@/lib/money";
 import { questionsFromCsv, questionsToCsv } from "@/lib/loadCsv";
-import { allAs, ogiOgas } from "@/lib/questionStacks";
+import { sampleStacks } from "@/lib/questionStacks";
 import type { Question } from "@/types";
 import { hideCorrect } from "./useHideCorrect";
 import QuestionEditor from "./QuestionEditor.vue";
 
 const toast = useToast();
 
+const sampleItems = sampleStacks.map((sample) => ({
+  label: sample.name,
+  onSelect: () => load(`Sample: ${sample.name}`, sample.stack),
+}));
 const file = ref<File | null>(null);
 const error = ref<string | null>(null);
 
@@ -118,10 +122,16 @@ watch(file, async (chosen) => {
         data-testid="csv-upload"
       />
       <UAlert v-if="error" color="error" variant="soft" icon="i-lucide-circle-x" title="Couldn't read that CSV" :description="error" />
-      <div class="flex flex-wrap gap-2">
-        <UButton color="neutral" variant="outline" icon="i-lucide-flask-conical" label="Sample: all answers C" @click="load('Sample: all answers C', allAs)" />
-        <UButton color="neutral" variant="outline" icon="i-lucide-flask-conical" label="Sample: Ogi Ogas" @click="load('Sample: Ogi Ogas', ogiOgas)" />
-      </div>
+      <UDropdownMenu :items="sampleItems" :content="{ align: 'start' }">
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-flask-conical"
+          trailing-icon="i-lucide-chevron-down"
+          label="Load a sample stack"
+          data-testid="sample-stacks"
+        />
+      </UDropdownMenu>
     </section>
 
     <section class="space-y-2">
