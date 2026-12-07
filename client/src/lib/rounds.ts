@@ -8,10 +8,13 @@ import type { LightState, Question } from "@/types";
 //
 // - Round 1 plays under one think-music bed from its first question to its
 //   safe haven, which takes slot 5's sounds.
-// - The last round takes slots 11–15 and any round between them 6–10, both
-//   lined up on their final question, so a safe haven always sounds like one
-//   and the top prize like the top prize. A round of more than five questions
-//   repeats the first slot of its round to begin with.
+// - The last round takes slots 11–15 and any round between them 6–10, so a
+//   safe haven always sounds like one and the top prize like the top prize.
+//   A round of five or fewer is lined up on its final question, so a short
+//   round skips its lowest slots.
+// - A round of more than five questions, round 1 included, plays its first
+//   three questions on its first three slots, then repeats its fourth slot
+//   until the final question takes the fifth.
 
 export type RoundKind = 1 | 2 | 3;
 
@@ -59,14 +62,14 @@ export function roundPlace(stack: readonly Question[], number: number): RoundPla
   const length = round.length;
   const fromEnd = length - 1 - position;
 
-  if (roundIndex === 0) {
-    const slot = fromEnd === 0 ? 5 : Math.min(position + 1, 4);
-    return { kind: 1, position, length, slot };
-  }
-  const kind: RoundKind = roundIndex === rounds.length - 1 ? 3 : 2;
-  const base = kind === 3 ? 10 : 5;
-  const slot = base + Math.max(1, ROUND_LENGTH - fromEnd);
-  return { kind, position, length, slot };
+  const kind: RoundKind = roundIndex === 0 ? 1 : roundIndex === rounds.length - 1 ? 3 : 2;
+  const base = (kind - 1) * ROUND_LENGTH;
+  // Round 1's earlier questions all share one bed, so they start from its
+  // first slot even when the round is short.
+  const lineUpOnEnd = kind !== 1 && length <= ROUND_LENGTH;
+  const step =
+    fromEnd === 0 ? ROUND_LENGTH : lineUpOnEnd ? ROUND_LENGTH - fromEnd : Math.min(position + 1, ROUND_LENGTH - 1);
+  return { kind, position, length, slot: base + step };
 }
 
 // The cues a question plays, or null where it plays none.

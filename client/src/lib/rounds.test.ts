@@ -32,8 +32,9 @@ describe("rounds", () => {
     expect(slots(stackOf(9, [3, 6, 9]))).toEqual([1, 2, 5, 8, 9, 10, 13, 14, 15]);
   });
 
-  it("repeats a long round's first slot to begin with", () => {
-    expect(slots(stackOf(17, [5, 12, 17]))).toEqual([...range(1, 5), 6, 6, ...range(6, 10), ...range(11, 15)]);
+  it("repeats a long round's fourth slot until its final question", () => {
+    expect(slots(stackOf(17, [5, 12, 17]))).toEqual([...range(1, 5), 6, 7, 8, 9, 9, 9, 10, ...range(11, 15)]);
+    expect(slots(stackOf(19, [7, 12, 19]))).toEqual([1, 2, 3, 4, 4, 4, 5, ...range(6, 10), 11, 12, 13, 14, 14, 14, 15]);
   });
 
   it("goes by number when no safe haven splits the stack", () => {
