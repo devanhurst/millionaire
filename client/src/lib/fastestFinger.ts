@@ -143,20 +143,20 @@ export const SAMPLE_FASTEST_FINGER_QUESTIONS: FastestFingerQuestion[] = [
     text: "Put the following Asian capitals in order, starting in the west.",
     answers: { A: "Tokyo", B: "Beijing", C: "Seoul", D: "Bangkok" },
     order: ["D", "B", "C", "A"],
-    note: "Bangkok, Beijing, Seoul, Tokyo. On the show, 2 of 8 got it right; Bob House was fastest in 5.85 seconds.",
+    note: "Bangkok, Beijing, Seoul, Tokyo.",
   },
   // From the show: Kevin Olmstead's Fastest Finger question, April 2001.
   {
     text: "Put these novelists in order according to their year of birth, starting with the earliest.",
     answers: { A: "Stephen Crane", B: "Joyce Carol Oates", C: "Louis L'Amour", D: "Terry McMillan" },
     order: ["A", "C", "B", "D"],
-    note: "Crane 1871, L'Amour 1908, Oates 1938, McMillan 1951. On the show, 4 of 7 got it right; Kevin Olmstead was fastest in 5.82 seconds.",
+    note: "Crane 1871, L'Amour 1908, Oates 1938, McMillan 1951.",
   },
   // From the show: Tom Hoobler's Fastest Finger question, June 2001.
   {
     text: "Put these world leaders in order by their year of birth, starting with the earliest.",
     answers: { A: "Chiang Kai-shek", B: "John Major", C: "Indira Gandhi", D: "Napoleon Bonaparte" },
     order: ["D", "A", "C", "B"],
-    note: "Napoleon 1769, Chiang 1887, Gandhi 1917, Major 1943. On the show, Tom Hoobler was fastest in 5.80 seconds.",
+    note: "Napoleon 1769, Chiang 1887, Gandhi 1917, Major 1943.",
   },
 ];
