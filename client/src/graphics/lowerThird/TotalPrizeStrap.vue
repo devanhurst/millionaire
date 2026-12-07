@@ -65,8 +65,6 @@ defineProps<{ value: string }>();
   font-size: 102px;
   letter-spacing: 4px;
   color: #eda850;
-  text-shadow:
-    0 0 6px rgb(0 0 0 / 55%),
-    0 0 14px rgb(243 155 28 / 45%);
+  text-shadow: 0 0 6px rgb(0 0 0 / 55%);
 }
 </style>

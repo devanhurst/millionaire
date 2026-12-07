@@ -25,9 +25,9 @@ const confetti = computed(() => {
 
 <template>
   <div class="lights" :class="state.presentation.lights">
-    <ConfettiBurst v-if="confetti" :key="state.presentation.confettiStartedAt ?? 0" />
     <div class="border"></div>
     <div class="brightness"></div>
+    <ConfettiBurst v-if="confetti" :key="state.presentation.confettiStartedAt ?? 0" />
     <div v-if="pulse" :key="pulse" class="pulse"></div>
   </div>
 </template>
