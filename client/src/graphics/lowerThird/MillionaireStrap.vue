@@ -1,18 +1,28 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
 import BurstBand from "./BurstBand.vue";
 
 // The top prize won: in place of the money strap, the contestant's name in a
 // black lozenge over MILLIONAIRE, on a band of the Fastest Finger burst.
-defineProps<{ name: string }>();
+const props = defineProps<{ name: string }>();
+
+// Longer names are shrunk to fit the lozenge.
+const fontSize = computed(() => {
+  const length = props.name.length;
+  if (length >= 30) return 40;
+  if (length >= 24) return 50;
+  if (length >= 18) return 62;
+  return 76;
+});
 </script>
 
 <template>
   <BurstBand class="millionaire-strap">
     <LozengeRow class="row" :line="5">
       <Lozenge class="lozenge" :border="5.5">
-        <div class="name">{{ name }}</div>
+        <div class="name" :style="{ fontSize: `${fontSize}px` }">{{ name }}</div>
       </Lozenge>
     </LozengeRow>
     <div class="title">Millionaire</div>
@@ -40,7 +50,6 @@ defineProps<{ name: string }>();
   justify-content: center;
   align-items: center;
   font-family: "Copperplate";
-  font-size: 76px;
   letter-spacing: 5px;
   text-transform: uppercase;
   white-space: nowrap;
