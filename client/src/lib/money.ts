@@ -45,12 +45,12 @@ function formatter(currency: string): Intl.NumberFormat {
   return found;
 }
 
-// A value as the show writes it: "$64,000", "£500", and whole millions as
-// "€1 MILLION". Pass million: false to write a million as a plain number.
+// A value as the show writes it: "$64,000", "£500". Pass million: true to
+// write whole millions as "€1 MILLION", as the money tree does its top prize.
 export function formatMoney(
   value: number,
   currency: string = state.settings.currency,
-  { million = true }: { million?: boolean } = {},
+  { million = false }: { million?: boolean } = {},
 ): string {
   const format = formatter(currency);
   if (million && value >= 1_000_000 && value % 1_000_000 === 0) {
