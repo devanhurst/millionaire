@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { state } from "@/state/store";
-import { formatMoney } from "@/lib/money";
+import { formatRung } from "@/lib/money";
 import LifelineIcons from "./LifelineIcons.vue";
 
 const currentStep = computed(() => state.game.correctAnswers);
 const steps = computed(() => state.questionStack.filter((question) => question.value !== 0));
-// Only the top prize is written as "$1 MILLION"; a million lower down the
-// tree is a plain number.
-const topPrize = computed(() => Math.max(0, ...steps.value.map((question) => question.value)));
-const amount = (value: number) =>
-  formatMoney(value, state.settings.currency, { million: value === topPrize.value });
+// The final question is the only rung that may read "$1 MILLION".
+const topNumber = computed(() => Math.max(...steps.value.map((question) => question.number)));
 </script>
 
 <template>
@@ -33,7 +30,7 @@ const amount = (value: number) =>
         >
           ◆
         </div>
-        <div class="money-tree--step-amount">{{ amount(question.value) }}</div>
+        <div class="money-tree--step-amount">{{ formatRung(question.value, question.number === topNumber) }}</div>
       </div>
     </div>
   </div>

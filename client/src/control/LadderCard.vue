@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { state } from "@/state/store";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, formatRung } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
 import { pingLifeline, setContestant, setCorrectAnswers, toggleLifeline, toggleMoneyTree } from "@/state/actions";
 import { LIFELINES } from "./lifelines";
@@ -97,7 +97,7 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
           class="size-4 shrink-0"
           :class="number <= won ? 'text-correct' : question.safety ? 'text-secondary' : 'text-dimmed'"
         />
-        <span class="flex-1">{{ formatMoney(question.value) }}</span>
+        <span class="flex-1">{{ formatRung(question.value, number === state.questionStack.length) }}</span>
         <UBadge
           v-if="question.safety && number <= won"
           size="sm"
