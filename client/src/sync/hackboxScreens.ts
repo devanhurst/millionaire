@@ -168,7 +168,14 @@ export function screenWatchKey(game: GameSnapshot): string {
   ]);
 }
 
+// The header is always the member's own name.
 export function audienceScreen(game: GameSnapshot, memberId: string): AudienceScreen {
+  const built = buildScreen(game, memberId);
+  const name = memberName(game, memberId);
+  return name ? { ...built, ui: { ...built.ui, header: { text: name } } } : built;
+}
+
+function buildScreen(game: GameSnapshot, memberId: string): AudienceScreen {
   // The contestant needs their phone no more.
   if (game.fastestFinger.hotSeat === memberId) {
     return screen([textBox("**You're in the hot seat!** Good luck! You won't need your phone again this game.")], "Hot Seat");
