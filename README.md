@@ -61,10 +61,10 @@ the strap, so either can go first.
 Before question 1's lights-down, a button beside it offers **Explain the
 rules**: it starts the rules music, puts the money tree up, and the stage then
 shows the rules' controls, to play in any order or skip. **Climb to the top**
-boxes each rung in turn up to the top prize, which flashes four times before
-the tree empties again; each safe haven shows that level as though it were
+boxes each rung in turn up to the top prize, which flashes four times and
+stays lit; each safe haven shows that level as though it were
 won; and each lifeline can be pinged on the tree. **Finish the rules** clears
-the tree, and lights down ends the rules at any point.
+the tree and fades the music out, and lights down ends the rules at any point.
 The rest is a click away:
 
 - **Answers**: click a hidden answer to show it, and a shown one to lock it in.

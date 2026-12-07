@@ -83,6 +83,7 @@ describe("the next step through a game", () => {
     beforeAll(() =>
       onGameEvent((event) => {
         if (event.type === "sfx" && "cue" in event && event.cue) sounds.push(event.cue);
+        if (event.type === "sfx" && event.action === "fade") sounds.push("fade");
       }),
     );
     beforeEach(() => (sounds.length = 0));
@@ -112,6 +113,7 @@ describe("the next step through a game", () => {
 
       alternateStep.value?.run?.();
       expect(rulesActive.value).toBe(false);
+      expect(sounds).toContain("fade");
       expect(alternateStep.value?.label).toBe("Explain the rules");
     });
 
