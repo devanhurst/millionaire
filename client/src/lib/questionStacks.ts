@@ -1,25 +1,5 @@
 import type { Question } from "@/types";
 
-export const allAs: Question[] = [
-  100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000,
-  250000, 500000, 1000000,
-].map((value, index) => ({
-  number: index + 1,
-  value,
-  safety: value === 1000 || value === 32000 || value === 1000000,
-  text: `Which of the following equations is equal to 42.`,
-  answers: {
-    A: "100 - 48",
-    B: "40 + 3",
-    C: "6 x 7",
-    D: "86 / 2",
-  },
-  correctAnswer: "C",
-  fiftyFifty: "D",
-  questionNote: "The answer is to this question is 42.",
-  answerNote: "A: 52, B: 43, C: 42, D: 43",
-}));
-
 export const ogiOgas: Question[] = [
   {
     number: 1,

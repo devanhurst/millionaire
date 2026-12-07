@@ -13,7 +13,7 @@ import {
 } from "@/state/actions";
 import { CURRENCIES, formatMoney } from "@/lib/money";
 import { questionsFromCsv, questionsToCsv } from "@/lib/loadCsv";
-import { allAs, ogiOgas } from "@/lib/questionStacks";
+import { ogiOgas } from "@/lib/questionStacks";
 import type { Question } from "@/types";
 import { hideCorrect } from "./useHideCorrect";
 import QuestionEditor from "./QuestionEditor.vue";
@@ -122,7 +122,6 @@ watch(file, async (chosen) => {
       />
       <UAlert v-if="error" color="error" variant="soft" icon="i-lucide-circle-x" title="Couldn't read that CSV" :description="error" />
       <div class="flex flex-wrap gap-2">
-        <UButton color="neutral" variant="outline" icon="i-lucide-flask-conical" label="Sample: all answers C" @click="load('Sample: all answers C', allAs)" />
         <UButton color="neutral" variant="outline" icon="i-lucide-flask-conical" label="Sample: Ogi Ogas" @click="load('Sample: Ogi Ogas', ogiOgas)" />
       </div>
     </section>
