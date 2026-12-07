@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { lockAnswer, newGame, showAllAnswers, useFiftyFifty, walkAway } from "@/state/actions";
-import { alternateStep, nextHiddenAnswer, nextStep } from "./useShowFlow";
+import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, showRulesSafeHaven, showAllAnswers, useFiftyFifty, walkAway } from "@/state/actions";
+import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
 
@@ -87,35 +87,38 @@ describe("the next step through a game", () => {
     );
     beforeEach(() => (sounds.length = 0));
 
-    it("is offered beside lights down, and walks the climb and each safe haven", () => {
+    it("is offered beside lights down, and leaves lights down next", () => {
       expect(nextStep.value.label).toBe("Lights down");
       expect(alternateStep.value?.label).toBe("Explain the rules");
       alternateStep.value?.run?.();
       expect(sounds).toEqual(["soundboard:explain-the-rules"]);
-      expect(state.presentation.rules.active).toBe(true);
+      expect(rulesActive.value).toBe(true);
       expect(state.presentation.moneyTreeVisible).toBe(true);
-
-      expect(nextStep.value.label).toBe("Climb the money tree");
-      expect(alternateStep.value?.label).toBe("Lights down");
-      run();
-      expect(state.presentation.rules.climbStartedAt).not.toBeNull();
-      expect(nextStep.value.label).toBe("Safe haven: $1,000");
-      run();
-      expect(state.presentation.rules).toMatchObject({ climbStartedAt: null, safeHaven: 5 });
-      expect(nextStep.value.label).toBe("Safe haven: $32,000");
-      run();
-      expect(state.presentation.rules.safeHaven).toBe(10);
-      expect(nextStep.value.label).toBe("Finish the rules");
-      run();
-      expect(state.presentation.rules.active).toBe(false);
       expect(nextStep.value.label).toBe("Lights down");
+      expect(alternateStep.value?.label).toBe("Finish the rules");
+    });
+
+    it("plays the tree's animations in any order", () => {
+      alternateStep.value?.run?.();
+      showRulesSafeHaven(10);
+      expect(state.presentation.rules).toMatchObject({ climbStartedAt: null, safeHaven: 10 });
+      climbMoneyTree();
+      expect(state.presentation.rules.climbStartedAt).not.toBeNull();
+      expect(state.presentation.rules.safeHaven).toBeNull();
+      showRulesSafeHaven(5);
+      clearRulesTree();
+      expect(state.presentation.rules).toEqual({ active: true, climbStartedAt: null, safeHaven: null });
+      expect(rulesSafeHavens().map((question) => question.number)).toEqual([5, 10]);
+
+      alternateStep.value?.run?.();
+      expect(rulesActive.value).toBe(false);
       expect(alternateStep.value?.label).toBe("Explain the rules");
     });
 
     it("ends when the lights go down", () => {
       alternateStep.value?.run?.();
+      climbMoneyTree();
       run();
-      alternateStep.value?.run?.();
       expect(sounds).toContain("lights-down:1");
       expect(state.presentation.rules.active).toBe(false);
       expect(alternateStep.value).toBeNull();

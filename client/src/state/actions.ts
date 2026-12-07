@@ -96,6 +96,13 @@ export function showRulesSafeHaven(number: number) {
   });
 }
 
+// The tree empties again, and the rules carry on.
+export function clearRulesTree() {
+  mutate((draft) => {
+    draft.presentation.rules = { active: true, climbStartedAt: null, safeHaven: null };
+  });
+}
+
 // Back to the game's own tree. The music plays on until the lights go down.
 export function finishRules() {
   mutate((draft) => {
