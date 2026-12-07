@@ -59,12 +59,12 @@ correct answer, clearing the money strap and the next question's lights-down are
 independent: the big button offers lights down, and a button beside it clears
 the strap, so either can go first.
 Before question 1's lights-down, a button beside it offers **Explain the
-rules**: it starts the rules music, puts the money tree up, and the big button
-then walks the host's explanation. **Climb the money tree** boxes each rung in
-turn up to the top prize, which flashes four times before the tree empties
-again; each **Safe haven** step then shows that level as though it were won.
-**Finish the rules** clears the tree, and lights down ends the rules at any
-point.
+rules**: it starts the rules music, puts the money tree up, and the stage then
+shows the rules' controls, to play in any order or skip. **Climb to the top**
+boxes each rung in turn up to the top prize, which flashes four times before
+the tree empties again; each safe haven shows that level as though it were
+won; and each lifeline can be pinged on the tree. **Finish the rules** clears
+the tree, and lights down ends the rules at any point.
 The rest is a click away:
 
 - **Answers**: click a hidden answer to show it, and a shown one to lock it in.

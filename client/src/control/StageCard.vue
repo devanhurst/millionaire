@@ -16,8 +16,10 @@ import {
   lifelineUsedThisQuestion,
   nextHiddenAnswer,
   nextStep,
+  rulesActive,
 } from "./useShowFlow";
 import LifelineControls from "./LifelineControls.vue";
+import RulesControls from "./RulesControls.vue";
 import { hideCorrect } from "./useHideCorrect";
 
 const question = computed(() => state.question);
@@ -89,7 +91,7 @@ const answerNoteShown = computed(
           >
             Q{{ current.number }} · {{ formatMoney(current.value) }}
           </UBadge>
-          <span v-else class="text-sm text-muted">No question on screen</span>
+          <span v-else-if="!rulesActive" class="text-sm text-muted">No question on screen</span>
           <UBadge
             v-if="question.walkedAway && !question.answerRevealed"
             color="warning"
@@ -207,6 +209,8 @@ const answerNoteShown = computed(
 
         <LifelineControls />
       </template>
+
+      <RulesControls v-else-if="rulesActive" />
 
       <div v-else class="py-10 flex flex-col items-center gap-2">
         <UIcon name="i-lucide-tv-minimal" class="size-10 text-dimmed" />

@@ -3,12 +3,9 @@ import { state } from "@/state/store";
 import { OPTION_LETTERS, type Lifeline, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
 import {
-  climbMoneyTree,
   explainTheRules,
   finishRules,
   rulesAvailable,
-  rulesSafeHavens,
-  showRulesSafeHaven,
   fireNextQuestion,
   killQuestion,
   lightsDown,
@@ -100,47 +97,25 @@ const EXPLAIN_RULES: Step = {
   run: explainTheRules,
 };
 
-// Explain the Rules, once started: climb the tree, show each safe haven, finish.
-function rulesStep(): Step {
-  const { climbStartedAt, safeHaven } = state.presentation.rules;
-  const top = state.questionStack[state.questionStack.length - 1];
-  if (climbStartedAt === null && safeHaven === null) {
-    return {
-      label: "Climb the money tree",
-      detail: `${state.questionStack.length} questions away from ${formatMoney(top?.value ?? 0)}`,
-      icon: "i-lucide-trending-up",
-      color: "primary",
-      run: climbMoneyTree,
-    };
-  }
-  const haven = rulesSafeHavens().find((question) => question.number > (safeHaven ?? 0));
-  if (haven) {
-    return {
-      label: `Safe haven: ${formatMoney(haven.value)}`,
-      detail: `Question ${haven.number}`,
-      icon: "i-lucide-shield-check",
-      color: "primary",
-      run: () => showRulesSafeHaven(haven.number),
-    };
-  }
-  return {
-    label: "Finish the rules",
-    detail: "Clear the money tree",
-    icon: "i-lucide-check",
-    color: "primary",
-    run: finishRules,
-  };
-}
+const FINISH_RULES: Step = {
+  label: "Finish the rules",
+  detail: "Clear the money tree",
+  icon: "i-lucide-check",
+  color: "primary",
+  run: finishRules,
+};
 
-const rulesActive = () => state.presentation.rules?.active && rulesAvailable();
+// While the rules are explained, the stage shows their controls, which play in
+// any order. Lights down stays the next step and ends them.
+export const rulesActive = computed(() => !!state.presentation.rules?.active && rulesAvailable());
 
 // The other of those two, offered beside the next step so either can go first.
-// Before question 1, the rules are offered beside lights down, and lights down
-// stays beside them while they run.
+// Before question 1, the rules are offered beside lights down, and finishing
+// them while they run.
 export const alternateStep = computed<Step | null>(() => {
   if (strapAndLightsPending.value && lightsDownPending()) return CLEAR_STRAP;
   if (!rulesAvailable() || !lightsDownPending()) return null;
-  return rulesActive() ? lightsDownStep() : EXPLAIN_RULES;
+  return rulesActive.value ? FINISH_RULES : EXPLAIN_RULES;
 });
 
 // The one thing the producer most likely does next, for the big button and the
@@ -166,7 +141,6 @@ export const nextStep = computed<Step>(() => {
         color: "neutral",
       };
     }
-    if (rulesActive()) return rulesStep();
     if (lightsDownPending()) return lightsDownStep();
     return {
       label: `Fire question ${next.number}`,
