@@ -152,4 +152,11 @@ export const SAMPLE_FASTEST_FINGER_QUESTIONS: FastestFingerQuestion[] = [
     order: ["A", "C", "B", "D"],
     note: "Crane 1871, L'Amour 1908, Oates 1938, McMillan 1951. On the show, 4 of 7 got it right; Kevin Olmstead was fastest in 5.82 seconds.",
   },
+  // From the show: Tom Hoobler's Fastest Finger question, June 2001.
+  {
+    text: "Put these world leaders in order by their year of birth, starting with the earliest.",
+    answers: { A: "Chiang Kai-shek", B: "John Major", C: "Indira Gandhi", D: "Napoleon Bonaparte" },
+    order: ["D", "A", "C", "B"],
+    note: "Napoleon 1769, Chiang 1887, Gandhi 1917, Major 1943. On the show, Tom Hoobler was fastest in 5.80 seconds.",
+  },
 ];
