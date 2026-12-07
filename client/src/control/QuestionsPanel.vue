@@ -24,6 +24,10 @@ const currencyItems = CURRENCIES.map(({ code, name }) => ({
   value: code,
   label: `${formatMoney(1000, code)} · ${name} (${code})`,
 }));
+const sampleItems = sampleStacks.map((sample) => ({
+  label: sample.name,
+  onSelect: () => load(`Sample: ${sample.name}`, sample.stack),
+}));
 const file = ref<File | null>(null);
 const error = ref<string | null>(null);
 
@@ -121,17 +125,16 @@ watch(file, async (chosen) => {
         data-testid="csv-upload"
       />
       <UAlert v-if="error" color="error" variant="soft" icon="i-lucide-circle-x" title="Couldn't read that CSV" :description="error" />
-      <div class="flex flex-wrap gap-2">
+      <UDropdownMenu :items="sampleItems" :content="{ align: 'start' }">
         <UButton
-          v-for="sample in sampleStacks"
-          :key="sample.name"
           color="neutral"
           variant="outline"
           icon="i-lucide-flask-conical"
-          :label="`Sample: ${sample.name}`"
-          @click="load(`Sample: ${sample.name}`, sample.stack)"
+          trailing-icon="i-lucide-chevron-down"
+          label="Load a sample stack"
+          data-testid="sample-stacks"
         />
-      </div>
+      </UDropdownMenu>
     </section>
 
     <section class="space-y-2">
