@@ -40,7 +40,7 @@ defineProps<{ value: string }>();
 
 /* The right side's colours fade in across the middle, with no seam. */
 .money-strap--right {
-  mask-image: linear-gradient(to right, transparent 40%, black 60%);
+  mask-image: linear-gradient(to right, transparent 42%, black 60%);
 }
 
 /* Centred on the frame, as the strap sits a little right of centre. */
