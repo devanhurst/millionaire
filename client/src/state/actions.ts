@@ -104,11 +104,14 @@ export function clearRulesTree() {
   });
 }
 
-// Back to the game's own tree. The music plays on until the lights go down.
+// Back to the game's own tree, as the rules music fades away.
+export const RULES_FADE_MS = 3000;
+
 export function finishRules() {
   mutate((draft) => {
     draft.presentation.rules = defaultRulesState();
   });
+  sfx({ action: "fade", ms: RULES_FADE_MS });
 }
 
 export function killQuestion() {

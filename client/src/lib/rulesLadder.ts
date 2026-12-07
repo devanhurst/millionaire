@@ -8,7 +8,7 @@ export interface LadderLook {
 }
 
 // The climb boxes each rung in turn, bottom to top. The top prize then
-// flashes four times (off, on) and the tree empties again.
+// flashes four times (off, on) and stays boxed until the host moves on.
 export const CLIMB_STEP_MS = 250;
 export const FLASH_MS = 250;
 export const FLASHES = 4;
@@ -29,5 +29,5 @@ export function rulesLadder(rules: RulesState, top: number, now: number): Ladder
 
   const flash = Math.floor((elapsed - top * CLIMB_STEP_MS) / FLASH_MS);
   if (flash < FLASHES * 2) return { reached: top, boxed: flash % 2 === 1 };
-  return { reached: 0, boxed: false };
+  return { reached: top, boxed: true };
 }
