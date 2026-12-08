@@ -8,6 +8,7 @@ import {
   lockAnswer,
   showAllAnswers,
   toggleAnswerVisibility,
+  unlockAnswer,
   walkAway,
 } from "@/state/actions";
 import {
@@ -43,7 +44,8 @@ function tileState(letter: OptionLetter): TileState {
 function clickTile(letter: OptionLetter) {
   const tile = tileState(letter);
   if (tile === "hidden") toggleAnswerVisibility(letter);
-  else if (tile === "shown" || tile === "locked") lockAnswer(letter);
+  else if (tile === "shown") lockAnswer(letter);
+  else if (tile === "locked") unlockAnswer();
 }
 
 const TILE_CLASSES: Record<TileState, string> = {
@@ -59,7 +61,7 @@ const TILE_HINTS: Record<TileState, string> = {
   hidden: "Click to show",
   eliminated: "Removed by 50:50",
   shown: "Click to lock in",
-  locked: "Locked in",
+  locked: "Click to deselect",
   correct: "Correct",
   wrong: "Wrong",
 };

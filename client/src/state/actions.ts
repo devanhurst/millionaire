@@ -151,6 +151,18 @@ export function lockAnswer(letter: OptionLetter) {
   if (finalAnswer) sfx({ action: "play", cue: finalAnswer });
 }
 
+// The contestant changes their mind: the lock comes off and the think music
+// starts again. Round 1's later questions never left their shared bed.
+export function unlockAnswer() {
+  const { answerRevealed, walkedAway, lockedAnswer, question } = state.question;
+  if (!question || !lockedAnswer || answerRevealed || walkedAway) return;
+  mutate((draft) => {
+    draft.question.lockedAnswer = null;
+  });
+  const { finalAnswer, thinkMusic } = cuesFor(question.number);
+  if (finalAnswer && thinkMusic) sfx({ action: "bed", cue: thinkMusic });
+}
+
 // The contestant takes the money: the music fades, and the host reveals the
 // answer afterwards, with no sound.
 export const WALK_AWAY_FADE_MS = 3000;
