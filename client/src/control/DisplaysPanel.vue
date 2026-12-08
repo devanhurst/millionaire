@@ -24,6 +24,10 @@ const remoteLink = (slug: string) =>
   `${publicBase}/view/${slug}?room=${room.value.code}&key=${room.value.displayKeys?.[slug] ?? ""}` +
   backgroundQuery(background.value, false);
 
+// A simplified 16:9 window without an address bar, like the preview's.
+const openWindow = (slug: string) =>
+  window.open(localPath(slug), `millionaire-${slug}`, "popup,width=960,height=540");
+
 async function copy(text: string, what: string) {
   try {
     await navigator.clipboard.writeText(text);
@@ -89,8 +93,7 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
             variant="ghost"
             icon="i-lucide-external-link"
             aria-label="Open"
-            :to="localPath(link.slug)"
-            target="_blank"
+            @click="openWindow(link.slug)"
           />
         </li>
       </ul>
