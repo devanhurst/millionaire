@@ -111,18 +111,20 @@ const questionState = computed(() =>
 .details {
   flex: 1;
   display: flex;
-  gap: 30px;
+  flex-direction: column;
+  gap: 20px;
   padding: 0 30px 30px;
   min-width: 0;
 }
 
 .info {
-  flex: 1;
+  flex: none;
   min-width: 0;
 }
 
 .lifelines {
-  flex: 0 1 auto;
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
