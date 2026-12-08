@@ -117,12 +117,12 @@ const questionState = computed(() =>
 }
 
 .info {
-  width: 760px;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
 }
 
 .lifelines {
-  flex: 1;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
