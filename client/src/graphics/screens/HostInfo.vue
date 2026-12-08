@@ -23,14 +23,18 @@ const lockedAnswerInfoClass = computed(() => {
 <template>
   <div class="host-info">
     <div class="host-info-grid">
-      <div class="host-info-panel questions-away">{{ stats.questionsAway }} Q Away</div>
-      <div class="host-info-panel playing-for">Q For: {{ money(stats.playingFor ?? 0) }}</div>
-      <div class="host-info-panel got">Got: {{ money(stats.banked) }}</div>
-      <div class="host-info-panel lose">Lose: {{ money(stats.guaranteed) }}</div>
-      <div class="host-info-panel risk">Risk: {{ money(stats.atRisk) }}</div>
-      <div class="host-info-panel answer" :class="lockedAnswerInfoClass">
-        {{ lockedAnswerInfoClass === "incorrect" ? questionState.question?.correctAnswer : "" }}
+      <div class="host-info-panel questions-away">
+        {{ stats.questionsAway }} {{ stats.questionsAway === 1 ? "question" : "questions" }} away
       </div>
+      <div class="host-info-panel won">Won {{ money(stats.banked) }}</div>
+      <div class="host-info-cell">
+        <div class="answer" :class="lockedAnswerInfoClass">
+          {{ lockedAnswerInfoClass === "incorrect" ? questionState.question?.correctAnswer : "" }}
+        </div>
+      </div>
+      <div class="host-info-panel playing-for">Playing for {{ money(stats.playingFor ?? 0) }}</div>
+      <div class="host-info-panel lose">{{ money(stats.guaranteed) }} if incorrect</div>
+      <div class="host-info-panel risk">{{ money(stats.atRisk) }} at risk</div>
     </div>
     <div class="host-info-row">
       <div v-if="questionState.question?.questionNote" class="host-info-panel note">
@@ -84,10 +88,12 @@ const lockedAnswerInfoClass = computed(() => {
 }
 
 .playing-for {
-  background-color: orange;
+  background-color: gold;
+  color: black;
+  text-shadow: none;
 }
 
-.got {
+.won {
   background-color: green;
 }
 
@@ -99,8 +105,24 @@ const lockedAnswerInfoClass = computed(() => {
   background-color: #2a9fd6;
 }
 
+.host-info-cell {
+  margin: 5px;
+  height: 2.6em;
+  font-size: 2.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .answer {
-  background-color: blue;
+  width: 1.8em;
+  height: 1.8em;
+  background-color: grey;
+  color: white;
+  text-shadow: 0 0 3px black;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .answer.correct {
