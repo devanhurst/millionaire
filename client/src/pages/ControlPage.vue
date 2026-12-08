@@ -5,7 +5,7 @@ import { startControl, state } from "@/state/store";
 import { useRelayHost } from "@/sync/relayHost";
 import { useHackboxHost } from "@/sync/hackboxHost";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
-import { lockAnswer, newGame, sfx, toggleAnswerVisibility, toggleMoneyTree } from "@/state/actions";
+import { lockAnswer, newGame, sfx, toggleAnswerVisibility, toggleMoneyTree, unlockAnswer } from "@/state/actions";
 import StageCard from "@/control/StageCard.vue";
 import FastestFingerCard from "@/control/FastestFingerCard.vue";
 import LadderCard from "@/control/LadderCard.vue";
@@ -72,7 +72,8 @@ const modes = [
 
 function answerKey(letter: OptionLetter) {
   if (fastestFinger.value || !answersLockable.value) return;
-  if (state.question.answerVisibility[letter]) lockAnswer(letter);
+  if (state.question.lockedAnswer === letter) unlockAnswer();
+  else if (state.question.answerVisibility[letter]) lockAnswer(letter);
   else toggleAnswerVisibility(letter);
 }
 
