@@ -67,8 +67,10 @@ const lockedAnswerInfoClass = computed(() => {
   margin: 5px;
 }
 
-.host-info-grid > * {
+.host-info-grid > .host-info-panel,
+.host-info-grid > .host-info-cell {
   margin: 0;
+  width: auto;
   min-width: 0;
 }
 
