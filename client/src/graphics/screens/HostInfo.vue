@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { formatMoney } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
 import type { GameState, Question, QuestionState } from "@/types";
 
@@ -9,6 +10,7 @@ const props = defineProps<{
   gameState: GameState;
 }>();
 
+const money = (value: number) => formatMoney(value);
 const stats = computed(() => ladderStats(props.questionStack, props.gameState.correctAnswers));
 
 const lockedAnswerInfoClass = computed(() => {
@@ -20,17 +22,15 @@ const lockedAnswerInfoClass = computed(() => {
 
 <template>
   <div class="host-info">
-    <div class="host-info-row">
-      <div class="host-info-panel questions-away">⬆ {{ stats.questionsAway }} Questions</div>
-      <div class="host-info-panel walk-away">💰 {{ stats.banked }}</div>
+    <div class="host-info-grid">
+      <div class="host-info-panel questions-away">{{ stats.questionsAway }} Q Away</div>
+      <div class="host-info-panel playing-for">Q For: {{ money(stats.playingFor ?? 0) }}</div>
+      <div class="host-info-panel got">Got: {{ money(stats.banked) }}</div>
+      <div class="host-info-panel lose">Lose: {{ money(stats.guaranteed) }}</div>
+      <div class="host-info-panel risk">Risk: {{ money(stats.atRisk) }}</div>
       <div class="host-info-panel answer" :class="lockedAnswerInfoClass">
         {{ lockedAnswerInfoClass === "incorrect" ? questionState.question?.correctAnswer : "" }}
       </div>
-    </div>
-    <div class="host-info-row">
-      <div class="host-info-panel win-if-correct">✔ {{ stats.playingFor }}</div>
-      <div class="host-info-panel win-if-incorrect">𝗫 {{ stats.guaranteed }}</div>
-      <div class="host-info-panel lose-if-incorrect">⬇ {{ stats.atRisk }}</div>
     </div>
     <div class="host-info-row">
       <div v-if="questionState.question?.questionNote" class="host-info-panel note">
@@ -56,6 +56,11 @@ const lockedAnswerInfoClass = computed(() => {
   flex-direction: column;
 }
 
+.host-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .host-info-row {
   display: flex;
   flex-direction: row;
@@ -64,8 +69,8 @@ const lockedAnswerInfoClass = computed(() => {
 .host-info-panel {
   width: 100%;
   margin: 5px;
-  font-size: 1.5em;
-  height: 3em;
+  font-size: 2.2em;
+  height: 2.6em;
   color: white;
   text-shadow: 0 0 3px black;
   display: flex;
@@ -78,20 +83,20 @@ const lockedAnswerInfoClass = computed(() => {
   background-color: blue;
 }
 
-.walk-away {
+.playing-for {
   background-color: orange;
 }
 
-.win-if-correct {
-  background-color: lightgreen;
+.got {
+  background-color: green;
 }
 
-.win-if-incorrect {
+.lose {
   background-color: red;
 }
 
-.lose-if-incorrect {
-  background-color: lightblue;
+.risk {
+  background-color: #2a9fd6;
 }
 
 .answer {
