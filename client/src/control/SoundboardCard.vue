@@ -40,7 +40,7 @@ watch(playHere, (value) => localStorage.setItem(PLAY_HERE_KEY, String(value)));
         @click="sfx({ action: 'play', cue: sound.cue })"
       />
     </div>
-    <div v-if="playHere" class="flex items-center gap-2 mt-3">
+    <div class="flex items-center gap-2 mt-3">
       <UIcon name="i-lucide-volume-2" class="size-5 shrink-0" />
       <USlider v-model="volume" :min="0" :max="1" :step="0.01" aria-label="Volume" />
       <span class="text-xs tabular-nums w-9 text-right">{{ Math.round(volume * 100) }}%</span>
