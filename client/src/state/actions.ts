@@ -392,6 +392,12 @@ export function setCurrencySymbol(symbol: string) {
   });
 }
 
+export function setVolume(volume: number) {
+  mutate((draft) => {
+    draft.settings.volume = Math.min(1, Math.max(0, volume));
+  });
+}
+
 export function loadQuestionStack(stack: Question[]) {
   mutate((draft) => {
     draft.questionStack = renumber(structuredClone(toRaw(stack)));

@@ -177,6 +177,8 @@ export interface FastestFingerState {
 export interface SettingsState {
   // Written before every value, as the host typed it, e.g. "$" or "£".
   currencySymbol: string;
+  // Master volume, 0–1, for every screen that plays sound, local or remote.
+  volume: number;
 }
 
 export interface GameSnapshot {

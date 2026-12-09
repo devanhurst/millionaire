@@ -17,6 +17,7 @@ export const DEFAULT_CURRENCY_SYMBOL = "$";
 
 export const defaultSettingsState = (): SettingsState => ({
   currencySymbol: DEFAULT_CURRENCY_SYMBOL,
+  volume: 1,
 });
 
 export const defaultGameState = (): GameState => ({

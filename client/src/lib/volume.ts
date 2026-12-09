@@ -1,18 +1,6 @@
-import { ref, watch } from "vue";
+import { computed } from "vue";
+import { state } from "@/state/store";
 
-const VOLUME_KEY = "millionaire:volume";
-
-function load(): number {
-  const stored = Number(localStorage.getItem(VOLUME_KEY));
-  return localStorage.getItem(VOLUME_KEY) !== null && stored >= 0 && stored <= 1 ? stored : 1;
-}
-
-// Per-browser master volume (0–1) for sound played in this tab. Shared by the
-// slider and every sound player, and synced across tabs via storage events.
-export const volume = ref(load());
-
-watch(volume, (value) => localStorage.setItem(VOLUME_KEY, String(value)));
-
-window.addEventListener("storage", (event) => {
-  if (event.key === VOLUME_KEY) volume.value = load();
-});
+// The master volume (0–1): set from the control page and carried in the game
+// state, so every screen playing sound follows it, local or remote.
+export const volume = computed(() => state.settings.volume ?? 1);
