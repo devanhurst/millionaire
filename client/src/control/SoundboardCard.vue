@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { sfx } from "@/state/actions";
+import { setVolume, sfx } from "@/state/actions";
 import SoundPlayer from "@/graphics/SoundPlayer.vue";
+import { volume } from "@/lib/volume";
 
 const SOUNDS = [
   { cue: "soundboard:last-night", label: "Last night on…", icon: "i-lucide-history" },
@@ -38,6 +39,11 @@ watch(playHere, (value) => localStorage.setItem(PLAY_HERE_KEY, String(value)));
         class="justify-start"
         @click="sfx({ action: 'play', cue: sound.cue })"
       />
+    </div>
+    <div class="flex items-center gap-2 mt-3">
+      <UIcon name="i-lucide-volume-2" class="size-5 shrink-0" />
+      <USlider :model-value="volume" :min="0" :max="1" :step="0.01" aria-label="Master volume" @update:model-value="setVolume(Number($event))" />
+      <span class="text-xs tabular-nums w-9 text-right">{{ Math.round(volume * 100) }}%</span>
     </div>
     <SoundPlayer v-if="playHere" />
   </UCard>
