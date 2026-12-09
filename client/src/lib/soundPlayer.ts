@@ -1,5 +1,7 @@
+import { watch } from "vue";
 import type { SfxAction } from "@/types";
 import { SOUND_CUES } from "./soundCues";
+import { volume } from "./volume";
 
 function cueUrl(cue: string): string | null {
   const file = SOUND_CUES[cue];
@@ -31,6 +33,7 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
     }
     const audio = new Audio(url);
     audio.loop = loop;
+    audio.volume = volume.value;
     playing.add(audio);
     audio.addEventListener("ended", () => playing.delete(audio));
     audio.play().catch((error: DOMException) => {
@@ -39,6 +42,12 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
       onBlockedChange(true);
     });
   }
+
+  // Live volume changes apply to anything already playing, except mid-fade.
+  const stopWatchingVolume = watch(volume, (value) => {
+    if (fadeTimer) return;
+    for (const audio of playing) audio.volume = value;
+  });
 
   let fadeTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -122,6 +131,7 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
   }
 
   function dispose() {
+    stopWatchingVolume();
     stopAll();
     preloaded.length = 0;
   }
