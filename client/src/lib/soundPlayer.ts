@@ -14,29 +14,59 @@ function cueUrl(cue: string): string | null {
 export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
   const playing = new Set<HTMLAudioElement>();
   const blocked = new Set<HTMLAudioElement>();
-  const preloaded: HTMLAudioElement[] = [];
+  const leaving = new Set<HTMLAudioElement>();
+  // Warmed-up elements waiting for their cue. Reusing one skips the fetch and
+  // decode a fresh `new Audio()` would pay after `play()`, which is most of
+  // the silence between one sound and the next.
+  const idle = new Map<string, HTMLAudioElement[]>();
   let lastBed: string | null = null;
+  let disposed = false;
 
-  for (const url of new Set(Object.keys(SOUND_CUES).map(cueUrl))) {
-    if (!url) continue;
+  function warm(url: string): HTMLAudioElement {
     const audio = new Audio();
     audio.preload = "auto";
     audio.src = url;
-    preloaded.push(audio);
+    return audio;
   }
 
-  function start(cue: string, loop: boolean) {
+  for (const url of new Set(Object.keys(SOUND_CUES).map(cueUrl))) {
+    if (url) idle.set(url, [warm(url)]);
+  }
+
+  function release(audio: HTMLAudioElement) {
+    audio.onended = null;
+    audio.pause();
+    playing.delete(audio);
+    leaving.delete(audio);
+    if (blocked.delete(audio) && !blocked.size) onBlockedChange(false);
+    if (disposed) {
+      audio.removeAttribute("src");
+      audio.load();
+      return;
+    }
+    audio.loop = false;
+    audio.currentTime = 0;
+    const url = audio.dataset.url!;
+    const list = idle.get(url) ?? [];
+    list.push(audio);
+    idle.set(url, list);
+  }
+
+  // Starts a cue and resolves once it is audibly playing (or has been blocked).
+  function start(cue: string, loop: boolean): Promise<void> {
     const url = cueUrl(cue);
     if (!url) {
       console.warn(`Unknown sound cue: ${cue}`);
-      return;
+      return Promise.resolve();
     }
-    const audio = new Audio(url);
+    const audio = idle.get(url)?.pop() ?? warm(url);
+    audio.dataset.url = url;
     audio.loop = loop;
     audio.volume = volume.value;
+    audio.currentTime = 0;
     playing.add(audio);
-    audio.addEventListener("ended", () => playing.delete(audio));
-    audio.play().catch((error: DOMException) => {
+    audio.onended = () => release(audio);
+    return audio.play().catch((error: DOMException) => {
       if (error.name !== "NotAllowedError" || !playing.has(audio)) return;
       blocked.add(audio);
       onBlockedChange(true);
@@ -56,64 +86,67 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
     fadeTimer = null;
   }
 
+  // Ramps `fading` down to silence over `ms`, then releases them.
+  function ramp(fading: HTMLAudioElement[], ms: number, step: number, done: () => void) {
+    const from = fading.map((audio) => audio.volume);
+    const startedAt = performance.now();
+    const timer = setInterval(() => {
+      const left = Math.max(0, 1 - (performance.now() - startedAt) / ms);
+      fading.forEach((audio, i) => (audio.volume = from[i] * left));
+      if (left > 0) return;
+      clearInterval(timer);
+      for (const audio of fading) release(audio);
+      done();
+    }, step);
+    return timer;
+  }
+
   // Ramps everything playing down to silence, then stops it. A sound started
   // during the fade isn't part of it.
   function fadeAll(ms: number) {
     cancelFade();
-    const fading = [...playing].map((audio) => ({ audio, from: audio.volume }));
-    const startedAt = performance.now();
-    fadeTimer = setInterval(() => {
-      const left = Math.max(0, 1 - (performance.now() - startedAt) / ms);
-      for (const { audio, from } of fading) audio.volume = from * left;
-      if (left > 0) return;
-      cancelFade();
-      for (const { audio } of fading) stop(audio);
-    }, 50);
+    fadeTimer = ramp([...playing], ms, 50, cancelFade);
     lastBed = null;
-  }
-
-  function stop(audio: HTMLAudioElement) {
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
-    playing.delete(audio);
-    if (blocked.delete(audio) && !blocked.size) onBlockedChange(false);
   }
 
   function stopAll() {
     cancelFade();
-    for (const audio of playing) {
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.load();
+    for (const audio of [...playing, ...leaving]) release(audio);
+  }
+
+  // Replaces everything playing with a new cue without a gap: the new sound
+  // starts first, and the old ones fade out over a few milliseconds only once
+  // it is audible, so the two overlap instead of leaving silence between them.
+  const HANDOFF_MS = 40;
+  function replace(cue: string, loop: boolean) {
+    cancelFade();
+    const old = [...playing];
+    for (const audio of old) {
+      playing.delete(audio);
+      leaving.add(audio);
     }
-    playing.clear();
-    if (blocked.size) {
-      blocked.clear();
-      onBlockedChange(false);
-    }
+    const started = start(cue, loop);
+    void started.then(() => {
+      const still = old.filter((audio) => leaving.has(audio));
+      if (still.length) ramp(still, HANDOFF_MS, 5, () => {});
+    });
   }
 
   function handle(sfx: SfxAction) {
     switch (sfx.action) {
       case "sting":
-        start(sfx.cue, false);
+        void start(sfx.cue, false);
         return;
       case "play":
-        stopAll();
-        start(sfx.cue, false);
+        replace(sfx.cue, false);
         return;
       case "bed":
-        stopAll();
-        start(sfx.cue, true);
+        replace(sfx.cue, true);
         lastBed = sfx.cue;
         return;
       case "resume-bed":
-        if (sfx.cue) {
-          stopAll();
-          start(sfx.cue, false);
-        }
-        if (lastBed) start(lastBed, true);
+        if (sfx.cue) replace(sfx.cue, false);
+        if (lastBed) void start(lastBed, true);
         return;
       case "stop":
         stopAll();
@@ -132,8 +165,15 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
 
   function dispose() {
     stopWatchingVolume();
+    disposed = true;
     stopAll();
-    preloaded.length = 0;
+    for (const list of idle.values()) {
+      for (const audio of list) {
+        audio.removeAttribute("src");
+        audio.load();
+      }
+    }
+    idle.clear();
   }
 
   return { handle, unblock, dispose };
