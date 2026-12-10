@@ -69,7 +69,7 @@ export const defaultRulesState = (): RulesState => ({
 
 export const defaultRoomState = (): RoomState => ({
   code: null,
-  displayKeys: null,
+  hostKey: null,
   online: false,
   status: "offline",
   error: null,

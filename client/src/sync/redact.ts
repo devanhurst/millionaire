@@ -11,7 +11,7 @@ const BLANK_ANSWERS: Record<OptionLetter, string> = { A: "", B: "", C: "", D: ""
 // someone answer as another member.
 export function displayState(game: GameSnapshot, graphic: string): GameSnapshot {
   const copy = structuredClone(game);
-  copy.room.displayKeys = null;
+  copy.room.hostKey = null;
   copy.askTheAudience.votes = {};
   copy.audience.roster = [];
   const host = graphic === HOST_GRAPHIC;

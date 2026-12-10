@@ -2,7 +2,7 @@ import { watch } from "vue";
 import type { GameSnapshot } from "@/types";
 import { mutate, onGameEvent, onStateChange, snapshot, state } from "@/state/store";
 import { newRoomCode, persistentId } from "@/lib/ids";
-import { GRAPHIC_LINKS, HOST_GRAPHIC, newDisplayKeys } from "@/lib/graphicLinks";
+import { GRAPHIC_LINKS, HOST_GRAPHIC, newHostKey } from "@/lib/graphicLinks";
 import { CloseCode, type RelayMessage } from "./protocol";
 import { openRelaySocket, relayHost, type RelaySocket } from "./relaySocket";
 import { displayState } from "./redact";
@@ -100,7 +100,7 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
           type: "identify",
           role: "host",
           token: persistentId(HOST_TOKEN_KEY),
-          displayKeys: state.room.displayKeys ?? {},
+          hostKey: state.room.hostKey ?? "",
         }),
       onMessage,
       onClose,
@@ -132,15 +132,15 @@ export function useRelayHost() {
   let controller: AbortController | null = null;
 
   watch(
-    () => [state.room.online, state.room.code, JSON.stringify(state.room.displayKeys)] as const,
+    () => [state.room.online, state.room.code, state.room.hostKey] as const,
     ([online, code]) => {
       controller?.abort();
       controller = null;
       if (!online || !code) return;
-      // A room saved before graphics had keys of their own gets them now.
-      if (!state.room.displayKeys) {
+      // A room saved before the host screen had a key gets one now.
+      if (!state.room.hostKey) {
         mutate((draft) => {
-          draft.room.displayKeys = newDisplayKeys();
+          draft.room.hostKey = newHostKey();
         });
         return;
       }

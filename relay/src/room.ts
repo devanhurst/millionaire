@@ -4,23 +4,17 @@ import {
   KEEPALIVE_PING,
   KEEPALIVE_PONG,
   type ClientMessage,
+  HOST_GRAPHIC,
   type RelayMessage,
 } from "../../client/src/sync/protocol";
 
-type ConnState = { role: "host" } | { role: "display"; graphic: string; key: string };
+type ConnState = { role: "host" } | { role: "display"; graphic: string };
 
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_ID_LENGTH = 64;
-const MAX_GRAPHICS = 32;
 
 function isId(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= MAX_ID_LENGTH;
-}
-
-function isKeyMap(value: unknown): value is Record<string, string> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const entries = Object.entries(value);
-  return entries.length <= MAX_GRAPHICS && entries.every(([graphic, key]) => isId(graphic) && isId(key));
 }
 
 async function sha256(text: string): Promise<string> {
@@ -31,18 +25,18 @@ async function sha256(text: string): Promise<string> {
 // Forwards traffic between one host (the control page holding the relay lock)
 // and any number of displays. It holds no game state: a display that
 // identifies is announced to the host, which answers it directly. Each graphic
-// has its own display key, and the host sends each graphic only what it may
-// see, so a link to one graphic opens no other. The DO hibernates, so per-connection state lives in
-// connection attachments and room ownership lives in storage.
+// is public except the host screen, which needs the host key; the host sends
+// each graphic only what it may see. The DO hibernates, so per-connection
+// state lives in connection attachments and room ownership lives in storage.
 export class Room extends Server {
   static options = { hibernate: true };
 
   private ownerHash: string | null = null;
-  private displayKeys: Record<string, string> = {};
+  private hostKey: string | null = null;
 
   async onStart() {
     this.ownerHash = (await this.ctx.storage.get<string>("ownerHash")) ?? null;
-    this.displayKeys = (await this.ctx.storage.get<Record<string, string>>("displayKeys")) ?? {};
+    this.hostKey = (await this.ctx.storage.get<string>("hostKey")) ?? null;
     // Answered at the edge without waking the DO; does not survive eviction.
     this.ctx.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair(KEEPALIVE_PING, KEEPALIVE_PONG),
@@ -80,12 +74,12 @@ export class Room extends Server {
     }
     await this.ctx.storage.deleteAll();
     this.ownerHash = null;
-    this.displayKeys = {};
+    this.hostKey = null;
   }
 
   private async identify(sender: Connection<ConnState>, message: Extract<ClientMessage, { type: "identify" }>) {
     if (message.role === "host") {
-      if (!isId(message.token) || !isKeyMap(message.displayKeys)) return;
+      if (!isId(message.token) || !isId(message.hostKey)) return;
       const hash = await sha256(message.token);
       if (this.ownerHash && this.ownerHash !== hash) {
         sender.close(CloseCode.OwnedByAnotherHost, "Room belongs to another host");
@@ -97,7 +91,7 @@ export class Room extends Server {
       }
       if (this.ownerHash !== hash) await this.ctx.storage.put("ownerHash", hash);
       this.ownerHash = hash;
-      await this.setDisplayKeys(message.displayKeys);
+      await this.setHostKey(message.hostKey);
       await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
       sender.setState({ role: "host" });
       this.send(sender, { type: "identified", role: "host" });
@@ -111,11 +105,11 @@ export class Room extends Server {
     }
 
     if (message.role !== "display") return;
-    if (!isId(message.graphic) || !isId(message.key) || this.keyFor(message.graphic) !== message.key) {
-      sender.close(CloseCode.BadDisplayKey, "Invalid display link");
+    if (!isId(message.graphic) || (message.graphic === HOST_GRAPHIC && message.key !== this.hostKey)) {
+      sender.close(CloseCode.BadDisplayKey, "Invalid host screen key");
       return;
     }
-    sender.setState({ role: "display", graphic: message.graphic, key: message.key });
+    sender.setState({ role: "display", graphic: message.graphic });
     this.send(sender, { type: "identified", role: "display" });
     const host = this.host();
     if (host) this.send(host, { type: "hello", connId: sender.id, graphic: message.graphic });
@@ -139,21 +133,15 @@ export class Room extends Server {
     }
   }
 
-  private keyFor(graphic: string): string | null {
-    return Object.hasOwn(this.displayKeys, graphic) ? this.displayKeys[graphic] : null;
-  }
-
-  // A display whose key changed is dropped; it has to be given its new link.
-  private async setDisplayKeys(keys: Record<string, string>) {
-    if (JSON.stringify(keys) === JSON.stringify(this.displayKeys)) return;
-    this.displayKeys = { ...keys };
-    await this.ctx.storage.put("displayKeys", this.displayKeys);
-    await this.ctx.storage.delete("displayKey");
+  // Host screens holding the old key are dropped; they need the new one.
+  private async setHostKey(key: string) {
+    if (key === this.hostKey) return;
+    this.hostKey = key;
+    await this.ctx.storage.put("hostKey", key);
+    await this.ctx.storage.delete("displayKeys");
     for (const display of this.connectionsWithRole("display")) {
       const state = display.state as Extract<ConnState, { role: "display" }>;
-      if (this.keyFor(state.graphic) !== state.key) {
-        display.close(CloseCode.BadDisplayKey, "Display link was reset");
-      }
+      if (state.graphic === HOST_GRAPHIC) display.close(CloseCode.BadDisplayKey, "Host key was changed");
     }
   }
 

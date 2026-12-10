@@ -3,8 +3,8 @@ import { computed, ref, watch } from "vue";
 import { useToast } from "@nuxt/ui/composables";
 import { state } from "@/state/store";
 import { relayHost } from "@/sync/relaySocket";
-import { goOffline, goOnline, resetDisplayKeys } from "@/state/actions";
-import { GRAPHIC_LINKS, HOST_GRAPHIC } from "@/lib/graphicLinks";
+import { goOffline, goOnline, randomizeHostKey, setHostKey } from "@/state/actions";
+import { GRAPHIC_LINKS, HOST_GRAPHIC, MAX_HOST_KEY_LENGTH } from "@/lib/graphicLinks";
 import { publicBase } from "@/lib/publicUrl";
 import { BACKGROUND_OPTIONS, backgroundQuery } from "@/lib/viewBackground";
 import type { RoomStatus } from "@/types";
@@ -20,9 +20,23 @@ watch(background, (value) => localStorage.setItem(BACKGROUND_KEY, value));
 
 const localPath = (slug: string) => `/view/${slug}${backgroundQuery(background.value, true)}`;
 const localLink = (slug: string) => `${window.location.origin}${localPath(slug)}`;
+// Only the host screen's link carries the key; every other link is public.
 const remoteLink = (slug: string) =>
-  `${publicBase}/view/${slug}?room=${room.value.code}&key=${room.value.displayKeys?.[slug] ?? ""}` +
+  `${publicBase}/view/${slug}?room=${room.value.code}` +
+  (slug === HOST_GRAPHIC ? `&key=${encodeURIComponent(room.value.hostKey ?? "")}` : "") +
   backgroundQuery(background.value, false);
+
+// The key being typed; it only takes effect once it is saved.
+const keyDraft = ref(room.value.hostKey ?? "");
+watch(() => room.value.hostKey, (key) => (keyDraft.value = key ?? ""));
+const keyChanged = computed(() => keyDraft.value.trim() !== (room.value.hostKey ?? ""));
+function saveKey() {
+  if (!keyChanged.value) return;
+  if (!setHostKey(keyDraft.value)) {
+    keyDraft.value = room.value.hostKey ?? "";
+    toast.add({ title: "Key not changed", description: `Use 1–${MAX_HOST_KEY_LENGTH} characters.`, color: "error" });
+  }
+}
 
 // A simplified 16:9 window without an address bar, like the preview's.
 const openWindow = (slug: string) =>
@@ -128,12 +142,34 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
           <UBadge :color="roomStatus.color" variant="subtle" :label="roomStatus.label" data-testid="room-status" />
           {{ room.presence.displays }} connected
         </div>
-        <UAlert
-          color="neutral"
-          variant="soft"
-          icon="i-lucide-key-round"
-          description="Each link has a key of its own and opens only its graphic. Only the host screen shows the correct answer and notes before the reveal, so keep its link to your crew."
-        />
+        <div class="space-y-2">
+          <label class="text-sm font-medium" for="host-key">Host screen key</label>
+          <div class="flex gap-2">
+            <UInput
+              id="host-key"
+              v-model="keyDraft"
+              class="flex-1"
+              :maxlength="MAX_HOST_KEY_LENGTH"
+              autocomplete="off"
+              data-testid="host-key"
+              @keydown.enter="saveKey"
+              @blur="saveKey"
+            />
+            <UButton color="neutral" variant="outline" label="Save" :disabled="!keyChanged" @click="saveKey" />
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-dices"
+              aria-label="Random key"
+              @click="randomizeHostKey()"
+            />
+          </div>
+          <p class="text-sm text-muted">
+            Only the host screen shows the correct answer and notes before the reveal, so it alone needs
+            this key. Every other link is public. Pick something easy to share; changing it disconnects
+            host screens using the old one.
+          </p>
+        </div>
         <ul class="divide-y divide-default rounded-lg border border-default">
           <li v-for="link in GRAPHIC_LINKS" :key="link.slug" class="flex items-center gap-2 px-3 py-2">
             <span class="flex-1 text-sm">{{ link.title }}</span>
@@ -149,7 +185,6 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
             />
           </li>
         </ul>
-        <UButton color="neutral" variant="outline" icon="i-lucide-key-round" label="Reset display links" @click="resetDisplayKeys()" />
       </template>
 
       <p v-else class="text-sm text-muted">Go online for links to put graphics on other machines.</p>

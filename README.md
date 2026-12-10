@@ -39,9 +39,10 @@ the control page's **Displays** panel to open a room. Exactly one control tab
 (chosen with a Web Lock) holds the relay connection, and one holds the Hackbox
 connection; another takes over if that tab closes.
 
-- Each graphic's remote link has a key of its own and opens only that graphic,
-  so the player's link can't be turned into the host's. **Reset display links**
-  invalidates every link already handed out.
+- Only the host screen's remote link is locked with a key; every other graphic's
+  link is public. The key starts out random, and you can change it in the
+  **Displays** panel to something easy to share. Changing it disconnects host
+  screens that use the old one.
 - Only the host screen is sent the correct answer, the notes and the questions
   still to come. Every other graphic gets the game as the audience sees it, and
   the correct answer only at the reveal.

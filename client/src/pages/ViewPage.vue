@@ -73,7 +73,7 @@ const background = computed(() =>
 
 const room = typeof route.query.room === "string" ? route.query.room : null;
 const key = typeof route.query.key === "string" ? route.query.key : null;
-const remote = room && key ? connectDisplay(room, route.params.graphic as string, key) : null;
+const remote = room ? connectDisplay(room, route.params.graphic as string, key) : null;
 if (!remote) startLocalView();
 </script>
 
