@@ -2,7 +2,7 @@ import { toRaw } from "vue";
 import type { Lifeline, OptionLetter, Question, SfxAction } from "@/types";
 import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
-import { newDisplayKeys } from "@/lib/graphicLinks";
+import { MAX_HOST_KEY_LENGTH, newHostKey } from "@/lib/graphicLinks";
 import { ladderStats } from "@/lib/ladderStats";
 import { FORMATS, formatFor, questionCues, withFormatSafetyNets } from "@/lib/rounds";
 import {
@@ -495,7 +495,7 @@ export function newGame() {
 export function goOnline() {
   mutate((draft) => {
     draft.room.code ??= newRoomCode();
-    draft.room.displayKeys ??= newDisplayKeys();
+    draft.room.hostKey ??= newHostKey();
     draft.room.online = true;
   });
 }
@@ -506,9 +506,20 @@ export function goOffline() {
   });
 }
 
-export function resetDisplayKeys() {
+// The host screen's key. Blank or over-long keys are refused; returns whether
+// the key was accepted.
+export function setHostKey(key: string): boolean {
+  const trimmed = key.trim();
+  if (!trimmed || trimmed.length > MAX_HOST_KEY_LENGTH) return false;
   mutate((draft) => {
-    draft.room.displayKeys = newDisplayKeys();
+    draft.room.hostKey = trimmed;
+  });
+  return true;
+}
+
+export function randomizeHostKey() {
+  mutate((draft) => {
+    draft.room.hostKey = newHostKey();
   });
 }
 

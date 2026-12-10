@@ -80,10 +80,10 @@ export interface PresentationState {
 export type RoomStatus = "offline" | "connecting" | "online" | "error";
 
 // The relay room that carries the graphics to displays on other machines.
-// Each graphic has its own key, so a link to one opens no other.
+// Only the host screen needs the key; the other graphics are public.
 export interface RoomState {
   code: string | null;
-  displayKeys: Record<string, string> | null;
+  hostKey: string | null;
   online: boolean;
   status: RoomStatus;
   error: string | null;

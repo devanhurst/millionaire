@@ -1,4 +1,7 @@
 import { newId } from "./ids";
+import { HOST_GRAPHIC } from "@/sync/protocol";
+
+export { HOST_GRAPHIC };
 
 export const GRAPHIC_LINKS = [
   { slug: "program", title: "Program (all on-air graphics)" },
@@ -12,11 +15,8 @@ export const GRAPHIC_LINKS = [
   { slug: "sound", title: "Sound" },
 ] as const;
 
-// The one graphic that shows the correct answer before it is revealed. Every
-// other display gets the game with the answer, notes and later questions left
-// out (see sync/redact.ts).
-export const HOST_GRAPHIC = "host-screen";
-
-// A key per graphic, so the player's link can't be turned into the host's.
-export const newDisplayKeys = (): Record<string, string> =>
-  Object.fromEntries(GRAPHIC_LINKS.map((link) => [link.slug, newId()]));
+// Only the host screen is locked with a key; every other link is public. The
+// key is random to begin with, and the operator can change it to something
+// easier to say and share.
+export const MAX_HOST_KEY_LENGTH = 64;
+export const newHostKey = () => newId();
