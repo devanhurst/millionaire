@@ -189,7 +189,7 @@ defineShortcuts({
       <template #body><DisplaysPanel /></template>
     </USlideover>
 
-    <USlideover v-model:open="questionsOpen" :title="t('common.questions')" :ui="{ content: 'max-w-xl' }">
+    <USlideover v-model:open="questionsOpen" :title="t('common.questions')" :ui="{ content: 'max-w-3xl' }">
       <template #body><QuestionsPanel /></template>
     </USlideover>
 
