@@ -63,9 +63,11 @@ const TILE_CLASSES: Record<TileState, string> = {
 const anyHidden = computed(() => nextHiddenAnswer.value !== null);
 
 // With the correct answer hidden, the page follows the host screen: nothing
-// marks it until an answer is locked in.
+// marks it until an answer is locked in or the contestant walks away.
 const markCorrect = computed(
-  () => !question.value.answerRevealed && (!hideCorrect.value || question.value.lockedAnswer !== null),
+  () =>
+    !question.value.answerRevealed &&
+    (!hideCorrect.value || question.value.lockedAnswer !== null || question.value.walkedAway),
 );
 // Like the host screen, the answer note shows once an answer is locked in.
 const answerNoteShown = computed(
