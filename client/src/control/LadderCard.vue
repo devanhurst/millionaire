@@ -25,20 +25,20 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
     <template #header>
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm font-semibold flex items-center gap-2">
-          <UIcon name="i-lucide-trophy" class="size-5" /> Money tree
+          <UIcon name="i-lucide-trophy" class="size-5" /> {{ $t("ladder.title") }}
         </h2>
         <UButton
           size="xs"
           color="neutral"
           :variant="editingValues ? 'solid' : 'ghost'"
           icon="i-lucide-pencil"
-          label="Values"
+          :label="$t('ladder.values')"
           data-testid="edit-values"
           @click="editingValues = !editingValues"
         />
         <USwitch
           :model-value="state.presentation.moneyTreeVisible"
-          label="On screen"
+          :label="$t('ladder.onScreen')"
           size="sm"
           @update:model-value="toggleMoneyTree()"
         />
@@ -47,37 +47,37 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
         class="mt-3 w-full"
         size="sm"
         icon="i-lucide-user-round"
-        placeholder="Contestant's name"
-        title="Shown on the millionaire strap. The Fastest Finger winner fills it in."
+        :placeholder="$t('ladder.contestantPlaceholder')"
+        :title="$t('ladder.contestantHint')"
         :model-value="state.game.contestant"
         data-testid="contestant"
         @update:model-value="setContestant(String($event))"
       />
       <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div class="rounded-md bg-elevated px-2 py-1.5">
-          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-wallet" /> Banked</div>
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-wallet" /> {{ $t("ladder.banked") }}</div>
           <div class="font-show text-xl tabular-nums" data-testid="banked">{{ formatMoney(stats.banked) }}</div>
         </div>
         <div class="rounded-md bg-elevated px-2 py-1.5">
-          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-arrow-up" /> To go</div>
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-arrow-up" /> {{ $t("ladder.toGo") }}</div>
           <div class="font-show text-xl tabular-nums" data-testid="questions-away">
-            {{ stats.questionsAway }} {{ stats.questionsAway === 1 ? "question" : "questions" }}
+            {{ $t("ladder.questionsAway", { count: stats.questionsAway }, stats.questionsAway) }}
           </div>
         </div>
       </div>
       <div class="mt-2 grid grid-cols-3 gap-2 text-xs">
         <div class="rounded-md bg-elevated px-2 py-1.5 border-l-2 border-correct">
-          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-check" /> If right</div>
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-check" /> {{ $t("ladder.ifRight") }}</div>
           <div class="font-show text-lg tabular-nums text-correct" data-testid="playing-for">
             {{ stats.playingFor === undefined ? "—" : formatMoney(stats.playingFor) }}
           </div>
         </div>
         <div class="rounded-md bg-elevated px-2 py-1.5 border-l-2 border-error">
-          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-x" /> If wrong</div>
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-x" /> {{ $t("ladder.ifWrong") }}</div>
           <div class="font-show text-lg tabular-nums" data-testid="guaranteed">{{ formatMoney(stats.guaranteed) }}</div>
         </div>
         <div class="rounded-md bg-elevated px-2 py-1.5 border-l-2 border-lozenge">
-          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-arrow-down" /> At risk</div>
+          <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-arrow-down" /> {{ $t("ladder.atRisk") }}</div>
           <div class="font-show text-lg tabular-nums text-error" data-testid="at-risk">{{ formatMoney(stats.atRisk) }}</div>
         </div>
       </div>
@@ -122,7 +122,7 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
           size="sm"
           color="secondary"
           variant="subtle"
-          label="Secured"
+          :label="$t('ladder.secured')"
           class="font-sans"
         />
         <UButton
@@ -131,7 +131,7 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
           color="neutral"
           variant="ghost"
           class="opacity-0 group-hover:opacity-100 font-sans"
-          label="Play from here"
+          :label="$t('ladder.playFromHere')"
           @click="setCorrectAnswers(number - 1)"
         />
       </li>
@@ -152,14 +152,14 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
             variant="ghost"
             icon="i-lucide-bell-ring"
             :disabled="!state.game.lifelines[lifeline.id]"
-            title="Flash it on the money tree"
-            aria-label="Ping"
+            :title="$t('ladder.pingHint')"
+            :aria-label="$t('ladder.ping')"
             @click="pingLifeline(lifeline.id)"
           />
           <USwitch
             :model-value="state.game.lifelines[lifeline.id]"
             size="sm"
-            :aria-label="`${lifeline.label} available`"
+            :aria-label="$t('ladder.available', { lifeline: lifeline.label })"
             @update:model-value="toggleLifeline(lifeline.id)"
           />
         </div>

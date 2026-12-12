@@ -57,7 +57,7 @@ const questionState = computed(() =>
     <div class="lower">
       <div class="details">
         <div v-if="$slots.info" class="info"><slot name="info" /></div>
-        <div v-if="!fastestFinger" class="lifelines">
+        <div v-if="!fastestFinger" class="lifelines" :class="{ compact: $slots.info }">
           <AudienceGraph
             v-if="state.askTheAudience.resultsRevealed"
             :results="state.askTheAudience.results"
@@ -130,6 +130,14 @@ const questionState = computed(() =>
   justify-content: center;
   gap: 60px;
   zoom: 0.85;
+}
+
+/* The host's info panel (including question and answer notes) takes vertical
+   space, so shrink the lifeline graphics and pin them below it rather than
+   centring them, which let the graph ride up over the notes. */
+.lifelines.compact {
+  align-items: flex-start;
+  zoom: 0.6;
 }
 
 .tree {

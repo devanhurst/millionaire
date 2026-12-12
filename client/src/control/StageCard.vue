@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
@@ -23,6 +24,7 @@ import LifelineControls from "./LifelineControls.vue";
 import RulesControls from "./RulesControls.vue";
 import { hideCorrect } from "./useHideCorrect";
 
+const { t } = useI18n();
 const question = computed(() => state.question);
 const current = computed(() => question.value.question);
 
@@ -57,14 +59,6 @@ const TILE_CLASSES: Record<TileState, string> = {
   wrong: "border-locked bg-locked/25 text-highlighted",
 };
 
-const TILE_HINTS: Record<TileState, string> = {
-  hidden: "Click to show",
-  eliminated: "Removed by 50:50",
-  shown: "Click to lock in",
-  locked: "Click to deselect",
-  correct: "Correct",
-  wrong: "Wrong",
-};
 
 const anyHidden = computed(() => nextHiddenAnswer.value !== null);
 
@@ -91,19 +85,19 @@ const answerNoteShown = computed(
             size="lg"
             class="font-show text-lg tabular-nums"
           >
-            Q{{ current.number }} · {{ formatMoney(current.value) }}
+            {{ t("stage.header", { number: current.number, value: formatMoney(current.value) }) }}
           </UBadge>
-          <span v-else-if="!rulesActive" class="text-sm text-muted">No question on screen</span>
+          <span v-else-if="!rulesActive" class="text-sm text-muted">{{ t("stage.noQuestion") }}</span>
           <UBadge
             v-if="question.walkedAway && !question.answerRevealed"
             color="warning"
             variant="subtle"
             icon="i-lucide-footprints"
           >
-            Walked away
+            {{ t("stage.walkedAway") }}
           </UBadge>
           <UBadge v-if="current?.safety" color="secondary" variant="outline" icon="i-lucide-shield-check">
-            Safe haven
+            {{ t("stage.safeHaven") }}
           </UBadge>
         </div>
         <div class="flex items-center gap-1">
@@ -112,7 +106,7 @@ const answerNoteShown = computed(
             color="neutral"
             variant="ghost"
             icon="i-lucide-eye"
-            label="Show all"
+            :label="t('stage.showAll')"
             @click="showAllAnswers()"
           />
           <UButton
@@ -120,8 +114,8 @@ const answerNoteShown = computed(
             color="neutral"
             variant="ghost"
             icon="i-lucide-footprints"
-            label="Walk away"
-            title="Fade the music out. Reveal the answer after, with no sound. Ends the game."
+            :label="t('stage.walkAway')"
+            :title="t('stage.walkAwayHint')"
             @click="walkAway()"
           />
           <UButton
@@ -129,8 +123,8 @@ const answerNoteShown = computed(
             color="error"
             variant="ghost"
             icon="i-lucide-trash-2"
-            label="Pull"
-            title="Take the question off screen"
+            :label="t('common.pull')"
+            :title="t('stage.pullHint')"
             @click="killQuestion()"
           />
         </div>
@@ -167,10 +161,10 @@ const answerNoteShown = computed(
               name="i-lucide-check"
               class="size-5 text-correct shrink-0"
               :class="{ 'text-black/70': tileState(letter) === 'locked' }"
-              title="Correct answer (only you see this)"
+              :title="t('stage.correctMark')"
             />
             <span class="absolute -bottom-2 right-6 text-[10px] uppercase tracking-wider bg-default px-1.5 rounded text-muted opacity-0 group-hover:opacity-100 transition-opacity">
-              {{ TILE_HINTS[tileState(letter)] }}
+              {{ t(`stage.tile.${tileState(letter)}`) }}
             </span>
             <UButton
               v-if="tileState(letter) === 'shown' && !question.lockedAnswer"
@@ -180,7 +174,7 @@ const answerNoteShown = computed(
               variant="link"
               icon="i-lucide-eye-off"
               class="opacity-0 group-hover:opacity-100"
-              aria-label="Hide this answer"
+              :aria-label="t('stage.hideAnswer')"
               @click.stop="toggleAnswerVisibility(letter)"
             />
           </button>
@@ -196,7 +190,7 @@ const answerNoteShown = computed(
             color="secondary"
             variant="soft"
             icon="i-lucide-notebook-pen"
-            title="Question note"
+            :title="t('common.questionNote')"
             :description="current.questionNote"
           />
           <UAlert
@@ -204,7 +198,7 @@ const answerNoteShown = computed(
             color="success"
             variant="soft"
             icon="i-lucide-message-square-quote"
-            title="Answer note"
+            :title="t('common.answerNote')"
             :description="current.answerNote"
           />
         </div>
@@ -217,7 +211,7 @@ const answerNoteShown = computed(
       <div v-else class="py-10 flex flex-col items-center gap-2">
         <UIcon name="i-lucide-tv-minimal" class="size-10 text-dimmed" />
         <p class="text-muted">
-          {{ state.game.over ? "The game is over." : "The stage is clear." }}
+          {{ state.game.over ? t("stage.gameOver") : t("stage.clear") }}
         </p>
       </div>
     </div>

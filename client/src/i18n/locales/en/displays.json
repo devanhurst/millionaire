@@ -1,0 +1,43 @@
+{
+  "displays": {
+    "keyChanged": "Key not changed",
+    "keyInvalid": "Use 1–{max} characters.",
+    "copyTarget": "the {title} link",
+    "copyRemoteTarget": "the remote {title} link",
+    "background": "Background",
+    "backgroundHint": "What every link below shows behind the graphics. Automatic is clear in OBS, for compositing, and black in any other window. If your software can't use transparency, pick a colour to key out.",
+    "local": "On this computer",
+    "localHint": "These follow this browser directly. Add them to OBS as 1920×1080 browser sources, or open them in windows.",
+    "copyLink": "Copy link",
+    "open": "Open",
+    "remote": "On other machines",
+    "remoteHint": "Links that follow this control page from anywhere, through the relay.",
+    "noRelay": "No relay configured",
+    "noRelayHint": "Set VITE_RELAY_HOST to enable displays on other machines.",
+    "connected": "{count} connected",
+    "hostKey": "Host screen key",
+    "hostKeyHint": "Only the host screen shows the correct answer and notes before the reveal, so it alone needs this key. Every other link is public. Pick something easy to share; changing it disconnects host screens using the old one.",
+    "randomKey": "Random key",
+    "showsAnswer": "Shows the answer",
+    "goOnline": "Go online for links to put graphics on other machines.",
+    "backgrounds": {
+      "auto": "Automatic (clear in OBS, black elsewhere)",
+      "transparent": "Transparent",
+      "000000": "Black",
+      "00b140": "Chroma green",
+      "0047bb": "Chroma blue",
+      "ff00ff": "Magenta"
+    },
+    "links": {
+      "program": "Program (all on-air graphics)",
+      "lower-third": "Game (question, money strap, lifelines)",
+      "money-tree": "Money tree",
+      "phone-a-friend": "Phone-a-Friend clock only",
+      "ask-the-audience": "Ask the Audience only",
+      "lights": "Lights",
+      "host-screen": "Host screen",
+      "player-screen": "Player screen",
+      "sound": "Sound"
+    }
+  }
+}

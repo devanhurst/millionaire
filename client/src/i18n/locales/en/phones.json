@@ -1,0 +1,26 @@
+{
+  "phones": {
+    "header": "Ask the Audience",
+    "hotSeatHeader": "Hot Seat",
+    "fastestFinger": "Fastest Finger First",
+    "submit": "Submit",
+    "standBy": "Stand by for **Ask the Audience**: if the contestant asks, the question will appear here for you to vote.",
+    "watching": "**Fastest Finger First** is being played. Watch the stage!<br />{standBy}",
+    "playing": "You're playing **Fastest Finger First**!<br />When the answers appear, tap all four in the right order, then press **Submit**. The fastest correct answer goes to the hot seat.<br />**Stand by:** the question is about to be revealed.",
+    "getReady": "**Get ready:** the answers are about to appear!",
+    "won": "**You won!** You were the fastest, in {seconds} seconds. Come on down to the hot seat!",
+    "tied": "**You tied for the fastest** at {seconds} seconds! Stand by for the host.",
+    "correctSlower": "**Correct**, in {seconds} seconds, but someone was faster. You didn't win this time.<br />{standBy}",
+    "lost": "**You didn't win this time.** The correct order was **{order}**.<br />{standBy}",
+    "received": "**Answer received!** You answered **{order}** in {seconds} seconds. Good luck!",
+    "timesUp": "**Time's up!** No answer this time.<br />{standBy}",
+    "hotSeat": "**You're in the hot seat!** Good luck! You won't need your phone again this game.",
+    "voteReceived": "**Vote received!** You voted {answer}. Thanks!",
+    "voteClosed": "**Voting has closed.** Thanks for playing along!",
+    "asking": "**The contestant is asking the audience!** Get ready: the question is about to appear.",
+    "welcomeNamed": "**Welcome to the audience, {name}!**",
+    "welcome": "**Welcome to the audience!**",
+    "inFastestFinger": "<br />You're in **Fastest Finger First**: stand by for the rules.",
+    "connected": "{welcome} You're connected.{fastestFinger}<br />{standBy}"
+  }
+}

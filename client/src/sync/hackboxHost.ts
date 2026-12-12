@@ -3,6 +3,7 @@ import type { AudienceState } from "@/types";
 import { mutate, state } from "@/state/store";
 import { newAudienceRoom, recordVote } from "@/state/actions";
 import { recordFastestFingerAnswer, syncRoster } from "@/state/fastestFinger";
+import { translate } from "@/i18n";
 import { hackboxBase } from "@/lib/hackbox";
 import {
   audienceScreen,
@@ -61,7 +62,7 @@ async function createRoom(): Promise<string> {
     body: JSON.stringify({ hostId: hostId() }),
   });
   const body = (await response.json().catch(() => null)) as { ok?: boolean; roomCode?: string; error?: string } | null;
-  if (!response.ok || !body?.roomCode) throw new Error(body?.error ?? `Hackbox answered ${response.status}`);
+  if (!response.ok || !body?.roomCode) throw new Error(body?.error ?? translate("errors.hackboxAnswered", { status: response.status }));
   return body.roomCode;
 }
 
@@ -121,7 +122,7 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
           return;
         }
         case "error":
-          rejection = envelope.payload?.message ?? "Hackbox closed the connection.";
+          rejection = envelope.payload?.message ?? translate("errors.hackboxConnection");
           return;
       }
     };
@@ -154,7 +155,7 @@ function runHostSession(code: string, signal: AbortSignal): Promise<void> {
             // Start over in a new room.
             newAudienceRoom();
           } else {
-            setAudience({ online: false, status: "error", error: reason || "Hackbox closed the room." });
+            setAudience({ online: false, status: "error", error: reason || translate("errors.hackboxRoom") });
           }
           return;
         }
@@ -215,7 +216,7 @@ export function useHackboxHost() {
             setAudience({
               online: false,
               status: "error",
-              error: `Couldn't open a Hackbox room: ${error instanceof Error ? error.message : String(error)}`,
+              error: translate("errors.hackboxOpen", { reason: error instanceof Error ? error.message : String(error) }),
             });
           }
         }

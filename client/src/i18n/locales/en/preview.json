@@ -1,0 +1,11 @@
+{
+  "preview": {
+    "program": "Program",
+    "host": "Host",
+    "player": "Player",
+    "openWindow": "Open in a new window",
+    "show": "Show preview",
+    "hide": "Hide preview",
+    "frameTitle": "Preview"
+  }
+}

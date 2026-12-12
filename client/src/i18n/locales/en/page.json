@@ -1,0 +1,28 @@
+{
+  "page": {
+    "control": "Control",
+    "modeGame": "Game",
+    "modeFastestFinger": "Fastest Finger",
+    "hideHintOn": "Nothing here marks the correct answer until the reveal",
+    "hideHintOff": "Hide the correct answer on this page, for a host running the game alone",
+    "hidden": "Correct answer hidden",
+    "shown": "Correct answer shown",
+    "menu": "Menu",
+    "stopSound": "Stop sound",
+    "stopSoundHint": "Stop all sound (X)",
+    "shortcuts": "Keyboard shortcuts",
+    "shortcut": {
+      "space": "Do the next step (of the game, or of Fastest Finger)",
+      "answers": "Show an answer, then lock it in",
+      "play": "Play {lifeline}",
+      "hide": "Hide or show the correct answer on this page",
+      "moneyTree": "Show or hide the money tree",
+      "stop": "Stop all sound",
+      "help": "Show these shortcuts"
+    },
+    "newGameConfirm": "Start a new game?",
+    "newGameHint": "Progress, lifelines and the current question are reset. The question stack stays loaded.",
+    "space": "Space",
+    "newGameMenu": "New game…"
+  }
+}

@@ -1,6 +1,7 @@
 import { parse } from "csv-parse/browser/esm/sync";
 import type { FastestFingerQuestion, OptionLetter, Question } from "@/types";
 import { OPTION_LETTERS } from "@/types";
+import { translate } from "@/i18n";
 import { isFullOrder } from "./fastestFinger";
 
 const REQUIRED_COLUMNS = [
@@ -31,7 +32,7 @@ export const CSV_COLUMNS = [
 
 function letter(value: string, column: string, row: number): OptionLetter {
   const upper = value.trim().toUpperCase() as OptionLetter;
-  if (!OPTION_LETTERS.includes(upper)) throw new Error(`Row ${row}: ${column} must be A, B, C or D`);
+  if (!OPTION_LETTERS.includes(upper)) throw new Error(translate("errors.csvLetter", { row, column }));
   return upper;
 }
 
@@ -42,7 +43,7 @@ export function questionsFromCsv(text: string): Question[] {
     .map((record, index) => {
       const row = index + 2;
       for (const column of REQUIRED_COLUMNS) {
-        if (!record[column]) throw new Error(`Row ${row}: ${column} is missing`);
+        if (!record[column]) throw new Error(translate("errors.csvMissing", { row, column }));
       }
       return {
         text: record.Question,
@@ -103,10 +104,10 @@ export function fastestFingerFromCsv(text: string): FastestFingerQuestion[] {
   return records.map((record, index) => {
     const row = index + 2;
     for (const column of FASTEST_FINGER_CSV_COLUMNS.slice(0, 6)) {
-      if (!record[column]) throw new Error(`Row ${row}: ${column} is missing`);
+      if (!record[column]) throw new Error(translate("errors.csvMissing", { row, column }));
     }
     const order = parseOrderText(record["Correct Order"]);
-    if (!order) throw new Error(`Row ${row}: Correct Order must list A, B, C and D once each, like DBAC`);
+    if (!order) throw new Error(translate("errors.csvOrder", { row }));
     return {
       text: record.Question,
       answers: { A: record["Answer A"], B: record["Answer B"], C: record["Answer C"], D: record["Answer D"] },

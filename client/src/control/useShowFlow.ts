@@ -2,6 +2,7 @@ import { computed } from "vue";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type Lifeline, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
+import { translate } from "@/i18n";
 import {
   explainTheRules,
   finishRules,
@@ -68,21 +69,23 @@ export const revealedCorrect = computed(
 const lightsDownStep = (): Step => {
   const upcoming = nextQuestion();
   return {
-    label: "Lights down",
-    detail: upcoming ? `Question ${upcoming.number} · ${formatMoney(upcoming.value)}` : undefined,
+    label: translate("flow.lightsDown"),
+    detail: upcoming
+      ? translate("flow.upcoming", { number: upcoming.number, value: formatMoney(upcoming.value) })
+      : undefined,
     icon: "i-lucide-lamp",
     color: "secondary",
     run: lightsDown,
   };
 };
 
-const CLEAR_STRAP: Step = {
-  label: "Clear the money strap",
-  detail: "Ready for the next question",
+const clearStrap = (): Step => ({
+  label: translate("flow.clearStrap"),
+  detail: translate("flow.clearStrapDetail"),
   icon: "i-lucide-arrow-right",
   color: "primary",
   run: killQuestion,
-};
+});
 
 // After a correct answer short of the top prize, the money strap is up and the
 // next question may want its lights down. The two are independent.
@@ -90,21 +93,21 @@ const strapAndLightsPending = computed(
   () => revealedCorrect.value && (state.question.question?.number ?? 0) < lastQuestionNumber(),
 );
 
-const EXPLAIN_RULES: Step = {
-  label: "Explain the rules",
-  detail: "Optional · starts the rules music",
+const explainRules = (): Step => ({
+  label: translate("flow.explainRules"),
+  detail: translate("flow.explainRulesDetail"),
   icon: "i-lucide-book-open",
   color: "secondary",
   run: explainTheRules,
-};
+});
 
-const FINISH_RULES: Step = {
-  label: "Finish the rules",
-  detail: "Clear the money tree",
+const finishRulesStep = (): Step => ({
+  label: translate("flow.finishRules"),
+  detail: translate("flow.finishRulesDetail"),
   icon: "i-lucide-check",
   color: "primary",
   run: finishRules,
-};
+});
 
 // While the rules are explained, the stage shows their controls, which play in
 // any order. Lights down stays the next step and ends them.
@@ -114,9 +117,9 @@ export const rulesActive = computed(() => !!state.presentation.rules?.active && 
 // Before question 1, the rules are offered beside lights down, and finishing
 // them while they run.
 export const alternateStep = computed<Step | null>(() => {
-  if (strapAndLightsPending.value && lightsDownPending()) return CLEAR_STRAP;
+  if (strapAndLightsPending.value && lightsDownPending()) return clearStrap();
   if (!rulesAvailable() || !lightsDownPending()) return null;
-  return rulesActive.value ? FINISH_RULES : EXPLAIN_RULES;
+  return rulesActive.value ? finishRulesStep() : explainRules();
 });
 
 // The one thing the producer most likely does next, for the big button and the
@@ -127,16 +130,16 @@ export const nextStep = computed<Step>(() => {
   if (!current) {
     if (state.game.over) {
       return {
-        label: "Game over",
-        detail: "Start a new game from the menu",
+        label: translate("flow.gameOver"),
+        detail: translate("flow.gameOverDetail"),
         icon: "i-lucide-flag",
         color: "neutral",
       };
     }
     if (state.questionStack.length > 0 && !stackPlayable()) {
       return {
-        label: "Stack must have 15 or 12 questions",
-        detail: `It has ${state.questionStack.length} · pick a format in Questions`,
+        label: translate("flow.badStack"),
+        detail: translate("flow.badStackDetail", { count: state.questionStack.length }),
         icon: "i-lucide-list-x",
         color: "neutral",
       };
@@ -144,15 +147,15 @@ export const nextStep = computed<Step>(() => {
     const next = nextQuestion();
     if (!next) {
       return {
-        label: "No questions loaded",
-        detail: "Load a question stack",
+        label: translate("flow.noQuestions"),
+        detail: translate("flow.noQuestionsDetail"),
         icon: "i-lucide-file-question",
         color: "neutral",
       };
     }
     if (lightsDownPending()) return lightsDownStep();
     return {
-      label: `Fire question ${next.number}`,
+      label: translate("flow.fire", { number: next.number }),
       detail: formatMoney(next.value),
       icon: "i-lucide-play",
       color: "primary",
@@ -162,8 +165,8 @@ export const nextStep = computed<Step>(() => {
 
   if (!answerRevealed && state.question.walkedAway) {
     return {
-      label: "Reveal the answer",
-      detail: "Walked away · no sound",
+      label: translate("flow.reveal"),
+      detail: translate("flow.revealWalked"),
       icon: "i-lucide-sparkles",
       color: "primary",
       run: revealCorrectAnswer,
@@ -174,7 +177,7 @@ export const nextStep = computed<Step>(() => {
     const hidden = nextHiddenAnswer.value;
     if (hidden) {
       return {
-        label: `Show answer ${hidden}`,
+        label: translate("flow.showAnswer", { letter: hidden }),
         detail: current.answers[hidden],
         icon: "i-lucide-eye",
         color: "secondary",
@@ -183,15 +186,15 @@ export const nextStep = computed<Step>(() => {
     }
     if (!lockedAnswer) {
       return {
-        label: "Waiting for a final answer",
-        detail: "Click an answer or press A–D to lock it in",
+        label: translate("flow.waiting"),
+        detail: translate("flow.waitingDetail"),
         icon: "i-lucide-hourglass",
         color: "neutral",
       };
     }
     return {
-      label: "Reveal the answer",
-      detail: `${lockedAnswer} is locked in`,
+      label: translate("flow.reveal"),
+      detail: translate("flow.locked", { letter: lockedAnswer }),
       icon: "i-lucide-sparkles",
       color: "primary",
       run: revealCorrectAnswer,
@@ -200,12 +203,12 @@ export const nextStep = computed<Step>(() => {
 
   if (strapAndLightsPending.value) {
     // Both still to do: lights down leads, the strap is the alternate.
-    return lightsDownPending() ? lightsDownStep() : CLEAR_STRAP;
+    return lightsDownPending() ? lightsDownStep() : clearStrap();
   }
 
   if (!revealedCorrect.value && state.presentation.totalPrize === null) {
     return {
-      label: "Total prize money",
+      label: translate("flow.totalPrize"),
       detail: formatMoney(prizeMoney()),
       icon: "i-lucide-banknote",
       color: "primary",
@@ -214,8 +217,8 @@ export const nextStep = computed<Step>(() => {
   }
 
   return {
-    label: "Clear the question",
-    detail: revealedCorrect.value ? "Top prize won!" : "The game is over",
+    label: translate("flow.clearQuestion"),
+    detail: translate(revealedCorrect.value ? "flow.topPrize" : "flow.gameEnded"),
     icon: "i-lucide-x",
     color: "neutral",
     run: killQuestion,

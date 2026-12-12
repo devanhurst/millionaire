@@ -276,6 +276,11 @@ its own domain. Optional build-time variables:
 Both Workers deploy from GitHub with Cloudflare Workers Builds. See
 [docs/deployment.md](docs/deployment.md) for the dashboard setup and custom domains.
 
+### Strings
+
+Every user-facing string is in a key-referenced dictionary. See
+[docs/i18n.md](docs/i18n.md) before adding or changing one.
+
 ## Question stacks
 
 The **Questions** panel loads a CSV with a header row:

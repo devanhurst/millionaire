@@ -1,0 +1,6 @@
+{
+  "view": {
+    "connectingTo": "Connecting to room {room}…",
+    "unknown": "Unknown graphic “{graphic}”."
+  }
+}

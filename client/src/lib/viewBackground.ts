@@ -8,17 +8,10 @@
 //   it on its own and clear when something composites it: in OBS, or framed
 //   in another page such as the control page's preview. The host and player
 //   screens fill a monitor, so they are always black by default.
-export type BackgroundOption = { value: string; label: string };
 
-// The choices the control page offers for its links. `auto` adds no `bg`.
-export const BACKGROUND_OPTIONS: BackgroundOption[] = [
-  { value: "auto", label: "Automatic (clear in OBS, black elsewhere)" },
-  { value: "transparent", label: "Transparent" },
-  { value: "000000", label: "Black" },
-  { value: "00b140", label: "Chroma green" },
-  { value: "0047bb", label: "Chroma blue" },
-  { value: "ff00ff", label: "Magenta" },
-];
+// The choices the control page offers for its links, labelled in the
+// dictionary under `displays.backgrounds`. `auto` adds no `bg`.
+export const BACKGROUND_VALUES = ["auto", "transparent", "000000", "00b140", "0047bb", "ff00ff"] as const;
 
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const NAME = /^[a-z]+$/i;

@@ -24,21 +24,21 @@ const lockedAnswerInfoClass = computed(() => {
   <div class="host-info">
     <div class="host-info-grid">
       <div class="host-info-panel questions-away">
-        {{ stats.questionsAway }} {{ stats.questionsAway === 1 ? "question" : "questions" }} away
+        {{ $t("graphics.questionsAway", { count: stats.questionsAway }, stats.questionsAway) }}
       </div>
-      <div class="host-info-panel won">Won {{ money(stats.banked) }}</div>
+      <div class="host-info-panel won">{{ $t("graphics.won", { value: money(stats.banked) }) }}</div>
       <div class="host-info-cell">
         <div class="answer" :class="lockedAnswerInfoClass">
           {{ lockedAnswerInfoClass === "incorrect" ? questionState.question?.correctAnswer : "" }}
         </div>
       </div>
-      <div class="host-info-panel playing-for">Playing for {{ money(stats.playingFor ?? 0) }}</div>
-      <div class="host-info-panel lose">{{ money(stats.guaranteed) }} if incorrect</div>
-      <div class="host-info-panel risk">{{ money(stats.atRisk) }} at risk</div>
+      <div class="host-info-panel playing-for">{{ $t("graphics.playingFor", { value: money(stats.playingFor ?? 0) }) }}</div>
+      <div class="host-info-panel lose">{{ $t("graphics.ifIncorrect", { value: money(stats.guaranteed) }) }}</div>
+      <div class="host-info-panel risk">{{ $t("graphics.atRisk", { value: money(stats.atRisk) }) }}</div>
     </div>
     <div class="host-info-row">
       <div v-if="questionState.question?.questionNote" class="host-info-panel note">
-        <span>Question Note</span>
+        <span>{{ $t("graphics.questionNote") }}</span>
         <br />
         {{ questionState.question.questionNote }}
       </div>
@@ -46,7 +46,7 @@ const lockedAnswerInfoClass = computed(() => {
         v-if="questionState.lockedAnswer && questionState.question?.answerNote"
         class="host-info-panel note"
       >
-        <span>Answer Note</span>
+        <span>{{ $t("graphics.answerNote") }}</span>
         <br />
         {{ questionState.question.answerNote }}
       </div>

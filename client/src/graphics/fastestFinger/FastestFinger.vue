@@ -17,7 +17,7 @@ const questionState = computed(() => fastestFingerQuestionState(round.value));
 
 <template>
   <div class="fastest-finger">
-    <JoinPrompt :shown="round.phase === 'rules'" verb="Play" />
+    <JoinPrompt :shown="round.phase === 'rules'" verb="play" />
     <div v-if="strap" class="question-frame">
       <QuestionStrap :question-state="questionState" />
     </div>

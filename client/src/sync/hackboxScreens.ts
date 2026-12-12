@@ -1,4 +1,5 @@
 import { OPTION_LETTERS, type GameSnapshot, type OptionLetter } from "@/types";
+import { translate } from "@/i18n";
 import { formatOrder, formatTime, outcome, standings } from "@/lib/fastestFinger";
 
 // The screens Hackbox shows on the audience's phones. Each is a complete
@@ -22,7 +23,7 @@ const textBox = (text: string) => ({
   },
 });
 
-const screen = (components: unknown[], header = "Ask the Audience") => ({
+const screen = (components: unknown[], header = translate("phones.header")) => ({
   theme: THEME,
   ui: { header: { text: header }, main: { align: "start", components } },
 });
@@ -62,7 +63,7 @@ export function parseOrder(value: unknown): { roundId: string; answer: OptionLet
 
 // Every screen says where the game is and what comes next, so a phone that
 // shows something is plainly still connected.
-const STAND_BY_FOR_ATA = "Stand by for **Ask the Audience**: if the contestant asks, the question will appear here for you to vote.";
+const standBy = () => translate("phones.standBy");
 
 const memberName = (game: GameSnapshot, memberId: string) =>
   game.audience.roster.find((member) => member.id === memberId)?.name;
@@ -70,8 +71,7 @@ const memberName = (game: GameSnapshot, memberId: string) =>
 const answerLabel = (game: GameSnapshot, letter: OptionLetter) =>
   `**${letter}:** ${game.question.question?.answers[letter] ?? ""}`;
 
-const FASTEST_FINGER = "Fastest Finger First";
-const ffScreen = (components: unknown[]) => screen(components, FASTEST_FINGER);
+const ffScreen = (components: unknown[]) => screen(components, translate("phones.fastestFinger"));
 
 function fastestFingerScreen(game: GameSnapshot, memberId: string): AudienceScreen {
   const round = game.fastestFinger;
@@ -80,19 +80,17 @@ function fastestFingerScreen(game: GameSnapshot, memberId: string): AudienceScre
       ? round.contestants.includes(memberId)
       : round.players.some((player) => player.id === memberId);
   if (!playing) {
-    return ffScreen([textBox(`**Fastest Finger First** is being played. Watch the stage!<br />${STAND_BY_FOR_ATA}`)]);
+    return ffScreen([textBox(translate("phones.watching", { standBy: standBy() }))]);
   }
 
   const question = round.question;
   if (round.phase === "rules" || !question || !round.roundId) {
     return ffScreen([
-      textBox(
-        "You're playing **Fastest Finger First**!<br />When the answers appear, tap all four in the right order, then press **Submit**. The fastest correct answer goes to the hot seat.<br />**Stand by:** the question is about to be revealed.",
-      ),
+      textBox(translate("phones.playing")),
     ]);
   }
   if (round.phase === "question") {
-    return ffScreen([textBox(question.text), textBox("**Get ready:** the answers are about to appear!")]);
+    return ffScreen([textBox(question.text), textBox(translate("phones.getReady"))]);
   }
 
   const response = round.responses[memberId];
@@ -109,7 +107,7 @@ function fastestFingerScreen(game: GameSnapshot, memberId: string): AudienceScre
             value: choiceValue(round.roundId!, letter),
             keys: [letter, String(index + 1)],
           })),
-          submit: { label: "Submit" },
+          submit: { label: translate("phones.submit") },
           style: CHOICE_STYLE,
         },
       },
@@ -121,29 +119,29 @@ function fastestFingerScreen(game: GameSnapshot, memberId: string): AudienceScre
     const mine = rows.find((row) => row.id === memberId)!;
     const result = outcome(rows);
     if (result.kind === "winner" && result.id === memberId) {
-      return ffScreen([textBox(`**You won!** You were the fastest, in ${formatTime(mine.ms!)} seconds. Come on down to the hot seat!`)]);
+      return ffScreen([textBox(translate("phones.won", { seconds: formatTime(mine.ms!) }))]);
     }
     if (result.kind === "tie" && result.ids.includes(memberId)) {
       return ffScreen([
-        textBox(`**You tied for the fastest** at ${formatTime(mine.ms!)} seconds! Stand by for the host.`),
+        textBox(translate("phones.tied", { seconds: formatTime(mine.ms!) })),
       ]);
     }
     if (mine.correct) {
       return ffScreen([
-        textBox(`**Correct**, in ${formatTime(mine.ms!)} seconds, but someone was faster. You didn't win this time.<br />${STAND_BY_FOR_ATA}`),
+        textBox(translate("phones.correctSlower", { seconds: formatTime(mine.ms!), standBy: standBy() })),
       ]);
     }
     return ffScreen([
-      textBox(`**You didn't win this time.** The correct order was **${formatOrder(question.order)}**.<br />${STAND_BY_FOR_ATA}`),
+      textBox(translate("phones.lost", { order: formatOrder(question.order), standBy: standBy() })),
     ]);
   }
 
   if (response) {
     return ffScreen([
-      textBox(`**Answer received!** You answered **${formatOrder(response.answer)}** in ${formatTime(response.ms)} seconds. Good luck!`),
+      textBox(translate("phones.received", { order: formatOrder(response.answer), seconds: formatTime(response.ms) })),
     ]);
   }
-  return ffScreen([textBox(`**Time's up!** No answer this time.<br />${STAND_BY_FOR_ATA}`)]);
+  return ffScreen([textBox(translate("phones.timesUp", { standBy: standBy() }))]);
 }
 
 // What the phones' screens depend on, beyond each member's own answer or vote.
@@ -178,7 +176,7 @@ export function audienceScreen(game: GameSnapshot, memberId: string): AudienceSc
 function buildScreen(game: GameSnapshot, memberId: string): AudienceScreen {
   // The contestant needs their phone no more.
   if (game.fastestFinger.hotSeat === memberId) {
-    return screen([textBox("**You're in the hot seat!** Good luck! You won't need your phone again this game.")], "Hot Seat");
+    return screen([textBox(translate("phones.hotSeat"))], translate("phones.hotSeatHeader"));
   }
   if (game.fastestFinger.phase !== "idle") return fastestFingerScreen(game, memberId);
   const { voting, voteId, votes, roomCodeRevealed } = game.askTheAudience;
@@ -186,7 +184,7 @@ function buildScreen(game: GameSnapshot, memberId: string): AudienceScreen {
 
   if (voting && voteId && question) {
     const vote = votes[memberId];
-    if (vote) return screen([textBox(`**Vote received!** You voted ${answerLabel(game, vote)}. Thanks!`)]);
+    if (vote) return screen([textBox(translate("phones.voteReceived", { answer: answerLabel(game, vote) }))]);
     return screen([
       textBox(question.text),
       {
@@ -205,14 +203,12 @@ function buildScreen(game: GameSnapshot, memberId: string): AudienceScreen {
     ]);
   }
 
-  if (voteId) return screen([textBox("**Voting has closed.** Thanks for playing along!")]);
+  if (voteId) return screen([textBox(translate("phones.voteClosed"))]);
   if (roomCodeRevealed) {
-    return screen([textBox("**The contestant is asking the audience!** Get ready: the question is about to appear.")]);
+    return screen([textBox(translate("phones.asking"))]);
   }
   const name = memberName(game, memberId);
-  const welcome = name ? `**Welcome to the audience, ${name}!**` : "**Welcome to the audience!**";
-  const fastestFinger = game.fastestFinger.contestants.includes(memberId)
-    ? "<br />You're in **Fastest Finger First**: stand by for the rules."
-    : "";
-  return screen([textBox(`${welcome} You're connected.${fastestFinger}<br />${STAND_BY_FOR_ATA}`)]);
+  const welcome = name ? translate("phones.welcomeNamed", { name }) : translate("phones.welcome");
+  const fastestFinger = game.fastestFinger.contestants.includes(memberId) ? translate("phones.inFastestFinger") : "";
+  return screen([textBox(translate("phones.connected", { welcome, fastestFinger, standBy: standBy() }))]);
 }

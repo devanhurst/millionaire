@@ -1,0 +1,66 @@
+{
+  "fastestFinger": {
+    "title": "Fastest Finger First",
+    "seconds": "Seconds",
+    "pullHint": "End the round now, with no winner",
+    "phase": {
+      "idle": "Ready",
+      "rules": "Explaining the rules",
+      "question": "Question up",
+      "answering": "Answering",
+      "closed": "Time's up",
+      "order": "Revealing the order",
+      "board": "Contestants on screen",
+      "results": "Results"
+    },
+    "questionOf": "Question {number} of {total}",
+    "ordinalHint": "Its place in the correct order",
+    "correctOrder": "Correct order:",
+    "none": "No Fastest Finger questions left. Load or add some under Questions.",
+    "players": "Players",
+    "answered": "{answered} of {total} answered",
+    "noContestants": "No contestants were online when the question went up. Pull the round, admit some and try again.",
+    "fastest": "Fastest",
+    "tieAlert": "A tie for the fastest. Finish the round and play another question.",
+    "nobodyAlert": "Nobody got it right. Finish the round and play another question.",
+    "questionsTitle": "Fastest Finger questions",
+    "contestants": {
+      "title": "Contestants",
+      "summary": "{online} online of {total}. The contestants online when the question goes up play the round.",
+      "autoAdmit": "Auto-admit",
+      "autoAdmitHint": "Everyone who joins the audience",
+      "openAudience": "Open the audience room (the Audience button in the header). Contestants play on their phones.",
+      "playing": "Playing",
+      "removeAll": "Remove all",
+      "nobodyYet": "Nobody yet.",
+      "remove": "Remove from Fastest Finger",
+      "audienceOnly": "Audience only",
+      "admitAll": "Admit all",
+      "nobody": "Nobody.",
+      "admit": "Admit to Fastest Finger"
+    },
+    "panel": {
+      "loaded": "Fastest Finger questions loaded",
+      "loadedDescription": "{name}: {count} questions",
+      "uploadLabel": "Drop a Fastest Finger CSV here",
+      "uploadHint": "Question, Answer A–D, Correct Order (like DBAC), Notes",
+      "sampleQuestions": "Sample questions",
+      "playNext": "Play this one next",
+      "delete": "Delete",
+      "inOrder": "Rounds play them in order. Each round moves on to the next.",
+      "playingBadge": "Playing",
+      "next": "Next",
+      "add": "Add question",
+      "newTitle": "New Fastest Finger question",
+      "editTitle": "Fastest Finger question {number}"
+    },
+    "editor": {
+      "questionHint": "Say what order, and where to start: “starting with the earliest”.",
+      "correctOrder": "Correct order",
+      "correctOrderHint": "The letters, first to last.",
+      "notes": "Notes",
+      "notesHint": "For the host, shown on the control page."
+    },
+    "csvFile": "fastest-finger.csv"
+  }
+}
