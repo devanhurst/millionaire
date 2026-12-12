@@ -14,10 +14,15 @@ const money = (value: number) => formatMoney(value);
 const stats = computed(() => ladderStats(props.questionStack, props.gameState.correctAnswers));
 
 const lockedAnswerInfoClass = computed(() => {
-  const { lockedAnswer, question } = props.questionState;
-  if (!lockedAnswer) return "";
+  const { lockedAnswer, question, walkedAway } = props.questionState;
+  // Walking away shows the host the correct answer, ready to reveal.
+  if (!lockedAnswer) return walkedAway && question ? "walked" : "";
   return lockedAnswer === question?.correctAnswer ? "correct" : "incorrect";
 });
+
+const showCorrectLetter = computed(() =>
+  ["incorrect", "walked"].includes(lockedAnswerInfoClass.value),
+);
 </script>
 
 <template>
@@ -29,7 +34,7 @@ const lockedAnswerInfoClass = computed(() => {
       <div class="host-info-panel won">{{ $t("graphics.won", { value: money(stats.banked) }) }}</div>
       <div class="host-info-cell">
         <div class="answer" :class="lockedAnswerInfoClass">
-          {{ lockedAnswerInfoClass === "incorrect" ? questionState.question?.correctAnswer : "" }}
+          {{ showCorrectLetter ? questionState.question?.correctAnswer : "" }}
         </div>
       </div>
       <div class="host-info-panel playing-for">{{ $t("graphics.playingFor", { value: money(stats.playingFor ?? 0) }) }}</div>
@@ -134,7 +139,8 @@ const lockedAnswerInfoClass = computed(() => {
   justify-content: center;
 }
 
-.answer.correct {
+.answer.correct,
+.answer.walked {
   background-color: green;
 }
 
