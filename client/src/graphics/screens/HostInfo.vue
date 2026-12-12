@@ -139,8 +139,7 @@ const showCorrectLetter = computed(() =>
   justify-content: center;
 }
 
-.answer.correct,
-.answer.walked {
+.answer.correct {
   background-color: green;
 }
 
