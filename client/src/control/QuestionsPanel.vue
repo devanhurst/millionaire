@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useToast } from "@nuxt/ui/composables";
 import { state } from "@/state/store";
 import {
@@ -60,15 +60,18 @@ function saveQuestion(question: Question) {
   editing.value = null;
 }
 
+// Listed top prize first, like the money ladder, so "up" means a later question.
+const rows = computed(() => state.questionStack.map((question, index) => ({ question, index })).reverse());
+
 const rowMenu = (index: number) => [
   [
-    { label: "Move up", icon: "i-lucide-arrow-up", disabled: index === 0, onSelect: () => moveQuestion(index, -1) },
     {
-      label: "Move down",
-      icon: "i-lucide-arrow-down",
+      label: "Move up",
+      icon: "i-lucide-arrow-up",
       disabled: index === state.questionStack.length - 1,
       onSelect: () => moveQuestion(index, 1),
     },
+    { label: "Move down", icon: "i-lucide-arrow-down", disabled: index === 0, onSelect: () => moveQuestion(index, -1) },
   ],
 ];
 
@@ -163,7 +166,7 @@ watch(file, async (chosen) => {
       </p>
       <ol class="divide-y divide-default rounded-lg border border-default">
         <li
-          v-for="(question, index) in state.questionStack"
+          v-for="{ question, index } in rows"
           :key="index"
           class="flex items-center gap-3 px-3 py-2 text-sm"
           data-testid="stack-row"
@@ -171,7 +174,7 @@ watch(file, async (chosen) => {
           <span class="w-5 text-right text-locked font-show text-base">{{ index + 1 }}</span>
           <ValueInput :index="index" :value="question.value" />
           <span class="flex-1 min-w-0">
-            <span v-if="question.text" class="block truncate">{{ question.text }}</span>
+            <span v-if="question.text" class="block line-clamp-2">{{ question.text }}</span>
             <span v-else class="block truncate text-muted italic">Blank question: edit to fill in</span>
             <span v-if="!hideCorrect" class="block text-xs text-muted truncate">
               {{ question.correctAnswer }}: {{ question.answers[question.correctAnswer] }}
