@@ -14,6 +14,11 @@ describe("formatMoney", () => {
     expect(formatMoney(250, "Kr ")).toBe("Kr 250");
     expect(formatMoney(250, "")).toBe("250");
   });
+
+  it("keeps cents when the value has them", () => {
+    expect(formatMoney(64000.5)).toBe("$64,000.50");
+    expect(formatMoney(0.99, "£")).toBe("£0.99");
+  });
 });
 
 describe("formatRung", () => {

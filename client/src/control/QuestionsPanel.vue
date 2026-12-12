@@ -16,6 +16,7 @@ import { FORMATS, PLAYABLE_LENGTHS } from "@/lib/rounds";
 import type { Question } from "@/types";
 import { hideCorrect } from "./useHideCorrect";
 import QuestionEditor from "./QuestionEditor.vue";
+import ValueInput from "./ValueInput.vue";
 
 const toast = useToast();
 
@@ -168,9 +169,7 @@ watch(file, async (chosen) => {
           data-testid="stack-row"
         >
           <span class="w-5 text-right text-locked font-show text-base">{{ index + 1 }}</span>
-          <span class="w-24 tabular-nums" :class="question.safety ? 'text-highlighted font-semibold' : 'text-muted'">
-            {{ formatMoney(question.value) }}
-          </span>
+          <ValueInput :index="index" :value="question.value" />
           <span class="flex-1 min-w-0">
             <span v-if="question.text" class="block truncate">{{ question.text }}</span>
             <span v-else class="block truncate text-muted italic">Blank question: edit to fill in</span>

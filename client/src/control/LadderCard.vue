@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { state } from "@/state/store";
 import { formatMoney, formatRung } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
 import { pingLifeline, setContestant, setCorrectAnswers, toggleLifeline, toggleMoneyTree } from "@/state/actions";
 import { LIFELINES } from "./lifelines";
+import ValueInput from "./ValueInput.vue";
+
+// Swaps each rung's value for a box, so values can be set right on the ladder.
+const editingValues = ref(false);
 
 // Top of the ladder first, as on screen.
 const rungs = computed(() =>
@@ -23,6 +27,15 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
         <h2 class="text-sm font-semibold flex items-center gap-2">
           <UIcon name="i-lucide-trophy" class="size-5" /> Money tree
         </h2>
+        <UButton
+          size="xs"
+          color="neutral"
+          :variant="editingValues ? 'solid' : 'ghost'"
+          icon="i-lucide-pencil"
+          label="Values"
+          data-testid="edit-values"
+          @click="editingValues = !editingValues"
+        />
         <USwitch
           :model-value="state.presentation.moneyTreeVisible"
           label="On screen"
@@ -98,6 +111,12 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
           :class="number <= won ? 'text-correct' : question.safety ? 'text-secondary' : 'text-dimmed'"
         />
         <span class="flex-1">{{ formatRung(question.value, number === state.questionStack.length) }}</span>
+        <ValueInput
+          v-if="editingValues"
+          :index="number - 1"
+          :value="question.value"
+          class="!w-28 text-black"
+        />
         <UBadge
           v-if="question.safety && number <= won"
           size="sm"

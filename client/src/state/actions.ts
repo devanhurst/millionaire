@@ -424,6 +424,16 @@ export function updateQuestion(index: number, question: Question) {
   });
 }
 
+// Changes just a question's value, e.g. from the ladder, without the editor.
+export function setQuestionValue(index: number, value: number) {
+  if (!Number.isFinite(value) || value < 0 || !state.questionStack[index]) return;
+  mutate((draft) => {
+    draft.questionStack[index].value = value;
+    const onScreen = draft.question.question;
+    if (onScreen && onScreen.number === index + 1) onScreen.value = value;
+  });
+}
+
 export function blankQuestion(value: number): Question {
   return {
     number: 0,
@@ -452,7 +462,7 @@ export function setFormat(length: number) {
     const high = stack[1]?.value ?? low;
     const step = (high - low) / (missing + 1);
     const blanks = Array.from({ length: missing }, (_, k) =>
-      blankQuestion(Math.round((low + step * (k + 1)) / 100) * 100),
+      blankQuestion(Math.round((low + step * (k + 1)) * 100) / 100),
     );
     stack.splice(Math.min(1, stack.length), 0, ...blanks);
   }
