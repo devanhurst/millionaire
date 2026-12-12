@@ -12,7 +12,7 @@ defineProps<{ value: string }>();
 
 <template>
   <BurstBand class="total-prize">
-    <div class="title">Total prize money</div>
+    <div class="title">{{ $t("graphics.totalPrize") }}</div>
     <LozengeRow class="row" :line="5">
       <Lozenge class="lozenge" :border="5.5">
         <div class="content">

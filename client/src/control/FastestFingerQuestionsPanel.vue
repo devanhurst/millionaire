@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useToast } from "@nuxt/ui/composables";
 import { state } from "@/state/store";
 import type { FastestFingerQuestion } from "@/types";
@@ -15,6 +16,7 @@ import {
 import { hideCorrect } from "./useHideCorrect";
 import FastestFingerQuestionEditor from "./FastestFingerQuestionEditor.vue";
 
+const { t } = useI18n();
 const toast = useToast();
 const round = computed(() => state.fastestFinger);
 const active = computed(() => round.value.phase !== "idle");
@@ -24,7 +26,7 @@ const error = ref<string | null>(null);
 function load(name: string, questions: FastestFingerQuestion[]) {
   loadFastestFingerQuestions(questions);
   error.value = null;
-  toast.add({ title: "Fastest Finger questions loaded", description: `${name}: ${questions.length} questions`, icon: "i-lucide-list-checks" });
+  toast.add({ title: t("fastestFinger.panel.loaded"), description: t("fastestFinger.panel.loadedDescription", { name, count: questions.length }), icon: "i-lucide-list-checks" });
 }
 
 watch(file, async (chosen) => {
@@ -42,7 +44,7 @@ function downloadCsv() {
   const blob = new Blob([fastestFingerToCsv(round.value.questions)], { type: "text/csv;charset=utf-8" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "fastest-finger.csv";
+  link.download = t("fastestFinger.csvFile");
   link.click();
   URL.revokeObjectURL(link.href);
 }
@@ -57,8 +59,8 @@ function saveQuestion(question: FastestFingerQuestion) {
 }
 
 const rowMenu = (index: number) => [
-  [{ label: "Play this one next", icon: "i-lucide-skip-forward", disabled: active.value, onSelect: () => chooseFastestFingerQuestion(index) }],
-  [{ label: "Delete", icon: "i-lucide-trash-2", color: "error" as const, disabled: active.value, onSelect: () => removeFastestFingerQuestion(index) }],
+  [{ label: t("fastestFinger.panel.playNext"), icon: "i-lucide-skip-forward", disabled: active.value, onSelect: () => chooseFastestFingerQuestion(index) }],
+  [{ label: t("fastestFinger.panel.delete"), icon: "i-lucide-trash-2", color: "error" as const, disabled: active.value, onSelect: () => removeFastestFingerQuestion(index) }],
 ];
 </script>
 
@@ -68,29 +70,29 @@ const rowMenu = (index: number) => [
       <UFileUpload
         v-model="file"
         accept=".csv,text/csv"
-        label="Drop a Fastest Finger CSV here"
-        description="Question, Answer A–D, Correct Order (like DBAC), Notes"
+        :label="t('fastestFinger.panel.uploadLabel')"
+        :description="t('fastestFinger.panel.uploadHint')"
         icon="i-lucide-file-spreadsheet"
         class="w-full min-h-32"
         :disabled="active"
       />
-      <UAlert v-if="error" color="error" variant="soft" icon="i-lucide-circle-x" title="Couldn't read that CSV" :description="error" />
+      <UAlert v-if="error" color="error" variant="soft" icon="i-lucide-circle-x" :title="t('common.couldntReadCsv')" :description="error" />
       <UButton
         color="neutral"
         variant="outline"
         icon="i-lucide-flask-conical"
-        label="Sample questions"
+        :label="t('fastestFinger.panel.sampleQuestions')"
         :disabled="active"
-        @click="load('Samples', SAMPLE_FASTEST_FINGER_QUESTIONS)"
+        @click="load(t('common.samples'), SAMPLE_FASTEST_FINGER_QUESTIONS)"
       />
     </section>
 
     <section class="space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="font-semibold">Questions</h3>
-        <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-download" label="Download CSV" @click="downloadCsv()" />
+        <h3 class="font-semibold">{{ t("common.questions") }}</h3>
+        <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-download" :label="t('common.downloadCsv')" @click="downloadCsv()" />
       </div>
-      <p class="text-sm text-muted">Rounds play them in order. Each round moves on to the next.</p>
+      <p class="text-sm text-muted">{{ t("fastestFinger.panel.inOrder") }}</p>
       <ol class="divide-y divide-default rounded-lg border border-default">
         <li
           v-for="(question, index) in round.questions"
@@ -103,17 +105,17 @@ const rowMenu = (index: number) => [
             <span class="block truncate">{{ question.text }}</span>
             <span v-if="!hideCorrect" class="block text-xs text-muted truncate">{{ formatOrder(question.order) }}</span>
           </span>
-          <UBadge v-if="index === round.questionIndex" color="primary" variant="subtle" :label="active ? 'Playing' : 'Next'" />
+          <UBadge v-if="index === round.questionIndex" color="primary" variant="subtle" :label="active ? t('fastestFinger.panel.playingBadge') : t('fastestFinger.panel.next')" />
           <UButton
             size="xs"
             color="neutral"
             variant="ghost"
             icon="i-lucide-pencil"
-            aria-label="Edit question"
+            :aria-label="t('common.editQuestion')"
             @click="editing = { index, question }"
           />
           <UDropdownMenu :items="rowMenu(index)">
-            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-ellipsis-vertical" aria-label="More" />
+            <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-ellipsis-vertical" :aria-label="t('common.more')" />
           </UDropdownMenu>
         </li>
       </ol>
@@ -121,7 +123,7 @@ const rowMenu = (index: number) => [
         color="neutral"
         variant="outline"
         icon="i-lucide-plus"
-        label="Add question"
+        :label="t('fastestFinger.panel.add')"
         block
         @click="editing = { index: 'new', question: blankFastestFingerQuestion() }"
       />
@@ -131,7 +133,7 @@ const rowMenu = (index: number) => [
       v-if="editing"
       :key="String(editing.index)"
       :question="editing.question"
-      :title="editing.index === 'new' ? 'New Fastest Finger question' : `Fastest Finger question ${editing.index + 1}`"
+      :title="editing.index === 'new' ? t('fastestFinger.panel.newTitle') : t('fastestFinger.panel.editTitle', { number: editing.index + 1 })"
       @save="saveQuestion"
       @cancel="editing = null"
     />

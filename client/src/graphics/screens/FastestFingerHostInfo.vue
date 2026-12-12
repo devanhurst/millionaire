@@ -20,7 +20,7 @@ const winner = computed(() => {
 
 <template>
   <div class="ff-host">
-    <div class="panel title">Fastest Finger First</div>
+    <div class="panel title">{{ $t("graphics.fastestFinger") }}</div>
     <div v-if="question" class="order">
       <div v-for="(letter, index) in question.order" :key="letter" class="place" :class="{ revealed: index < round.revealed }">
         <span class="number">{{ index + 1 }}</span>
@@ -30,10 +30,10 @@ const winner = computed(() => {
     </div>
     <div class="panel status">
       <template v-if="winner && round.winnerShown">🏆 {{ winner.name }} · {{ winner.time }}</template>
-      <template v-else-if="result?.kind === 'tie' && round.winnerShown">A tie: play another question</template>
-      <template v-else-if="result?.kind === 'nobody' && round.winnerShown">Nobody got it right</template>
-      <template v-else-if="round.players.length">{{ answered }} of {{ round.players.length }} answered</template>
-      <template v-else>{{ round.phase === "rules" ? "Explaining the rules" : "No players" }}</template>
+      <template v-else-if="result?.kind === 'tie' && round.winnerShown">{{ $t("graphics.tie") }}</template>
+      <template v-else-if="result?.kind === 'nobody' && round.winnerShown">{{ $t("graphics.nobodyRight") }}</template>
+      <template v-else-if="round.players.length">{{ $t("graphics.answered", { answered, total: round.players.length }) }}</template>
+      <template v-else>{{ round.phase === "rules" ? $t("graphics.explaining") : $t("graphics.noPlayers") }}</template>
     </div>
     <div v-if="question?.note" class="panel note">{{ question.note }}</div>
   </div>

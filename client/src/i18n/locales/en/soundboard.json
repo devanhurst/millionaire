@@ -1,0 +1,13 @@
+{
+  "soundboard": {
+    "title": "Soundboard",
+    "playHere": "Play in this tab",
+    "volume": "Master volume",
+    "lastNight": "Last night on…",
+    "intro": "Intro",
+    "ambience": "Ambience",
+    "rules": "Explain the rules",
+    "totalPrize": "Total prize money",
+    "timesUp": "Time's up"
+  }
+}

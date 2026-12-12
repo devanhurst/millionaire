@@ -1,0 +1,24 @@
+{
+  "stage": {
+    "noQuestion": "No question on screen",
+    "walkedAway": "Walked away",
+    "safeHaven": "Safe haven",
+    "showAll": "Show all",
+    "walkAway": "Walk away",
+    "walkAwayHint": "Fade the music out. Reveal the answer after, with no sound. Ends the game.",
+    "pullHint": "Take the question off screen",
+    "tile": {
+      "hidden": "Click to show",
+      "eliminated": "Removed by 50:50",
+      "shown": "Click to lock in",
+      "locked": "Click to deselect",
+      "correct": "Correct",
+      "wrong": "Wrong"
+    },
+    "correctMark": "Correct answer (only you see this)",
+    "hideAnswer": "Hide this answer",
+    "gameOver": "The game is over.",
+    "clear": "The stage is clear.",
+    "header": "Q{number} · {value}"
+  }
+}

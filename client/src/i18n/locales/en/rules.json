@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "title": "Explaining the rules",
+    "hint": "Play any of these, in any order.",
+    "clearTree": "Clear the tree",
+    "climb": "Climb to the top",
+    "away": "{count} question away from {value} | {count} questions away from {value}",
+    "safeHaven": "Safe haven · question {number}",
+    "lifelines": "Lifelines",
+    "pingIt": "Ping it on the tree"
+  }
+}

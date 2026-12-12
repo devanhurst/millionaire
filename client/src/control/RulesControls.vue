@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { formatMoney } from "@/lib/money";
 import {
@@ -10,6 +11,8 @@ import {
   showRulesSafeHaven,
 } from "@/state/actions";
 import { LIFELINES } from "./lifelines";
+
+const { t } = useI18n();
 
 // Explain the Rules: everything the host may point to, playable in any order
 // or not at all.
@@ -28,19 +31,19 @@ const buttonClass = (current: boolean) =>
   <div class="space-y-5" data-testid="rules-controls">
     <div class="flex items-center gap-2">
       <UIcon name="i-lucide-book-open" class="size-5 text-secondary" />
-      <h3 class="font-semibold">Explaining the rules</h3>
-      <span class="text-sm text-muted">Play any of these, in any order.</span>
+      <h3 class="font-semibold">{{ t("rules.title") }}</h3>
+      <span class="text-sm text-muted">{{ t("rules.hint") }}</span>
     </div>
 
     <div class="space-y-2">
       <div class="flex items-center justify-between">
-        <h4 class="text-xs uppercase tracking-wider text-muted">Money tree</h4>
+        <h4 class="text-xs uppercase tracking-wider text-muted">{{ t("ladder.title") }}</h4>
         <UButton
           size="xs"
           color="neutral"
           variant="ghost"
           icon="i-lucide-eraser"
-          label="Clear the tree"
+          :label="t('rules.clearTree')"
           :disabled="!treeShowing"
           @click="clearRulesTree()"
         />
@@ -55,9 +58,9 @@ const buttonClass = (current: boolean) =>
         >
           <UIcon name="i-lucide-trending-up" class="size-6 text-primary shrink-0" />
           <span class="min-w-0">
-            <span class="block text-sm font-semibold">Climb to the top</span>
+            <span class="block text-sm font-semibold">{{ t("rules.climb") }}</span>
             <span class="block text-xs text-muted truncate">
-              {{ state.questionStack.length }} questions away from {{ formatMoney(top?.value ?? 0) }}
+              {{ t("rules.away", { count: state.questionStack.length, value: formatMoney(top?.value ?? 0) }, state.questionStack.length) }}
             </span>
           </span>
         </button>
@@ -73,14 +76,14 @@ const buttonClass = (current: boolean) =>
           <UIcon name="i-lucide-shield-check" class="size-6 text-secondary shrink-0" />
           <span class="min-w-0">
             <span class="block text-sm font-semibold font-show">{{ formatMoney(haven.value) }}</span>
-            <span class="block text-xs text-muted">Safe haven · question {{ haven.number }}</span>
+            <span class="block text-xs text-muted">{{ t("rules.safeHaven", { number: haven.number }) }}</span>
           </span>
         </button>
       </div>
     </div>
 
     <div class="space-y-2">
-      <h4 class="text-xs uppercase tracking-wider text-muted">Lifelines</h4>
+      <h4 class="text-xs uppercase tracking-wider text-muted">{{ t("rules.lifelines") }}</h4>
       <div class="grid grid-cols-3 gap-3">
         <button
           v-for="lifeline in LIFELINES"
@@ -94,7 +97,7 @@ const buttonClass = (current: boolean) =>
           <img :src="lifeline.image" alt="" class="h-9 w-auto" />
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-semibold truncate">{{ lifeline.label }}</span>
-            <span class="block text-xs text-muted">Ping it on the tree</span>
+            <span class="block text-xs text-muted">{{ t("rules.pingIt") }}</span>
           </span>
           <UIcon name="i-lucide-bell-ring" class="size-4 text-muted shrink-0" />
         </button>

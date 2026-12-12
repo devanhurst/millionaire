@@ -1,0 +1,21 @@
+{
+  "graphics": {
+    "millionaire": "Millionaire",
+    "totalPrize": "Total prize money",
+    "fastestFinger": "Fastest Finger First",
+    "tie": "A tie: play another question",
+    "nobodyRight": "Nobody got it right",
+    "answered": "{answered} of {total} answered",
+    "explaining": "Explaining the rules",
+    "noPlayers": "No players",
+    "questionsAway": "{count} question away | {count} questions away",
+    "won": "Won {value}",
+    "playingFor": "Playing for {value}",
+    "ifIncorrect": "{value} if incorrect",
+    "atRisk": "{value} at risk",
+    "questionNote": "Question Note",
+    "answerNote": "Answer Note",
+    "vote": "Vote at {host}",
+    "play": "Play at {host}"
+  }
+}

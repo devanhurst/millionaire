@@ -1,0 +1,23 @@
+{
+  "lifelines": {
+    "phoneAFriend": {
+      "title": "Phone-a-Friend",
+      "seconds": "seconds",
+      "ready": "Get the friend on the line, then start the clock.",
+      "running": "The clock is on screen.",
+      "start": "Start clock",
+      "end": "End early"
+    },
+    "status": {
+      "ready": "Play",
+      "this question": "In play",
+      "used": "Used",
+      "unavailable": "Not now"
+    },
+    "name": {
+      "fifty-fifty": "50:50",
+      "phone-a-friend": "Phone-a-Friend",
+      "ask-the-audience": "Ask the Audience"
+    }
+  }
+}

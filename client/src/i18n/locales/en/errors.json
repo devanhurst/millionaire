@@ -1,0 +1,11 @@
+{
+  "errors": {
+    "csvLetter": "Row {row}: {column} must be A, B, C or D",
+    "csvMissing": "Row {row}: {column} is missing",
+    "csvOrder": "Row {row}: Correct Order must list A, B, C and D once each, like DBAC",
+    "hackboxAnswered": "Hackbox answered {status}",
+    "hackboxConnection": "Hackbox closed the connection.",
+    "hackboxRoom": "Hackbox closed the room.",
+    "hackboxOpen": "Couldn't open a Hackbox room: {reason}"
+  }
+}

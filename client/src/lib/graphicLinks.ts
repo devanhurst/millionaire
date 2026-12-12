@@ -4,15 +4,15 @@ import { HOST_GRAPHIC } from "@/sync/protocol";
 export { HOST_GRAPHIC };
 
 export const GRAPHIC_LINKS = [
-  { slug: "program", title: "Program (all on-air graphics)" },
-  { slug: "lower-third", title: "Game (question, money strap, lifelines)" },
-  { slug: "money-tree", title: "Money tree" },
-  { slug: "phone-a-friend", title: "Phone-a-Friend clock only" },
-  { slug: "ask-the-audience", title: "Ask the Audience only" },
-  { slug: "lights", title: "Lights" },
-  { slug: "host-screen", title: "Host screen" },
-  { slug: "player-screen", title: "Player screen" },
-  { slug: "sound", title: "Sound" },
+  { slug: "program" },
+  { slug: "lower-third" },
+  { slug: "money-tree" },
+  { slug: "phone-a-friend" },
+  { slug: "ask-the-audience" },
+  { slug: "lights" },
+  { slug: "host-screen" },
+  { slug: "player-screen" },
+  { slug: "sound" },
 ] as const;
 
 // Only the host screen is locked with a key; every other link is public. The
