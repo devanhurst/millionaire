@@ -11,6 +11,7 @@ defineProps<{ index: number; value: number }>();
     :model-value="value"
     :min="0"
     :step="100"
+    :step-snapping="false"
     :format-options="{ minimumFractionDigits: 0, maximumFractionDigits: 2 }"
     size="xs"
     class="w-32 font-sans"

@@ -67,6 +67,7 @@ function save() {
               v-model="draft.value"
               :min="0"
               :step="100"
+              :step-snapping="false"
               :format-options="{ minimumFractionDigits: 0, maximumFractionDigits: 2 }"
               data-testid="edit-value"
             />
