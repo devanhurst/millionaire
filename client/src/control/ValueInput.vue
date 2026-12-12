@@ -17,7 +17,7 @@ defineProps<{ index: number; value: number }>();
     class="w-32 font-sans"
     :increment="false"
     :decrement="false"
-    aria-label="Question value"
+    :aria-label="$t('editor.valueAria')"
     data-testid="value-input"
     @update:model-value="(v: number | null | undefined) => v != null && setQuestionValue(index, v)"
   />

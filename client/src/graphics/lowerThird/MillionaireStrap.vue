@@ -25,7 +25,7 @@ const fontSize = computed(() => {
         <div class="name" :style="{ fontSize: `${fontSize}px` }">{{ name }}</div>
       </Lozenge>
     </LozengeRow>
-    <div class="title">Millionaire</div>
+    <div class="title">{{ $t("graphics.millionaire") }}</div>
   </BurstBand>
 </template>
 

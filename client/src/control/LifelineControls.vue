@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { LIFELINES, type LifelineInfo } from "./lifelines";
 import { lifelinePlayable, lifelineUsedThisQuestion } from "./useShowFlow";
 import PhoneAFriendControl from "./PhoneAFriendControl.vue";
 import AudienceControl from "./AudienceControl.vue";
 import { usePhoneAFriendClock } from "@/graphics/lifelines/usePhoneAFriendClock";
+
+const { t } = useI18n();
 
 function status(lifeline: LifelineInfo) {
   if (lifelineUsedThisQuestion(lifeline.id)) return "this question";
@@ -56,15 +59,7 @@ const showAudience = computed(
         <span class="flex-1 min-w-0">
           <span class="block text-sm font-semibold truncate">{{ lifeline.label }}</span>
           <span class="block text-xs text-muted">
-            {{
-              status(lifeline) === "ready"
-                ? "Play"
-                : status(lifeline) === "this question"
-                  ? "In play"
-                  : status(lifeline) === "used"
-                    ? "Used"
-                    : "Not now"
-            }}
+            {{ t(`lifelines.status.${status(lifeline)}`) }}
           </span>
         </span>
         <UKbd v-if="status(lifeline) === 'ready'" :value="lifeline.shortcut" />

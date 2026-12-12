@@ -9,7 +9,7 @@ const ata = computed(() => state.askTheAudience);
 
 <template>
   <div class="ask-the-audience">
-    <JoinPrompt :shown="ata.roomCodeRevealed" verb="Vote" />
+    <JoinPrompt :shown="ata.roomCodeRevealed" verb="vote" />
     <div class="audience-graph" :class="{ hidden: !ata.graphRevealed }">
       <AudienceGraph :results="ata.results" :results-revealed="ata.resultsRevealed" />
     </div>

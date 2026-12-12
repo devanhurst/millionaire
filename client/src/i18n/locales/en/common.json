@@ -1,0 +1,34 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "pull": "Pull",
+    "online": "Online",
+    "copy": "Copy",
+    "newGame": "New game",
+    "questions": "Questions",
+    "displays": "Displays",
+    "gameOver": "Game over",
+    "question": "Question",
+    "answerNote": "Answer note",
+    "questionNote": "Question note",
+    "copied": "Copied {what}",
+    "couldntCopy": "Couldn't copy",
+    "status": {
+      "online": "Online",
+      "connecting": "Connecting…",
+      "error": "Error",
+      "offline": "Offline"
+    },
+    "couldntReadCsv": "Couldn't read that CSV",
+    "downloadCsv": "Download CSV",
+    "more": "More",
+    "editQuestion": "Edit question",
+    "needsText": "The question needs some text.",
+    "answerLetter": "Answer {letter}",
+    "answersEmpty": "Answer {letters} is empty. | Answer {letters} are empty.",
+    "correctOrderInvalid": "The correct order must list A, B, C and D once each, like DBAC.",
+    "sampleName": "Sample: {name}",
+    "samples": "Samples"
+  }
+}

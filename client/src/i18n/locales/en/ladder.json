@@ -1,0 +1,20 @@
+{
+  "ladder": {
+    "title": "Money tree",
+    "values": "Values",
+    "onScreen": "On screen",
+    "contestantPlaceholder": "Contestant's name",
+    "contestantHint": "Shown on the millionaire strap. The Fastest Finger winner fills it in.",
+    "banked": "Banked",
+    "toGo": "To go",
+    "questionsAway": "{count} question | {count} questions",
+    "ifRight": "If right",
+    "ifWrong": "If wrong",
+    "atRisk": "At risk",
+    "secured": "Secured",
+    "playFromHere": "Play from here",
+    "pingHint": "Flash it on the money tree",
+    "ping": "Ping",
+    "available": "{lifeline} available"
+  }
+}

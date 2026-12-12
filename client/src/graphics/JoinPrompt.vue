@@ -11,7 +11,7 @@ import LozengeRow from "./lozenge/LozengeRow.vue";
 const props = defineProps<{
   shown: boolean;
   // What the audience joins to do, as in "Vote at …".
-  verb: string;
+  verb: "vote" | "play";
 }>();
 
 const roomCode = computed(() => (state.audience.online ? state.audience.code : null));
@@ -26,7 +26,7 @@ const hidden = computed(() => !props.shown || !roomCode.value);
     <LozengeRow class="join-lozenge" :class="{ hidden }">
       <Lozenge class="join-shape" glow="right">
         <div class="join-text">
-          <div class="subtitle" :class="{ long: hackboxHost.length > 18 }">{{ verb }} at {{ hackboxHost }}</div>
+          <div class="subtitle" :class="{ long: hackboxHost.length > 18 }">{{ $t(`graphics.${verb}`, { host: hackboxHost }) }}</div>
           <div class="room-code">{{ roomCode }}</div>
         </div>
       </Lozenge>

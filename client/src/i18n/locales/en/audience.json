@@ -1,0 +1,34 @@
+{
+  "audience": {
+    "title": "Audience",
+    "intro": "The audience votes in Ask the Audience on their phones, through a Hackbox room.",
+    "open": "Open",
+    "closedRoom": "Hackbox closed the room.",
+    "inAudience": "{count} in the audience",
+    "link": "the audience link",
+    "newRoom": "New audience room",
+    "opening": "Opening a Hackbox room…",
+    "closedHelp": "Open the audience to get a Hackbox room code and QR code. The room stays open on Hackbox for 24 hours.",
+    "badge": {
+      "error": "Audience error",
+      "closed": "Audience closed",
+      "online": "Audience {code} · {members}"
+    },
+    "control": {
+      "title": "Ask the Audience",
+      "readyOnline": "Room {code} is on screen: the audience joins at {host}.",
+      "readyOffline": "The audience room isn't open, so enter the results by hand.",
+      "voting": "Voting is open: {votes} of {members} have voted.",
+      "revealed": "The results are on screen.",
+      "hidden": "The graph is hidden.",
+      "enterResults": "Enter results",
+      "byHand": "Results by hand",
+      "byHandHint": "Counts or percentages; they are scaled to 100%.",
+      "revealThese": "Reveal these",
+      "openVoting": "Open voting",
+      "closeReveal": "Close & reveal",
+      "hideGraph": "Hide graph",
+      "showAgain": "Show again"
+    }
+  }
+}

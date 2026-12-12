@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, type Component } from "vue";
 import { useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { startLocalView } from "@/state/store";
 import { connectDisplay } from "@/sync/displayConnection";
 import { isComposited, resolveBackground } from "@/lib/viewBackground";
@@ -30,6 +31,7 @@ const GRAPHICS: Record<string, Component[]> = {
   program: PROGRAM,
 };
 
+const { t } = useI18n();
 const route = useRoute();
 
 // The control page's preview frames a view over a stand-in for the camera feed,
@@ -87,9 +89,9 @@ if (!remote) startLocalView();
     >
       <component :is="layer" v-for="(layer, index) in layers" :key="index" />
       <div v-if="remote && !remote.everConnected.value" class="connecting">
-        {{ remote.problem.value ?? `Connecting to room ${room}…` }}
+        {{ remote.problem.value ?? t("view.connectingTo", { room }) }}
       </div>
-      <div v-if="!layers.length" class="connecting">Unknown graphic “{{ route.params.graphic }}”.</div>
+      <div v-if="!layers.length" class="connecting">{{ t("view.unknown", { graphic: route.params.graphic }) }}</div>
     </div>
   </div>
 </template>

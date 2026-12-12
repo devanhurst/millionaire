@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useToast } from "@nuxt/ui/composables";
 import { state } from "@/state/store";
 import { relayHost } from "@/sync/relaySocket";
 import { goOffline, goOnline, randomizeHostKey, setHostKey } from "@/state/actions";
 import { GRAPHIC_LINKS, HOST_GRAPHIC, MAX_HOST_KEY_LENGTH } from "@/lib/graphicLinks";
 import { publicBase } from "@/lib/publicUrl";
-import { BACKGROUND_OPTIONS, backgroundQuery } from "@/lib/viewBackground";
+import { BACKGROUND_VALUES, backgroundQuery } from "@/lib/viewBackground";
 import type { RoomStatus } from "@/types";
 
+const { t } = useI18n();
 const toast = useToast();
 const room = computed(() => state.room);
+const backgroundItems = computed(() =>
+  BACKGROUND_VALUES.map((value): { value: string; label: string } => ({ value, label: t(`displays.backgrounds.${value}`) })),
+);
 
 // The background every link asks for: a setting of this browser, so links
 // copied later match the ones copied before.
@@ -34,7 +39,7 @@ function saveKey() {
   if (!keyChanged.value) return;
   if (!setHostKey(keyDraft.value)) {
     keyDraft.value = room.value.hostKey ?? "";
-    toast.add({ title: "Key not changed", description: `Use 1–${MAX_HOST_KEY_LENGTH} characters.`, color: "error" });
+    toast.add({ title: t("displays.keyChanged"), description: t("displays.keyInvalid", { max: MAX_HOST_KEY_LENGTH }), color: "error" });
   }
 }
 
@@ -45,22 +50,22 @@ const openWindow = (slug: string) =>
 async function copy(text: string, what: string) {
   try {
     await navigator.clipboard.writeText(text);
-    toast.add({ title: `Copied ${what}`, description: text, icon: "i-lucide-clipboard-check", duration: 2500 });
+    toast.add({ title: t("common.copied", { what }), description: text, icon: "i-lucide-clipboard-check", duration: 2500 });
   } catch {
-    toast.add({ title: "Couldn't copy", description: text, color: "error" });
+    toast.add({ title: t("common.couldntCopy"), description: text, color: "error" });
   }
 }
 
 function statusBadge(status: RoomStatus, error: string | null) {
   switch (status) {
     case "online":
-      return { color: "success" as const, label: "Online" };
+      return { color: "success" as const, label: t("common.status.online") };
     case "connecting":
-      return { color: "warning" as const, label: "Connecting…" };
+      return { color: "warning" as const, label: t("common.status.connecting") };
     case "error":
-      return { color: "error" as const, label: error ?? "Error" };
+      return { color: "error" as const, label: error ?? t("common.status.error") };
     default:
-      return { color: "neutral" as const, label: "Offline" };
+      return { color: "neutral" as const, label: t("common.status.offline") };
   }
 }
 
@@ -73,40 +78,38 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
   <div class="space-y-8">
     <section class="space-y-3">
       <div>
-        <h3 class="font-semibold">Background</h3>
+        <h3 class="font-semibold">{{ t("displays.background") }}</h3>
         <p class="text-sm text-muted">
-          What every link below shows behind the graphics. Automatic is clear in OBS, for compositing, and
-          black in any other window. If your software can't use transparency, pick a colour to key out.
+          {{ t("displays.backgroundHint") }}
         </p>
       </div>
-      <USelect v-model="background" :items="BACKGROUND_OPTIONS" class="w-full" data-testid="link-background" />
+      <USelect v-model="background" :items="backgroundItems" class="w-full" data-testid="link-background" />
     </section>
 
     <section class="space-y-3">
       <div>
-        <h3 class="font-semibold">On this computer</h3>
+        <h3 class="font-semibold">{{ t("displays.local") }}</h3>
         <p class="text-sm text-muted">
-          These follow this browser directly. Add them to OBS as 1920×1080 browser sources, or open
-          them in windows.
+          {{ t("displays.localHint") }}
         </p>
       </div>
       <ul class="divide-y divide-default rounded-lg border border-default">
         <li v-for="link in GRAPHIC_LINKS" :key="link.slug" class="flex items-center gap-2 px-3 py-2">
-          <span class="flex-1 text-sm">{{ link.title }}</span>
+          <span class="flex-1 text-sm">{{ t(`displays.links.${link.slug}`) }}</span>
           <UButton
             size="xs"
             color="neutral"
             variant="ghost"
             icon="i-lucide-copy"
-            aria-label="Copy link"
-            @click="copy(localLink(link.slug), `the ${link.title} link`)"
+            :aria-label="t('displays.copyLink')"
+            @click="copy(localLink(link.slug), t('displays.copyTarget', { title: t(`displays.links.${link.slug}`) }))"
           />
           <UButton
             size="xs"
             color="neutral"
             variant="ghost"
             icon="i-lucide-external-link"
-            aria-label="Open"
+            :aria-label="t('displays.open')"
             @click="openWindow(link.slug)"
           />
         </li>
@@ -116,13 +119,13 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
     <section class="space-y-3">
       <div class="flex items-start justify-between gap-4">
         <div>
-          <h3 class="font-semibold">On other machines</h3>
-          <p class="text-sm text-muted">Links that follow this control page from anywhere, through the relay.</p>
+          <h3 class="font-semibold">{{ t("displays.remote") }}</h3>
+          <p class="text-sm text-muted">{{ t("displays.remoteHint") }}</p>
         </div>
         <USwitch
           v-if="relayHost"
           :model-value="room.online"
-          label="Online"
+          :label="t('common.online')"
           data-testid="room-online"
           @update:model-value="setOnline"
         />
@@ -133,17 +136,17 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
         color="warning"
         variant="soft"
         icon="i-lucide-unplug"
-        title="No relay configured"
-        description="Set VITE_RELAY_HOST to enable displays on other machines."
+        :title="t('displays.noRelay')"
+        :description="t('displays.noRelayHint')"
       />
 
       <template v-else-if="room.online && room.code">
         <div class="flex items-center gap-2 text-sm text-muted">
           <UBadge :color="roomStatus.color" variant="subtle" :label="roomStatus.label" data-testid="room-status" />
-          {{ room.presence.displays }} connected
+          {{ t("displays.connected", { count: room.presence.displays }) }}
         </div>
         <div class="space-y-2">
-          <label class="text-sm font-medium" for="host-key">Host screen key</label>
+          <label class="text-sm font-medium" for="host-key">{{ t("displays.hostKey") }}</label>
           <div class="flex gap-2">
             <UInput
               id="host-key"
@@ -155,39 +158,37 @@ const setOnline = (online: boolean) => (online ? goOnline() : goOffline());
               @keydown.enter="saveKey"
               @blur="saveKey"
             />
-            <UButton color="neutral" variant="outline" label="Save" :disabled="!keyChanged" @click="saveKey" />
+            <UButton color="neutral" variant="outline" :label="t('common.save')" :disabled="!keyChanged" @click="saveKey" />
             <UButton
               color="neutral"
               variant="outline"
               icon="i-lucide-dices"
-              aria-label="Random key"
+              :aria-label="t('displays.randomKey')"
               @click="randomizeHostKey()"
             />
           </div>
           <p class="text-sm text-muted">
-            Only the host screen shows the correct answer and notes before the reveal, so it alone needs
-            this key. Every other link is public. Pick something easy to share; changing it disconnects
-            host screens using the old one.
+            {{ t("displays.hostKeyHint") }}
           </p>
         </div>
         <ul class="divide-y divide-default rounded-lg border border-default">
           <li v-for="link in GRAPHIC_LINKS" :key="link.slug" class="flex items-center gap-2 px-3 py-2">
-            <span class="flex-1 text-sm">{{ link.title }}</span>
-            <UBadge v-if="link.slug === HOST_GRAPHIC" color="warning" variant="subtle" size="sm" label="Shows the answer" />
+            <span class="flex-1 text-sm">{{ t(`displays.links.${link.slug}`) }}</span>
+            <UBadge v-if="link.slug === HOST_GRAPHIC" color="warning" variant="subtle" size="sm" :label="t('displays.showsAnswer')" />
             <UButton
               size="xs"
               color="neutral"
               variant="ghost"
               icon="i-lucide-copy"
-              label="Copy"
+              :label="t('common.copy')"
               :data-remote-link="link.slug"
-              @click="copy(remoteLink(link.slug), `the remote ${link.title} link`)"
+              @click="copy(remoteLink(link.slug), t('displays.copyRemoteTarget', { title: t(`displays.links.${link.slug}`) }))"
             />
           </li>
         </ul>
       </template>
 
-      <p v-else class="text-sm text-muted">Go online for links to put graphics on other machines.</p>
+      <p v-else class="text-sm text-muted">{{ t("displays.goOnline") }}</p>
     </section>
   </div>
 </template>

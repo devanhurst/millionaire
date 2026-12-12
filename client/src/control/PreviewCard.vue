@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
-const views = [
-  { value: "program", label: "Program", icon: "i-lucide-clapperboard" },
-  { value: "host-screen", label: "Host", icon: "i-lucide-mic-vocal" },
-  { value: "player-screen", label: "Player", icon: "i-lucide-user" },
-];
+const { t } = useI18n();
+const views = computed(() => [
+  { value: "program", label: t("preview.program"), icon: "i-lucide-clapperboard" },
+  { value: "host-screen", label: t("preview.host"), icon: "i-lucide-mic-vocal" },
+  { value: "player-screen", label: t("preview.player"), icon: "i-lucide-user" },
+]);
 
 const STORAGE_KEY = "millionaire:control:preview";
 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
@@ -47,7 +49,7 @@ const openWindow = () => window.open(`/view/${view.value}`, `millionaire-${view.
             size="xs"
             color="neutral"
             variant="ghost"
-            aria-label="Open in a new window"
+            :aria-label="t('preview.openWindow')"
             @click="openWindow"
           />
           <UButton
@@ -55,7 +57,7 @@ const openWindow = () => window.open(`/view/${view.value}`, `millionaire-${view.
             size="xs"
             color="neutral"
             variant="ghost"
-            :aria-label="collapsed ? 'Show preview' : 'Hide preview'"
+            :aria-label="collapsed ? t('preview.show') : t('preview.hide')"
             @click="collapsed = !collapsed"
           />
         </div>
@@ -65,7 +67,7 @@ const openWindow = () => window.open(`/view/${view.value}`, `millionaire-${view.
       <iframe
         :key="view"
         :src="`/view/${view}?preview`"
-        title="Preview"
+        :title="t('preview.frameTitle')"
         class="absolute top-0 left-0 border-0 origin-top-left pointer-events-none"
         :style="{ width: '1920px', height: '1080px', transform: `scale(${scale})` }"
       />

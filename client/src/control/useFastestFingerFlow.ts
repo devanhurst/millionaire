@@ -2,6 +2,7 @@ import { computed, ref } from "vue";
 import { state, writerNow } from "@/state/store";
 import { OPTION_LETTERS } from "@/types";
 import { formatOrder } from "@/lib/fastestFinger";
+import { translate } from "@/i18n";
 import {
   closeFastestFingerAnswers,
   explainFastestFingerRules,
@@ -40,8 +41,8 @@ export const fastestFingerStep = computed<Step>(() => {
     case "rules": {
       if (stageBusy.value) {
         return {
-          label: "A question is on the stage",
-          detail: "Clear it from the game first",
+          label: translate("flow.ff.busy"),
+          detail: translate("flow.ff.busyDetail"),
           icon: "i-lucide-circle-slash",
           color: "neutral",
         };
@@ -49,23 +50,23 @@ export const fastestFingerStep = computed<Step>(() => {
       const next = nextFastestFingerQuestion();
       if (!next) {
         return {
-          label: "No Fastest Finger questions left",
-          detail: "Load or add questions",
+          label: translate("flow.ff.none"),
+          detail: translate("flow.ff.noneDetail"),
           icon: "i-lucide-file-question",
           color: "neutral",
         };
       }
       if (round.phase === "idle") {
         return {
-          label: "Explain the rules",
-          detail: "Music under the host, and how to join",
+          label: translate("flow.ff.rules"),
+          detail: translate("flow.ff.rulesDetail"),
           icon: "i-lucide-book-open",
           color: "secondary",
           run: explainFastestFingerRules,
         };
       }
       return {
-        label: "Show the question",
+        label: translate("flow.ff.showQuestion"),
         detail: next.text,
         icon: "i-lucide-play",
         color: "primary",
@@ -74,26 +75,26 @@ export const fastestFingerStep = computed<Step>(() => {
     }
     case "question":
       if (round.beatsStartedAt) {
-        return { label: "Here come the answers…", icon: "i-lucide-loader", color: "neutral" };
+        return { label: translate("flow.ff.comingAnswers"), icon: "i-lucide-loader", color: "neutral" };
       }
       return {
-        label: "Show the answers",
-        detail: "Three beats, then the keypads open",
+        label: translate("flow.ff.showAnswers"),
+        detail: translate("flow.ff.showAnswersDetail"),
         icon: "i-lucide-timer",
         color: "primary",
         run: startFastestFingerAnswers,
       };
     case "answering":
       return {
-        label: "Time's up",
-        detail: "Close the keypads early",
+        label: translate("flow.ff.timesUp"),
+        detail: translate("flow.ff.timesUpDetail"),
         icon: "i-lucide-alarm-clock-off",
         color: "secondary",
         run: () => closeFastestFingerAnswers(),
       };
     case "closed":
       return {
-        label: "Bring in the order",
+        label: translate("flow.ff.bringOrder"),
         detail: question ? formatOrder(question.order) : undefined,
         icon: "i-lucide-panel-right-open",
         color: "primary",
@@ -103,7 +104,7 @@ export const fastestFingerStep = computed<Step>(() => {
       if (round.revealed < OPTION_LETTERS.length && question) {
         const letter = question.order[round.revealed];
         return {
-          label: `Show ${ordinal(round.revealed + 1)}: ${letter}`,
+          label: translate("flow.ff.showPlace", { place: ordinal(round.revealed + 1), letter }),
           detail: question.answers[letter],
           icon: "i-lucide-list-ordered",
           color: "secondary",
@@ -111,8 +112,8 @@ export const fastestFingerStep = computed<Step>(() => {
         };
       }
       return {
-        label: "Show the contestants",
-        detail: "Cut to the board",
+        label: translate("flow.ff.showContestants"),
+        detail: translate("flow.ff.showContestantsDetail"),
         icon: "i-lucide-users",
         color: "primary",
         run: showFastestFingerBoard,
@@ -120,8 +121,8 @@ export const fastestFingerStep = computed<Step>(() => {
     }
     case "board":
       return {
-        label: "Who got it right?",
-        detail: "Light up the correct answers",
+        label: translate("flow.ff.whoRight"),
+        detail: translate("flow.ff.whoRightDetail"),
         icon: "i-lucide-sparkles",
         color: "primary",
         run: revealFastestFingerResults,
@@ -130,8 +131,8 @@ export const fastestFingerStep = computed<Step>(() => {
       const result = fastestFingerOutcome();
       const winner = result.kind === "winner" ? round.players.find((player) => player.id === result.id) : null;
       return {
-        label: winner ? `Finish: ${winner.name} to the hot seat` : "Finish the round",
-        detail: winner ? "They leave the Fastest Finger contestants" : result.kind === "tie" ? "A tie: play another question" : "Nobody got it: play another question",
+        label: winner ? translate("flow.ff.finishWinner", { name: winner.name }) : translate("flow.ff.finishRound"),
+        detail: translate(winner ? "flow.ff.winnerDetail" : result.kind === "tie" ? "flow.ff.tieDetail" : "flow.ff.nobodyDetail"),
         icon: "i-lucide-check",
         color: winner ? "success" : "neutral",
         run: finishFastestFinger,
@@ -140,4 +141,4 @@ export const fastestFingerStep = computed<Step>(() => {
   }
 });
 
-const ordinal = (place: number) => ["first", "second", "third", "fourth"][place - 1];
+const ordinal = (place: number) => translate(`flow.place.${place - 1}`);

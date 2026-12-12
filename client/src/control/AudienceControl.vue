@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive } from "vue";
+import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/state/actions";
 import { hackboxHost } from "@/lib/hackbox";
 
+const { t } = useI18n();
 const ata = computed(() => state.askTheAudience);
 const counts = computed(() => tallyVotes(ata.value.votes));
 const liveShares = computed(() => voteShares(counts.value));
@@ -37,48 +39,48 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
   <div class="rounded-lg border border-default bg-muted p-4 space-y-4" data-testid="ata-control">
     <div class="flex items-center justify-between gap-3">
       <div>
-        <p class="text-sm font-semibold">Ask the Audience</p>
+        <p class="text-sm font-semibold">{{ t("audience.control.title") }}</p>
         <p class="text-xs text-muted">
           <template v-if="phase === 'ready'">
             <template v-if="audienceReady">
-              Room {{ state.audience.code }} is on screen: the audience joins at {{ hackboxHost }}.
+              {{ t("audience.control.readyOnline", { code: state.audience.code, host: hackboxHost }) }}
             </template>
-            <template v-else>The audience room isn't open, so enter the results by hand.</template>
+            <template v-else>{{ t("audience.control.readyOffline") }}</template>
           </template>
           <template v-else-if="phase === 'voting'">
-            Voting is open: {{ totalVotes }} of {{ state.audience.members }} have voted.
+            {{ t("audience.control.voting", { votes: totalVotes, members: state.audience.members }) }}
           </template>
-          <template v-else-if="phase === 'revealed'">The results are on screen.</template>
-          <template v-else>The graph is hidden.</template>
+          <template v-else-if="phase === 'revealed'">{{ t("audience.control.revealed") }}</template>
+          <template v-else>{{ t("audience.control.hidden") }}</template>
         </p>
       </div>
       <div class="flex items-center gap-2">
         <UPopover v-if="phase === 'ready' || phase === 'voting'">
-          <UButton color="neutral" variant="ghost" icon="i-lucide-pencil" label="Enter results" />
+          <UButton color="neutral" variant="ghost" icon="i-lucide-pencil" :label="t('audience.control.enterResults')" />
           <template #content>
             <div class="p-4 space-y-3 w-72">
-              <p class="text-sm font-semibold">Results by hand</p>
-              <p class="text-xs text-muted">Counts or percentages; they are scaled to 100%.</p>
+              <p class="text-sm font-semibold">{{ t("audience.control.byHand") }}</p>
+              <p class="text-xs text-muted">{{ t("audience.control.byHandHint") }}</p>
               <div class="grid grid-cols-4 gap-2">
                 <UFormField v-for="letter in OPTION_LETTERS" :key="letter" :label="letter">
                   <UInputNumber v-model="manual[letter]" :min="0" orientation="vertical" size="sm" />
                 </UFormField>
               </div>
-              <UButton block icon="i-lucide-chart-column" label="Reveal these" @click="revealResults({ ...manual })" />
+              <UButton block icon="i-lucide-chart-column" :label="t('audience.control.revealThese')" @click="revealResults({ ...manual })" />
             </div>
           </template>
         </UPopover>
         <UButton
           v-if="phase === 'ready'"
           icon="i-lucide-vote"
-          label="Open voting"
+          :label="t('audience.control.openVoting')"
           :disabled="!audienceReady"
           @click="startVoting()"
         />
         <UButton
           v-else-if="phase === 'voting'"
           icon="i-lucide-chart-column"
-          label="Close & reveal"
+          :label="t('audience.control.closeReveal')"
           @click="revealResults()"
         />
         <UButton
@@ -86,7 +88,7 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
           color="neutral"
           variant="outline"
           icon="i-lucide-eye-off"
-          label="Hide graph"
+          :label="t('audience.control.hideGraph')"
           @click="hideAudienceGraphics()"
         />
         <UButton
@@ -94,7 +96,7 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
           color="neutral"
           variant="outline"
           icon="i-lucide-eye"
-          label="Show again"
+          :label="t('audience.control.showAgain')"
           @click="showAudienceGraph()"
         />
       </div>

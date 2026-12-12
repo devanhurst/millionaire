@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { formatOrder, formatTime, outcome, standings } from "@/lib/fastestFinger";
@@ -9,23 +10,13 @@ import { hideCorrect } from "./useHideCorrect";
 import FastestFingerContestants from "./FastestFingerContestants.vue";
 import FastestFingerQuestionsPanel from "./FastestFingerQuestionsPanel.vue";
 
+const { t } = useI18n();
 const round = computed(() => state.fastestFinger);
 const active = computed(() => round.value.phase !== "idle");
 // The round's question once it's up; before then, the one it will play.
 const question = computed(() => round.value.question ?? nextFastestFingerQuestion() ?? null);
 const questionNumber = computed(() => Math.min(round.value.questionIndex + 1, round.value.questions.length));
 const questionsOpen = ref(false);
-
-const PHASE_LABELS: Record<string, string> = {
-  idle: "Ready",
-  rules: "Explaining the rules",
-  question: "Question up",
-  answering: "Answering",
-  closed: "Time's up",
-  order: "Revealing the order",
-  board: "Contestants on screen",
-  results: "Results",
-};
 
 // With the correct answer hidden, the order shows only as it goes on screen.
 const orderShown = computed(() => {
@@ -61,12 +52,12 @@ const fastestFirst = computed(() =>
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <UBadge color="primary" variant="subtle" size="lg" class="font-show text-lg" icon="i-lucide-zap">
-            Fastest Finger First
+            {{ t("fastestFinger.title") }}
           </UBadge>
-          <UBadge :color="active ? 'warning' : 'neutral'" variant="outline">{{ PHASE_LABELS[round.phase] }}</UBadge>
+          <UBadge :color="active ? 'warning' : 'neutral'" variant="outline">{{ t(`fastestFinger.phase.${round.phase}`) }}</UBadge>
         </div>
         <div class="flex items-center gap-2">
-          <UFormField label="Seconds" orientation="horizontal" class="items-center">
+          <UFormField :label="t('fastestFinger.seconds')" orientation="horizontal" class="items-center">
             <UInputNumber
               :model-value="round.timeLimit"
               :min="1"
@@ -77,14 +68,14 @@ const fastestFirst = computed(() =>
               @update:model-value="(value: number | null) => value && setTimeLimit(value)"
             />
           </UFormField>
-          <UButton color="neutral" variant="ghost" icon="i-lucide-list-ordered" label="Questions" @click="questionsOpen = true" />
+          <UButton color="neutral" variant="ghost" icon="i-lucide-list-ordered" :label="t('common.questions')" @click="questionsOpen = true" />
           <UButton
             v-if="active"
             color="error"
             variant="ghost"
             icon="i-lucide-trash-2"
-            label="Pull"
-            title="End the round now, with no winner"
+            :label="t('common.pull')"
+            :title="t('fastestFinger.pullHint')"
             @click="pullFastestFinger()"
           />
         </div>
@@ -94,7 +85,7 @@ const fastestFirst = computed(() =>
     <div class="p-4 sm:p-6 space-y-5">
       <template v-if="question">
         <div class="flex items-center justify-between gap-3 text-sm text-muted">
-          <span>Question {{ questionNumber }} of {{ round.questions.length }}</span>
+          <span>{{ t("fastestFinger.questionOf", { number: questionNumber, total: round.questions.length }) }}</span>
           <span v-if="secondsLeft !== null" class="font-show text-3xl tabular-nums text-locked" data-testid="ff-countdown">
             {{ secondsLeft.toFixed(1) }}
           </span>
@@ -110,26 +101,26 @@ const fastestFirst = computed(() =>
           >
             <span class="font-show text-2xl text-locked">{{ letter }}:</span>
             <span class="font-show text-2xl truncate flex-1">{{ question.answers[letter] }}</span>
-            <UBadge v-if="placeOf(letter)" color="success" variant="soft" :label="`${placeOf(letter)}`" title="Its place in the correct order" />
+            <UBadge v-if="placeOf(letter)" color="success" variant="soft" :label="`${placeOf(letter)}`" :title="t('fastestFinger.ordinalHint')" />
           </div>
         </div>
         <p v-if="orderShown.length" class="text-center text-sm text-muted">
-          Correct order: <span class="font-show text-lg text-correct">{{ formatOrder(orderShown) }}</span>
+          {{ t("fastestFinger.correctOrder") }} <span class="font-show text-lg text-correct">{{ formatOrder(orderShown) }}</span>
           <template v-if="question.note && noteShown"> · {{ question.note }}</template>
         </p>
       </template>
       <div v-else class="py-6 flex flex-col items-center gap-2">
         <UIcon name="i-lucide-file-question" class="size-10 text-dimmed" />
-        <p class="text-muted">No Fastest Finger questions left. Load or add some under Questions.</p>
+        <p class="text-muted">{{ t("fastestFinger.none") }}</p>
       </div>
 
       <div v-if="inRound" class="rounded-lg border border-default p-4 space-y-3" data-testid="ff-players">
         <div class="flex items-center justify-between">
-          <p class="text-sm font-semibold">Players</p>
-          <p class="text-xs text-muted">{{ answered }} of {{ rows.length }} answered</p>
+          <p class="text-sm font-semibold">{{ t("fastestFinger.players") }}</p>
+          <p class="text-xs text-muted">{{ t("fastestFinger.answered", { answered, total: rows.length }) }}</p>
         </div>
         <p v-if="!rows.length" class="text-sm text-muted">
-          No contestants were online when the question went up. Pull the round, admit some and try again.
+          {{ t("fastestFinger.noContestants") }}
         </p>
         <ul class="divide-y divide-default">
           <li v-for="row in fastestFirst" :key="row.id" class="flex items-center gap-3 py-1.5 text-sm">
@@ -144,7 +135,7 @@ const fastestFirst = computed(() =>
             <UBadge
               v-if="marksShown && round.phase === 'results' && result.kind === 'winner' && result.id === row.id"
               color="success"
-              label="Fastest"
+              :label="t('fastestFinger.fastest')"
             />
           </li>
         </ul>
@@ -153,7 +144,7 @@ const fastestFirst = computed(() =>
           color="warning"
           variant="soft"
           icon="i-lucide-triangle-alert"
-          :description="result.kind === 'tie' ? 'A tie for the fastest. Finish the round and play another question.' : 'Nobody got it right. Finish the round and play another question.'"
+          :description="result.kind === 'tie' ? t('fastestFinger.tieAlert') : t('fastestFinger.nobodyAlert')"
         />
       </div>
 
@@ -184,7 +175,7 @@ const fastestFirst = computed(() =>
       </UButton>
     </template>
 
-    <USlideover v-model:open="questionsOpen" title="Fastest Finger questions" :ui="{ content: 'max-w-xl' }">
+    <USlideover v-model:open="questionsOpen" :title="t('fastestFinger.questionsTitle')" :ui="{ content: 'max-w-xl' }">
       <template #body><FastestFingerQuestionsPanel /></template>
     </USlideover>
   </UCard>
