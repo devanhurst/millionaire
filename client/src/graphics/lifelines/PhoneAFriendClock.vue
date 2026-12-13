@@ -59,7 +59,7 @@ watch(() => props.tenthsLeft, drawTimerRing);
   left: -15px;
   width: 350px;
   height: 350px;
-  background-image: url("../../assets/images/phone-a-friend/clock.png");
+  background-image: url("../../assets/images/phone-a-friend/clock.webp");
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;

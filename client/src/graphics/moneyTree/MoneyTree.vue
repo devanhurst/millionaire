@@ -30,7 +30,7 @@ import MoneyTreeLadder from "./MoneyTreeLadder.vue";
   /* Dimmed a little so the ladder stands out. */
   background-image:
     linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)),
-    url("../../assets/images/money-tree/bg.png");
+    url("../../assets/images/money-tree/bg.webp");
   background-size: cover;
   height: 100%;
   width: 750px;
