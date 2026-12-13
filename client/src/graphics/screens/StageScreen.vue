@@ -147,7 +147,7 @@ const questionState = computed(() =>
   align-items: center;
   background-image:
     linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)),
-    url("../../assets/images/money-tree/bg.png");
+    url("../../assets/images/money-tree/bg.webp");
   background-size: cover;
   background-position: left center;
   border-top-left-radius: 12px;

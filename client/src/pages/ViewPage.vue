@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { startLocalView } from "@/state/store";
 import { connectDisplay } from "@/sync/displayConnection";
 import { isComposited, resolveBackground } from "@/lib/viewBackground";
+import { preloadAssets } from "@/lib/preloadAssets";
 import "@/graphics/graphics.css";
 import LowerThird from "@/graphics/lowerThird/LowerThird.vue";
 import MoneyTree from "@/graphics/moneyTree/MoneyTree.vue";
@@ -30,6 +31,8 @@ const GRAPHICS: Record<string, Component[]> = {
   sound: [SoundPlayer],
   program: PROGRAM,
 };
+
+preloadAssets();
 
 const { t } = useI18n();
 const route = useRoute();

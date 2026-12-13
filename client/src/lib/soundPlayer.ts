@@ -29,8 +29,29 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
     return audio;
   }
 
-  for (const url of new Set(Object.keys(SOUND_CUES).map(cueUrl))) {
-    if (url) idle.set(url, [warm(url)]);
+  // Warms `cues` and lets go of warmed elements for anything else, so only
+  // what the show could play next is held in memory. A cue played without
+  // being prepared still works; it just pays the load.
+  function prepare(cues: string[]) {
+    if (disposed) return;
+    const wanted = new Set<string>();
+    for (const cue of cues) {
+      const url = cueUrl(cue);
+      if (url) wanted.add(url);
+    }
+    for (const url of wanted) {
+      if (!idle.get(url)?.length && ![...playing].some((audio) => audio.dataset.url === url)) {
+        idle.set(url, [warm(url)]);
+      }
+    }
+    for (const [url, list] of idle) {
+      if (wanted.has(url)) continue;
+      for (const audio of list) {
+        audio.removeAttribute("src");
+        audio.load();
+      }
+      idle.delete(url);
+    }
   }
 
   function release(audio: HTMLAudioElement) {
@@ -176,5 +197,5 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
     idle.clear();
   }
 
-  return { handle, unblock, dispose };
+  return { handle, prepare, unblock, dispose };
 }

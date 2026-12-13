@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from "vue";
-import { onGameEvent } from "@/state/store";
+import { onUnmounted, ref, watch } from "vue";
+import { onGameEvent, state } from "@/state/store";
+import { cuesToWarm } from "@/lib/warmCues";
 import { createSoundPlayer } from "@/lib/soundPlayer";
 
 const blocked = ref(false);
 const player = createSoundPlayer((isBlocked) => (blocked.value = isBlocked));
+
+// Keep the next question's sounds warm as the game moves on.
+const stopWarming = watch(() => cuesToWarm(state).join("|"), () => player.prepare(cuesToWarm(state)), {
+  immediate: true,
+});
 
 const stopListening = onGameEvent((event) => {
   if (event.type === "sfx") player.handle(event);
@@ -12,6 +18,7 @@ const stopListening = onGameEvent((event) => {
 
 onUnmounted(() => {
   stopListening();
+  stopWarming();
   player.dispose();
 });
 </script>

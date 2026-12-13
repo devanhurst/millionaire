@@ -22,7 +22,7 @@ const percent = (letter: OptionLetter) =>
 .statistics {
   height: 500px;
   width: 333px;
-  background-image: url("../../assets/images/ask-the-audience/statistics.png");
+  background-image: url("../../assets/images/ask-the-audience/statistics.webp");
   background-repeat: no-repeat;
   background-size: contain;
   box-shadow: inset 0px 0px 10px white;
