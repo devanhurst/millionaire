@@ -5,6 +5,10 @@ import { cuesToWarm } from "@/lib/warmCues";
 import { createSoundPlayer } from "@/lib/soundPlayer";
 
 const blocked = ref(false);
+// Ask for a click up front, instead of waiting for a sound to be blocked, so
+// the first cue of the show isn't lost. A page that has already had a click
+// (like the soundboard toggle) doesn't need asking.
+const unlocked = ref(navigator.userActivation?.hasBeenActive ?? false);
 const player = createSoundPlayer((isBlocked) => (blocked.value = isBlocked));
 
 // Keep the next question's sounds warm as the game moves on.
@@ -16,6 +20,11 @@ const stopListening = onGameEvent((event) => {
   if (event.type === "sfx") player.handle(event);
 });
 
+function enable() {
+  unlocked.value = true;
+  player.unblock();
+}
+
 onUnmounted(() => {
   stopListening();
   stopWarming();
@@ -24,22 +33,45 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <button v-if="blocked" class="unblock" @click="player.unblock()">
-    The browser blocked a sound. Click to enable audio.
-  </button>
+  <Teleport to="body">
+    <div v-if="!unlocked || blocked" class="prompt" @click="enable">
+      <button type="button" class="play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" fill="currentColor" /></svg>
+        {{ $t("graphics.enableAudio") }}
+      </button>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
-.unblock {
+.prompt {
   position: fixed;
-  top: 10px;
-  left: 10px;
-  z-index: 10;
-  padding: 12px 18px;
-  font-size: 16px;
-  background: #f39b1c;
-  border: none;
-  border-radius: 4px;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
   cursor: pointer;
+}
+.play {
+  display: flex;
+  align-items: center;
+  gap: 2vmin;
+  padding: 3vmin 6vmin;
+  font-size: 5vmin;
+  font-weight: 700;
+  color: #000;
+  background: #fff;
+  border: none;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+.play:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+.play svg {
+  width: 6vmin;
+  height: 6vmin;
 }
 </style>
