@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { state } from "@/state/store";
 import { OPTION_LETTERS } from "@/types";
+import { plainQuestion, questionLines } from "@/lib/questionText";
 import AnswerLabel from "../lozenge/AnswerLabel.vue";
 import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
@@ -28,8 +29,8 @@ const squeeze = (answer: string) => {
 <template>
   <div class="drawer" :class="{ open }">
     <div class="panel">
-      <div class="question" :class="{ long: (round.question?.text.length ?? 0) > 110 }">
-        {{ round.question?.text }}
+      <div class="question" :class="{ long: plainQuestion(round.question?.text ?? '').length > 110 }">
+        <div v-for="(line, index) in questionLines(round.question?.text ?? '')" :key="index">{{ line }}</div>
       </div>
     </div>
     <div class="answers">

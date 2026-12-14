@@ -39,7 +39,7 @@ function save() {
   <UModal :open="true" :title="title" :ui="{ content: 'max-w-2xl' }" @update:open="(open) => !open && emit('cancel')">
     <template #body>
       <form class="space-y-4" data-testid="ff-question-editor" @submit.prevent="save">
-        <UFormField :label="t('common.question')" :help="t('fastestFinger.editor.questionHint')">
+        <UFormField :label="t('common.question')" :help="t('fastestFinger.editor.questionHint') + ' ' + t('editor.questionBreakHint')">
           <UTextarea v-model="draft.text" :rows="2" autoresize class="w-full" />
         </UFormField>
 

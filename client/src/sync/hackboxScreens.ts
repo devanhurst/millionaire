@@ -1,6 +1,7 @@
 import { OPTION_LETTERS, type GameSnapshot, type OptionLetter } from "@/types";
 import { translate } from "@/i18n";
 import { formatOrder, formatTime, outcome, standings } from "@/lib/fastestFinger";
+import { plainQuestion } from "@/lib/questionText";
 
 // The screens Hackbox shows on the audience's phones. Each is a complete
 // member state: Hackbox replaces a phone's whole screen with every update.
@@ -90,13 +91,13 @@ function fastestFingerScreen(game: GameSnapshot, memberId: string): AudienceScre
     ]);
   }
   if (round.phase === "question") {
-    return ffScreen([textBox(question.text), textBox(translate("phones.getReady"))]);
+    return ffScreen([textBox(plainQuestion(question.text)), textBox(translate("phones.getReady"))]);
   }
 
   const response = round.responses[memberId];
   if (round.phase === "answering" && !response) {
     return ffScreen([
-      textBox(question.text),
+      textBox(plainQuestion(question.text)),
       {
         type: "Choices",
         props: {
@@ -186,7 +187,7 @@ function buildScreen(game: GameSnapshot, memberId: string): AudienceScreen {
     const vote = votes[memberId];
     if (vote) return screen([textBox(translate("phones.voteReceived", { answer: answerLabel(game, vote) }))]);
     return screen([
-      textBox(question.text),
+      textBox(plainQuestion(question.text)),
       {
         type: "Choices",
         props: {
