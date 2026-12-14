@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { plainQuestion } from "@/lib/questionText";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useToast } from "@nuxt/ui/composables";
@@ -177,7 +178,7 @@ watch(file, async (chosen) => {
           <span class="w-5 text-right text-locked font-show text-base">{{ index + 1 }}</span>
           <ValueInput :index="index" :value="question.value" />
           <span class="flex-1 min-w-0">
-            <span v-if="question.text" class="block line-clamp-2">{{ question.text }}</span>
+            <span v-if="question.text" class="block line-clamp-2">{{ plainQuestion(question.text) }}</span>
             <span v-else class="block truncate text-muted italic">{{ t("questions.blank") }}</span>
             <span v-if="!hideCorrect" class="block text-xs text-muted truncate">
               {{ question.correctAnswer }}: {{ question.answers[question.correctAnswer] }}

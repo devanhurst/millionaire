@@ -76,7 +76,7 @@ function save() {
           </UFormField>
         </div>
 
-        <UFormField :label="t('common.question')">
+        <UFormField :label="t('common.question')" :help="t('editor.questionBreakHint')">
           <UTextarea v-model="draft.text" :rows="2" autoresize class="w-full" data-testid="edit-text" />
         </UFormField>
 

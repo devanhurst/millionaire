@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from "vue";
 import type { OptionLetter, QuestionState } from "@/types";
 import AnswerLozenge from "./AnswerLozenge.vue";
+import { hasBreaks, questionLines } from "@/lib/questionText";
 import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
 
@@ -14,9 +15,12 @@ const flash = ref(true);
 const flashTimer = setInterval(() => (flash.value = !flash.value), 125);
 onUnmounted(() => clearInterval(flashTimer));
 
-const questionText = computed(() => props.questionState.question?.text ?? "");
+const rawText = computed(() => props.questionState.question?.text ?? "");
+const explicitBreaks = computed(() => hasBreaks(rawText.value));
+const questionText = computed(() => questionLines(rawText.value).join(" "));
 
 const questionRows = computed(() => {
+  if (explicitBreaks.value) return questionLines(rawText.value);
   const text = questionText.value;
   if (text.length < 60) return [text];
   let middle = Math.ceil(text.length / 2);
@@ -25,7 +29,10 @@ const questionRows = computed(() => {
 });
 
 const textWeight = computed(() => {
-  const length = questionText.value.length;
+  // Explicit lines are sized by the longest one, as two balanced rows would be.
+  const length = explicitBreaks.value
+    ? Math.max(...questionRows.value.map((row) => row.length)) * 2
+    : questionText.value.length;
   if (length > 180) return "ultra-condensed";
   if (length > 120) return "condensed";
   return "";

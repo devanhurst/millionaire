@@ -8,6 +8,7 @@
     "fiftyHint": "The wrong answer left beside the correct one. Random picks one when played.",
     "correct": "Correct answer",
     "questionNotes": "Question notes",
+    "questionBreakHint": "Use <br> to force a line break on the graphics.",
     "questionNotesHint": "For the host. Shown before the reveal, so don't give the answer away.",
     "answerNotes": "Answer notes",
     "answerNotesHint": "For the host, about the answers.",

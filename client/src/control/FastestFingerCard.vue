@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { plainQuestion } from "@/lib/questionText";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
@@ -91,7 +92,7 @@ const fastestFirst = computed(() =>
           </span>
         </div>
         <p class="font-show text-2xl sm:text-3xl leading-snug text-center text-highlighted text-balance">
-          {{ question.text }}
+          {{ plainQuestion(question.text) }}
         </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div

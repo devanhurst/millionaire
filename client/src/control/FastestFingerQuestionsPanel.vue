@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { plainQuestion } from "@/lib/questionText";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useToast } from "@nuxt/ui/composables";
@@ -105,7 +106,7 @@ const rowMenu = (index: number) => [
         >
           <span class="w-5 text-right text-locked font-show text-base">{{ index + 1 }}</span>
           <span class="flex-1 min-w-0">
-            <span class="block truncate">{{ question.text }}</span>
+            <span class="block truncate">{{ plainQuestion(question.text) }}</span>
             <span v-if="!hideCorrect" class="block text-xs text-muted truncate">{{ formatOrder(question.order) }}</span>
           </span>
           <UBadge v-if="index === round.questionIndex" color="primary" variant="subtle" :label="active && !canChoose ? t('fastestFinger.panel.playingBadge') : t('fastestFinger.panel.next')" />
