@@ -109,7 +109,12 @@ export function setTimeLimit(seconds: number) {
   });
 }
 
+// Picks the question to play next. The host may change their mind right up
+// until the question goes up, including while the rules are being explained.
+export const canChooseFastestFingerQuestion = () => ["idle", "rules"].includes(ff().phase) && !questionComing;
+
 export function chooseFastestFingerQuestion(index: number) {
+  if (!canChooseFastestFingerQuestion() || index < 0 || index >= ff().questions.length) return;
   mutate((draft) => {
     draft.fastestFinger.questionIndex = index;
   });

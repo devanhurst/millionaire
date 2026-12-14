@@ -46,6 +46,7 @@
       "uploadHint": "Question, Answer A–D, Correct Order (like DBAC), Notes",
       "sampleQuestions": "Sample questions",
       "playNext": "Play this one next",
+      "playNextShort": "Play next",
       "delete": "Delete",
       "inOrder": "Rounds play them in order. Each round moves on to the next.",
       "playingBadge": "Playing",
