@@ -1,5 +1,6 @@
 {
   "graphics": {
+    "enableAudio": "Tap to play",
     "millionaire": "Millionaire",
     "totalPrize": "Total prize money",
     "fastestFinger": "Fastest Finger First",
