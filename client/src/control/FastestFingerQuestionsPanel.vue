@@ -8,6 +8,7 @@ import { blankFastestFingerQuestion, formatOrder, SAMPLE_FASTEST_FINGER_QUESTION
 import { fastestFingerFromCsv, fastestFingerToCsv } from "@/lib/loadCsv";
 import {
   addFastestFingerQuestion,
+  canChooseFastestFingerQuestion,
   chooseFastestFingerQuestion,
   loadFastestFingerQuestions,
   removeFastestFingerQuestion,
@@ -20,6 +21,8 @@ const { t } = useI18n();
 const toast = useToast();
 const round = computed(() => state.fastestFinger);
 const active = computed(() => round.value.phase !== "idle");
+// Until the question goes up, the host can still switch to another one.
+const canChoose = computed(() => round.value.phase === "idle" || (round.value.phase === "rules" && canChooseFastestFingerQuestion()));
 const file = ref<File | null>(null);
 const error = ref<string | null>(null);
 
@@ -59,7 +62,7 @@ function saveQuestion(question: FastestFingerQuestion) {
 }
 
 const rowMenu = (index: number) => [
-  [{ label: t("fastestFinger.panel.playNext"), icon: "i-lucide-skip-forward", disabled: active.value, onSelect: () => chooseFastestFingerQuestion(index) }],
+  [{ label: t("fastestFinger.panel.playNext"), icon: "i-lucide-skip-forward", disabled: !canChoose.value || index === round.value.questionIndex, onSelect: () => chooseFastestFingerQuestion(index) }],
   [{ label: t("fastestFinger.panel.delete"), icon: "i-lucide-trash-2", color: "error" as const, disabled: active.value, onSelect: () => removeFastestFingerQuestion(index) }],
 ];
 </script>
@@ -105,7 +108,17 @@ const rowMenu = (index: number) => [
             <span class="block truncate">{{ question.text }}</span>
             <span v-if="!hideCorrect" class="block text-xs text-muted truncate">{{ formatOrder(question.order) }}</span>
           </span>
-          <UBadge v-if="index === round.questionIndex" color="primary" variant="subtle" :label="active ? t('fastestFinger.panel.playingBadge') : t('fastestFinger.panel.next')" />
+          <UBadge v-if="index === round.questionIndex" color="primary" variant="subtle" :label="active && !canChoose ? t('fastestFinger.panel.playingBadge') : t('fastestFinger.panel.next')" />
+          <UButton
+            v-else
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-skip-forward"
+            :label="t('fastestFinger.panel.playNextShort')"
+            :disabled="!canChoose"
+            @click="chooseFastestFingerQuestion(index)"
+          />
           <UButton
             size="xs"
             color="neutral"
