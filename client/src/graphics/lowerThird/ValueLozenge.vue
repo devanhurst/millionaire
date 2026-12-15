@@ -13,7 +13,7 @@ defineProps<{ value: string; shown: boolean }>();
     <Transition name="slide">
       <div v-if="shown" class="value">
         <div class="sized">
-          <Lozenge :fill="LOZENGE_FILLS.idle" :border="4" style="position: absolute; inset: 0" />
+          <Lozenge :fill="LOZENGE_FILLS.idle" :border="5" style="position: absolute; inset: 0" />
           <span class="amount">{{ value }}</span>
         </div>
         <div class="line" />
@@ -25,10 +25,11 @@ defineProps<{ value: string; shown: boolean }>();
 <style scoped>
 .value-frame {
   position: absolute;
-  top: 14px;
+  /* As far from the top as the answers are from the bottom (50px). */
+  top: 50px;
   right: 0;
   width: 900px;
-  height: 36px;
+  height: 88px;
   overflow: hidden;
   pointer-events: none;
 }
@@ -46,15 +47,15 @@ defineProps<{ value: string; shown: boolean }>();
    question and answer rows' do. */
 .line {
   width: 340px;
-  height: 3px;
+  height: 5px;
   background: #338cd3;
 }
 
 /* The points reach 0.45 of the height each side; the text sits between. */
 .sized {
   position: relative;
-  height: 36px;
-  padding: 0 34px;
+  height: 88px;
+  padding: 0 70px;
   display: flex;
   align-items: center;
 }
@@ -62,9 +63,9 @@ defineProps<{ value: string; shown: boolean }>();
 .amount {
   position: relative;
   font-family: "Copperplate";
-  font-size: 26px;
+  font-size: 58px;
   line-height: 1;
-  letter-spacing: 2px;
+  letter-spacing: 3px;
   white-space: nowrap;
   color: #fff;
   filter: drop-shadow(0 0 3px rgb(0 0 0 / 55%));
