@@ -7,9 +7,10 @@ import {
   swing,
   LAMPS,
   poolLevel,
-    finaleBeamLevel,
+  finaleBeamLevel,
+  finaleSpread,
   finaleDirection,
-  finaleTarget,
+  FLOOR_RING,
   initialLights,
   RING_COUNT,
   RING,
@@ -22,6 +23,11 @@ import {
   STAGE_HEIGHT,
   STAGE_WIDTH,
 } from "./rig";
+
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 // What the scene needs from the game, read every frame. The lights are a
 // backdrop: nothing here knows about the question or the answers.
@@ -141,6 +147,8 @@ export async function createStageLights(
   const beamUniforms = () => ({
     uColour: { value: new THREE.Vector3(...BEAM_COLOUR) },
     uGain: { value: 0 },
+    // 1 to keep the beam bright to its far end (where it lands on the floor).
+    uEnd: { value: 0 },
   });
   const beamMaterial = additive(
     beamUniforms(),
@@ -154,11 +162,11 @@ export async function createStageLights(
         gl_Position = projectionMatrix * mv;
       }`,
     /* glsl */ `
-      uniform vec3 uColour; uniform float uGain;
+      uniform vec3 uColour; uniform float uGain; uniform float uEnd;
       varying vec3 vNormal; varying vec3 vView; varying float vAlong;
       void main() {
         float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 1.4);
-        float fade = smoothstep(0.0, 0.3, vAlong) * (0.15 + 0.85 * vAlong);
+        float fade = mix(smoothstep(0.0, 0.3, vAlong), 1.0, uEnd) * (0.15 + 0.85 * vAlong);
         gl_FragColor = vec4(uColour * edge * fade * uGain * 0.5, 1.0);
       }`,
   );
@@ -256,12 +264,29 @@ export async function createStageLights(
     }
     return { cone, pool, flare, material, poolMat, flareMat };
   };
+  // Where a ring beam lands on the floor: a clearly round disc, a little
+  // diffuse at its edge (not a gobo pool: it has no pattern).
+  const discMaterial = additive(
+    { uColour: { value: new THREE.Vector3(...WHITE) }, uGain: { value: 0 } },
+    flatVertex,
+    /* glsl */ `
+      uniform vec3 uColour; uniform float uGain; varying vec2 vUv;
+      void main() {
+        float d = length(vUv - 0.5) * 2.0;
+        gl_FragColor = vec4(uColour * smoothstep(1.0, 0.7, d) * uGain, 1.0);
+      }`,
+  );
+  const floorY = toWorld(0, FLOOR_RING.y).y;
   const ring = Array.from({ length: RING_COUNT }, (_, k) => {
     const head = ringHead(k);
     const beam = makeBeam(WHITE, null);
     beam.flare.position.copy(toWorld(head.x, head.y, LAMP_Z + 5));
-    return { ...beam, k, origin: toWorld(head.x, head.y, LAMP_Z) };
+    const disc = new THREE.Mesh(unitPlane, discMaterial.clone());
+    disc.visible = false;
+    scene.add(disc);
+    return { ...beam, disc, k, origin: toWorld(head.x, head.y, LAMP_Z) };
   });
+  const hit = new THREE.Vector3();
   const sides = SIDE_LAMPS.map((lamp) => {
     const beam = makeBeam(SIDE_COLOUR, 6.1, 0);
     beam.flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
@@ -269,7 +294,6 @@ export async function createStageLights(
     // The pair are mirror images.
     return { ...beam, lamp, mirror: lamp.x > STAGE_WIDTH / 2 ? -1 : 1, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
   });
-  const aim = new THREE.Vector3();
 
   // --- Bloom, then a last pass that turns brightness into alpha so the layer
   // adds light to whatever is behind it (OBS's camera, the studio) instead of
@@ -344,30 +368,50 @@ export async function createStageLights(
     const shown = finale !== null;
     const beamLevel = shown ? finaleBeamLevel(t) * state.fade : 0;
     const headLevel = shown ? ringLevel(t) * state.fade : 0;
+    const spread = finaleSpread(t);
     for (const item of ring) {
       item.flare.visible = headLevel > 0.001;
       item.cone.visible = beamLevel > 0.001;
-      const target = finaleTarget(item.k, t);
-      aim.copy(toWorld(target.x, target.y, -200));
+      item.disc.visible = false;
       const [dx, dy, dz] = finaleDirection(item.k, t);
       direction.set(dx, dy, dz);
       // A light flares as its beam points at the camera, as the front ones do
-      // at the start of their sweep.
+      // at the start of their sweep. The rig is close, so its near side is
+      // bigger than its far side.
       toCamera.set(-item.origin.x, -item.origin.y, distance).normalize();
       const facing = Math.max(0, direction.dot(toCamera));
       if (item.flare.visible) {
-        // The rig is close: its near side is bigger than its far side.
         const near = (ringHead(item.k).y - RING.y) / RING.ry;
         const size = 125 * (1 + 0.3 * near) * (1 + 1.0 * facing ** 4);
         item.flare.scale.set(size, size, 1);
         item.flareMat.uniforms.uGain.value = headLevel * 1.3 * (1 + 0.5 * facing ** 2);
       }
       if (!item.cone.visible) continue;
-      const length = aim.clone().sub(item.origin).length() * 1.15;
+      // Where the beam meets the floor, if it points down far enough to.
+      let length = BEAM_LENGTH;
+      let lands = false;
+      if (dy < -0.02) {
+        const reach = (floorY - item.origin.y) / dy;
+        hit.copy(item.origin).addScaledVector(direction, reach);
+        if (reach < 4200 && hit.z < 1100) {
+          length = reach;
+          lands = true;
+        }
+      }
+      item.material.uniforms.uEnd.value = lands ? 0.3 + 0.7 * spread : 0;
       item.cone.position.copy(item.origin);
       item.cone.quaternion.setFromUnitVectors(up, direction);
       item.cone.scale.set(90, length, 90);
       item.material.uniforms.uGain.value = beamLevel * 0.35;
+      if (lands) {
+        // It shows as the beam comes down to the floor, and travels in with it to
+        // the one point they all meet at, where the overlap is kept in check.
+        const arrive = smoothstep(2600, 1500, length);
+        item.disc.visible = true;
+        item.disc.position.copy(hit);
+        item.disc.scale.set(190, 190, 1);
+        item.disc.material.uniforms.uGain.value = beamLevel * arrive * 0.3 * (0.03 + 0.97 * spread ** 2);
+      }
     }
     // The blue side lights sweep like the ordinary lamps, finishing as the
     // effect ends.
