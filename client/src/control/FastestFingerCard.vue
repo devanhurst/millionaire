@@ -7,6 +7,7 @@ import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { formatOrder, formatTime, outcome, rankedStandings, standings } from "@/lib/fastestFinger";
 import { nextFastestFingerQuestion, pullFastestFinger, setTimeLimit } from "@/state/fastestFinger";
 import { fastestFingerStep, secondsLeft } from "./useFastestFingerFlow";
+import { runPrimaryCue } from "@/lib/primaryCue";
 import { hideCorrect } from "./useHideCorrect";
 import FastestFingerContestants from "./FastestFingerContestants.vue";
 import FastestFingerQuestionsPanel from "./FastestFingerQuestionsPanel.vue";
@@ -165,7 +166,7 @@ const fastestFirst = computed(() =>
         :disabled="!fastestFingerStep.run"
         class="py-4"
         data-testid="ff-next-step"
-        @click="fastestFingerStep.run?.()"
+        @click="runPrimaryCue(fastestFingerStep.run)"
       >
         <span class="flex flex-col items-start leading-tight min-w-0">
           <span class="text-lg font-semibold">{{ fastestFingerStep.label }}</span>
