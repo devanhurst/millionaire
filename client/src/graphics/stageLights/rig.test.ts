@@ -5,6 +5,8 @@ import {
   FINALE_FADE_S,
   RING_COUNT,
   finaleBeamLevel,
+  finaleDirection,
+  finaleSwing,
   finaleSpread,
   finaleTarget,
   initialLights,
@@ -224,8 +226,53 @@ describe("the final five questions' lights down", () => {
     expect(finaleBeamLevel(0)).toBe(0);
     expect(finaleBeamLevel(0.8)).toBe(1);
     expect(finaleBeamLevel(FINALE_DURATION_S)).toBe(0);
-    expect(ringLevel(FINALE_DURATION_S)).toBeGreaterThan(0.2);
-    expect(ringLevel(FINALE_DURATION_S)).toBeLessThan(0.5);
+  });
+
+  it("takes the ring lights out entirely once the transition is over", () => {
+    expect(ringLevel(0)).toBe(0);
+    expect(ringLevel(0.8)).toBe(1);
+    expect(ringLevel(2.0)).toBe(0);
+    expect(ringLevel(FINALE_DURATION_S)).toBe(0);
+    for (let time = 2.0; time <= FINALE_DURATION_S; time += 0.05) expect(ringLevel(time)).toBe(0);
+  });
+
+  it("starts the beams just above horizontal, the front ones towards the camera", () => {
+    for (let k = 0; k < RING_COUNT; k++) {
+      const [, y, z] = finaleDirection(k, 0);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(0.2);
+      const head = ringHead(k);
+      // In front of the ring's middle (lower on screen) points at the camera; behind, away.
+      if (head.y > 58 + 1) expect(z).toBeGreaterThan(0);
+      if (head.y < 58 - 1) expect(z).toBeLessThan(0);
+    }
+  });
+
+  it("sweeps every beam steadily down to the floor", () => {
+    expect(finaleSwing(0)).toBe(0);
+    expect(finaleSwing(FINALE_DURATION_S)).toBe(1);
+    for (let k = 0; k < RING_COUNT; k++) {
+      let last = Infinity;
+      // Steadily down through the swing (which is over by 1.4s; the beams then
+      // just finish closing in as they fade).
+      for (let time = 0; time <= FINALE_DURATION_S; time += 0.05) {
+        const direction = finaleDirection(k, time);
+        expect(Math.hypot(...direction)).toBeCloseTo(1, 5);
+        // (A beam can ease back a hair as its target closes in; never by much.)
+        if (time <= 1.4) expect(direction[1]).toBeLessThanOrEqual(last + 0.03);
+        last = direction[1];
+      }
+      expect(finaleDirection(k, FINALE_DURATION_S)[1]).toBeLessThan(-0.5);
+    }
+  });
+
+  it("sweeps symmetrically", () => {
+    for (const time of [0, 0.4, 0.9, 1.5]) {
+      const directions = Array.from({ length: RING_COUNT }, (_, k) => finaleDirection(k, time));
+      for (const [x, y, z] of directions) {
+        expect(directions.some(([ox, oy, oz]) => Math.abs(ox + x) < 1e-6 && Math.abs(oy - y) < 1e-6 && Math.abs(oz - z) < 1e-6)).toBe(true);
+      }
+    }
   });
 
   it("keeps two blue side lights, on the corner lamps' places, lit from the start and held", () => {
@@ -234,6 +281,8 @@ describe("the final five questions' lights down", () => {
     expect(sideLevel(0.5)).toBe(1);
     expect(sideLevel(FINALE_DURATION_S)).toBe(1);
     expect(sideFlare(0)).toBeGreaterThan(sideFlare(FINALE_DURATION_S));
+    // Modest sources, well short of the ordinary lamps' starbursts.
+    expect(sideFlare(0)).toBeLessThan(0.7);
   });
 });
 

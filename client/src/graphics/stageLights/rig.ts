@@ -152,8 +152,30 @@ export const finaleTarget = (k: number, t: number) => {
 
 // The beams come on, hold while they close in, and fade out.
 export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t) * (1 - smoothstep(1.3, 1.9, t));
-// The lights in the rig stay faintly lit once the beams have gone.
-export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t) * (1 - 0.7 * smoothstep(1.2, 2.0, t));
+// The lights themselves go out with them: nothing of the ring is left once the
+// transition is over.
+export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t) * (1 - smoothstep(1.4, 2.0, t));
+
+// How far each beam has swung from its starting pitch down to its place on the
+// floor.
+export const finaleSwing = (t: number) => ease(clamp01((t - 0.1) / 1.3));
+
+// Where light k's beam points (x right, y up, z towards the camera). It starts
+// just above horizontal, pointing straight out from the middle of the ring, so
+// the lights at the front point towards the camera and those at the back away
+// from it; then it sweeps down to its place on the floor.
+export function finaleDirection(k: number, t: number): Direction {
+  const angle = ringAngle(k);
+  const head = ringHead(k);
+  const target = finaleTarget(k, t);
+  const start = [Math.cos(angle), 0.12, Math.sin(angle)];
+  const end = [target.x - head.x, -(target.y - head.y), -200];
+  const endLength = Math.hypot(...end);
+  const swung = finaleSwing(t);
+  const mixed = start.map((v, i) => v * (1 - swung) + (end[i] / endLength) * swung);
+  const length = Math.hypot(...mixed);
+  return [mixed[0] / length, mixed[1] / length, mixed[2] / length];
+}
 
 // The two blue side lights: the corner lamps' places, straight down to the
 // floor corners. On from the start of the effect, and they hold.
@@ -163,8 +185,8 @@ export const SIDE_LAMPS = [LAMPS[0], LAMPS[3]].map((lamp) => ({
   floor: lamp.floor,
 }));
 export const sideLevel = (t: number) => smoothstep(0, 0.4, t);
-// Their starbursts begin big and settle to a glow.
-export const sideFlare = (t: number) => 1.1 - 0.65 * smoothstep(0.4, 1.4, t);
+// Their sources are modest, and settle a little further.
+export const sideFlare = (t: number) => 0.6 - 0.25 * smoothstep(0.4, 1.4, t);
 
 // What the stage lights are doing. `progress` is the ordinary effect (0 = up,
 // 1 = down); `finale` is how many seconds into the final-five effect (null when

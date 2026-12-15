@@ -8,6 +8,7 @@ import {
   LAMPS,
   poolLevel,
     finaleBeamLevel,
+  finaleDirection,
   finaleTarget,
   initialLights,
   RING_COUNT,
@@ -162,10 +163,10 @@ export async function createStageLights(
   const coneGeometry = new THREE.CylinderGeometry(0.015, 1, 1, 48, 1, true).translate(0, -0.5, 0);
 
   const flareMaterial = additive(
-    beamUniforms(),
+    { ...beamUniforms(), uWhite: { value: 0.6 } },
     flatVertex,
     /* glsl */ `
-      uniform vec3 uColour; uniform float uGain; varying vec2 vUv;
+      uniform vec3 uColour; uniform float uGain; uniform float uWhite; varying vec2 vUv;
       void main() {
         vec2 p = (vUv - 0.5) * 2.0;
         float r = length(p);
@@ -176,7 +177,7 @@ export async function createStageLights(
         vec2 q = vec2(p.x + p.y, p.x - p.y) * 0.7071;
         float diag = (exp(-abs(q.y) * 60.0) * exp(-abs(q.x) * 6.0) + exp(-abs(q.x) * 60.0) * exp(-abs(q.y) * 6.0)) * 0.5;
         float a = core + halo + cross * 0.7 + diag;
-        gl_FragColor = vec4(mix(uColour, vec3(1.0), 0.6) * a * uGain, 1.0);
+        gl_FragColor = vec4(mix(uColour, vec3(1.0), uWhite) * a * uGain, 1.0);
       }`,
   );
   const unitPlane = new THREE.PlaneGeometry(2, 2);
@@ -228,11 +229,13 @@ export async function createStageLights(
   // top, their faint beams closing radially in on the floor's centre (with no
   // pools of their own); and two blue lights at the sides, with pools.
   const WHITE = [0.8, 0.88, 1];
-  const makeBeam = (colour: number[], poolSeed: number | null) => {
+  // `white` is how much of the source's glare is white rather than the beam's colour.
+  const makeBeam = (colour: number[], poolSeed: number | null, white = 0.6) => {
     const material = beamMaterial.clone();
     material.uniforms.uColour.value.set(...colour);
     const flareMat = flareMaterial.clone();
     flareMat.uniforms.uColour.value.set(...colour);
+    flareMat.uniforms.uWhite.value = white;
     const cone = new THREE.Mesh(coneGeometry, material);
     const flare = new THREE.Mesh(unitPlane, flareMat);
     cone.visible = flare.visible = false;
@@ -257,7 +260,7 @@ export async function createStageLights(
     return { ...beam, k, origin: toWorld(head.x, head.y, LAMP_Z) };
   });
   const sides = SIDE_LAMPS.map((lamp) => {
-    const beam = makeBeam(SIDE_COLOUR, 6.1);
+    const beam = makeBeam(SIDE_COLOUR, 6.1, 0);
     beam.flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
     beam.pool!.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
     // The pair are mirror images.
@@ -292,6 +295,7 @@ export async function createStageLights(
   let frame = 0;
   const up = new THREE.Vector3(0, -1, 0);
   const direction = new THREE.Vector3();
+  const toCamera = new THREE.Vector3();
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
@@ -338,19 +342,25 @@ export async function createStageLights(
     for (const item of ring) {
       item.flare.visible = headLevel > 0.001;
       item.cone.visible = beamLevel > 0.001;
-      if (item.flare.visible) {
-        item.flare.scale.set(90, 90, 1);
-        item.flareMat.uniforms.uGain.value = headLevel;
-      }
-      if (!item.cone.visible) continue;
       const target = finaleTarget(item.k, t);
       aim.copy(toWorld(target.x, target.y, -200));
-      direction.subVectors(aim, item.origin);
-      const length = direction.length() * 1.15;
+      const [dx, dy, dz] = finaleDirection(item.k, t);
+      direction.set(dx, dy, dz);
+      // A light flares as its beam points at the camera, as the front ones do
+      // at the start of their sweep.
+      toCamera.set(-item.origin.x, -item.origin.y, distance).normalize();
+      const facing = Math.max(0, direction.dot(toCamera));
+      if (item.flare.visible) {
+        const size = 110 * (1 + 1.0 * facing ** 4);
+        item.flare.scale.set(size, size, 1);
+        item.flareMat.uniforms.uGain.value = headLevel * 1.3 * (1 + 0.5 * facing ** 2);
+      }
+      if (!item.cone.visible) continue;
+      const length = aim.clone().sub(item.origin).length() * 1.15;
       item.cone.position.copy(item.origin);
-      item.cone.quaternion.setFromUnitVectors(up, direction.normalize());
+      item.cone.quaternion.setFromUnitVectors(up, direction);
       item.cone.scale.set(90, length, 90);
-      item.material.uniforms.uGain.value = beamLevel * 0.2;
+      item.material.uniforms.uGain.value = beamLevel * 0.35;
     }
     const side = shown ? sideLevel(t) * state.fade : 0;
     for (const item of sides) {
@@ -365,7 +375,7 @@ export async function createStageLights(
       item.poolMat!.uniforms.uGain.value = side * 0.7;
       const size = 230 * sideFlare(t);
       item.flare.scale.set(size, size, 1);
-      item.flareMat.uniforms.uGain.value = side;
+      item.flareMat.uniforms.uGain.value = side * 0.6;
     }
     bloom.strength = 0.25 + 0.4 * Math.max(progress, shown ? 0.6 : 0);
     composer.render(dt);
