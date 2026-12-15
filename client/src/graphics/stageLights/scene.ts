@@ -7,7 +7,17 @@ import {
   swing,
   LAMPS,
   poolLevel,
-  stepProgress,
+    finaleBeamLevel,
+  finaleSpread,
+  finaleTarget,
+  initialLights,
+  RING_COUNT,
+  ringHead,
+  ringLevel,
+  SIDE_LAMPS,
+  sideFlare,
+  sideLevel,
+  stepLights,
   STAGE_HEIGHT,
   STAGE_WIDTH,
 } from "./rig";
@@ -15,8 +25,9 @@ import {
 // What the scene needs from the game, read every frame. The lights are a
 // backdrop: nothing here knows about the question or the answers.
 export interface StageLightsInput {
-  // Whether the stage lights are down.
-  down: boolean;
+  // The game's lights: "up", or the state the lights went down to. The final
+  // five questions ("round-3") get their own lights-down effect.
+  lights: string;
 }
 
 export interface StageLights {
@@ -24,6 +35,7 @@ export interface StageLights {
 }
 
 const BEAM_COLOUR = [0.62, 0.78, 1];
+const SIDE_COLOUR = [0.15, 0.32, 1];
 const LAMP_Z = 0;
 const BEAM_LENGTH = 1500;
 
@@ -194,6 +206,60 @@ export async function createStageLights(
     return { lamp, cone, pool, flare, material, poolMat, flareMat, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
   });
 
+  // --- The final five questions' lights down: 14 lights in a ring across the
+  // top, their beams closing radially in on the floor's centre, each landing in
+  // a breakup of white patches; and two blue lights at the sides.
+  const goboMaterial = additive(
+    { ...beamUniforms(), uSeed: { value: 0 } },
+    flatVertex,
+    /* glsl */ `
+      uniform vec3 uColour; uniform float uGain; uniform float uSeed; varying vec2 vUv;
+      vec2 hash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+      float cells(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p); float d = 1.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+          vec2 g = vec2(float(x), float(y));
+          d = min(d, length(g + hash(i + g + uSeed) - f));
+        }
+        return d;
+      }
+      void main() {
+        float d = length(vUv - 0.5) * 2.0;
+        float disc = smoothstep(1.0, 0.2, d);
+        float patches = smoothstep(0.75, 0.15, cells(vUv * 4.0));
+        gl_FragColor = vec4(uColour * disc * (0.35 + 0.65 * patches) * uGain * 0.35, 1.0);
+      }`,
+  );
+  const WHITE = [0.8, 0.88, 1];
+  const makeBeam = (colour: number[], gobo: boolean, seed = 0) => {
+    const material = beamMaterial.clone();
+    material.uniforms.uColour.value.set(...colour);
+    const poolMat = (gobo ? goboMaterial : poolMaterial).clone();
+    poolMat.uniforms.uColour.value.set(...colour);
+    if (gobo) poolMat.uniforms.uSeed.value = seed;
+    const flareMat = flareMaterial.clone();
+    flareMat.uniforms.uColour.value.set(...colour);
+    const cone = new THREE.Mesh(coneGeometry, material);
+    const pool = new THREE.Mesh(unitPlane, poolMat);
+    const flare = new THREE.Mesh(unitPlane, flareMat);
+    cone.visible = pool.visible = flare.visible = false;
+    scene.add(cone, pool, flare);
+    return { cone, pool, flare, material, poolMat, flareMat };
+  };
+  const ring = Array.from({ length: RING_COUNT }, (_, k) => {
+    const head = ringHead(k);
+    const beam = makeBeam(WHITE, true, k * 3.1);
+    beam.flare.position.copy(toWorld(head.x, head.y, LAMP_Z + 5));
+    return { ...beam, k, origin: toWorld(head.x, head.y, LAMP_Z) };
+  });
+  const sides = SIDE_LAMPS.map((lamp) => {
+    const beam = makeBeam(SIDE_COLOUR, false);
+    beam.flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
+    beam.pool.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
+    return { ...beam, lamp, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
+  });
+  const aim = new THREE.Vector3();
+
   // --- Bloom, then a last pass that turns brightness into alpha so the layer
   // adds light to whatever is behind it (OBS's camera, the studio) instead of
   // painting black over it.
@@ -216,21 +282,22 @@ export async function createStageLights(
     }),
   );
 
-  let progress = 0;
+  let state = initialLights();
   let last = performance.now();
   let frame = 0;
   const up = new THREE.Vector3(0, -1, 0);
   const direction = new THREE.Vector3();
-  
+
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    const down = read().down;
-    progress = stepProgress(progress, down, dt);
+    state = stepLights(state, read().lights, dt);
+    const { progress, finale } = state;
     // With the lights up there is nothing to draw, so don't.
-    canvas.style.visibility = progress === 0 ? "hidden" : "visible";
-    if (progress === 0) return;
+    const idle = progress === 0 && finale === null;
+    canvas.style.visibility = idle ? "hidden" : "visible";
+    if (idle) return;
 
     haze.material.uniforms.uLevel.value = hazeLevel(progress);
     floor.material.uniforms.uLevel.value = floorLevel(progress);
@@ -256,7 +323,52 @@ export async function createStageLights(
       item.flare.scale.set(size, size, 1);
       item.flareMat.uniforms.uGain.value = level;
     }
-    bloom.strength = 0.25 + 0.4 * progress;
+
+    // The final five's effect, if it is showing: it plays once, forwards, and
+    // its side lights go out when the lights come up.
+    const t = finale ?? 0;
+    const shown = finale !== null;
+    const beamLevel = shown ? finaleBeamLevel(t) * state.fade : 0;
+    const headLevel = shown ? ringLevel(t) * state.fade : 0;
+    for (const item of ring) {
+      item.flare.visible = headLevel > 0.001;
+      item.cone.visible = item.pool.visible = beamLevel > 0.001;
+      if (item.flare.visible) {
+        item.flare.scale.set(90, 90, 1);
+        item.flareMat.uniforms.uGain.value = headLevel;
+      }
+      if (!item.cone.visible) continue;
+      const target = finaleTarget(item.k, t);
+      aim.copy(toWorld(target.x, target.y, -200));
+      direction.subVectors(aim, item.origin);
+      const length = direction.length() * 1.15;
+      item.cone.position.copy(item.origin);
+      item.cone.quaternion.setFromUnitVectors(up, direction.normalize());
+      item.cone.scale.set(90, length, 90);
+      item.material.uniforms.uGain.value = beamLevel * 0.2;
+      item.pool.position.copy(aim);
+      item.pool.scale.set(190, 100, 1);
+      // The pools pile up as they close in on the centre, so they dim to keep
+      // the light on the floor even.
+      const spread = finaleSpread(t);
+      item.poolMat.uniforms.uGain.value = beamLevel * (0.15 + 0.85 * spread) ** 2;
+    }
+    const side = shown ? sideLevel(t) * state.fade : 0;
+    for (const item of sides) {
+      item.cone.visible = item.pool.visible = item.flare.visible = side > 0.001;
+      if (!item.cone.visible) continue;
+      direction.subVectors(toWorld(item.lamp.floor.x, item.lamp.floor.y, -120), item.origin);
+      item.cone.position.copy(item.origin);
+      item.cone.quaternion.setFromUnitVectors(up, direction.normalize());
+      item.cone.scale.set(220, BEAM_LENGTH, 220);
+      item.material.uniforms.uGain.value = side * 0.3;
+      item.pool.scale.set(260, 170, 1);
+      item.poolMat.uniforms.uGain.value = side * 0.9;
+      const size = 230 * sideFlare(t);
+      item.flare.scale.set(size, size, 1);
+      item.flareMat.uniforms.uGain.value = side;
+    }
+    bloom.strength = 0.25 + 0.4 * Math.max(progress, shown ? 0.6 : 0);
     composer.render(dt);
   };
   frame = requestAnimationFrame(tick);
@@ -276,6 +388,12 @@ export async function createStageLights(
         item.poolMat.dispose();
         item.flareMat.dispose();
       });
+      [...ring, ...sides].forEach((item) => {
+        item.material.dispose();
+        item.poolMat.dispose();
+        item.flareMat.dispose();
+      });
+      goboMaterial.dispose();
       beamMaterial.dispose();
       poolMaterial.dispose();
       flareMaterial.dispose();

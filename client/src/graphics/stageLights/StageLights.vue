@@ -12,8 +12,9 @@ let lights: StageLights | null = null;
 let unmounted = false;
 
 // Read every frame by the scene, so the game never has to push into it. The
-// lights going down, or coming back up on the reveal, is all it follows.
-const read = (): StageLightsInput => ({ down: state.presentation.lights !== "up" });
+// lights going down (with the final five questions' own effect), or coming
+// back up on the reveal, is all it follows.
+const read = (): StageLightsInput => ({ lights: state.presentation.lights });
 
 onMounted(async () => {
   if (new URLSearchParams(location.search).get("webgl") === "off") return;

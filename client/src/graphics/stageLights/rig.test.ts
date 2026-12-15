@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   DURATION_S,
+  FINALE_DURATION_S,
+  FINALE_FADE_S,
+  RING_COUNT,
+  finaleBeamLevel,
+  finaleSpread,
+  finaleTarget,
+  initialLights,
+  ringHead,
+  ringLevel,
+  sideFlare,
+  sideLevel,
+  SIDE_LAMPS,
+  stepLights,
   ease,
   flareScale,
   floorLevel,
@@ -166,5 +179,102 @@ describe("lamps", () => {
     expect(poolLevel(1)).toBe(1);
     expect(floorLevel(0)).toBe(0);
     expect(floorLevel(1)).toBe(1);
+  });
+});
+
+describe("the final five questions' lights down", () => {
+  it("has 14 lights in the rig, mirrored left to right", () => {
+    expect(RING_COUNT).toBe(14);
+    const heads = Array.from({ length: RING_COUNT }, (_, k) => ringHead(k));
+    for (const head of heads) {
+      const mirror = heads.find((other) => Math.abs(other.x - (STAGE_WIDTH - head.x)) < 0.01 && Math.abs(other.y - head.y) < 0.01);
+      expect(mirror).toBeDefined();
+    }
+    expect(new Set(heads.map((head) => `${head.x.toFixed(2)},${head.y.toFixed(2)}`)).size).toBe(RING_COUNT);
+  });
+
+  it("brings the beams in radially from the edge of the floor to the centre", () => {
+    for (let k = 0; k < RING_COUNT; k++) {
+      const start = finaleTarget(k, 0);
+      const end = finaleTarget(k, FINALE_DURATION_S);
+      const centre = STAGE_WIDTH / 2;
+      expect(Math.abs(end.x - centre)).toBeLessThan(Math.abs(start.x - centre) * 0.2 + 1);
+      // Moving only inward: never back out.
+      let last = Math.abs(start.x - centre);
+      for (let t = 0; t <= FINALE_DURATION_S; t += 0.05) {
+        const gap = Math.abs(finaleTarget(k, t).x - centre);
+        expect(gap).toBeLessThanOrEqual(last + 1e-6);
+        last = gap;
+      }
+    }
+    expect(finaleSpread(0)).toBe(1);
+    expect(finaleSpread(FINALE_DURATION_S)).toBeLessThan(0.1);
+  });
+
+  it("lands symmetrically", () => {
+    for (let t = 0; t <= FINALE_DURATION_S; t += 0.25) {
+      const xs = Array.from({ length: RING_COUNT }, (_, k) => finaleTarget(k, t).x);
+      for (const x of xs) {
+        expect(xs.some((other) => Math.abs(other - (STAGE_WIDTH - x)) < 0.01)).toBe(true);
+      }
+    }
+  });
+
+  it("fades the beams out, leaving the rig faintly lit", () => {
+    expect(finaleBeamLevel(0)).toBe(0);
+    expect(finaleBeamLevel(0.8)).toBe(1);
+    expect(finaleBeamLevel(FINALE_DURATION_S)).toBe(0);
+    expect(ringLevel(FINALE_DURATION_S)).toBeGreaterThan(0.2);
+    expect(ringLevel(FINALE_DURATION_S)).toBeLessThan(0.5);
+  });
+
+  it("keeps two blue side lights, on the corner lamps' places, lit from the start and held", () => {
+    expect(SIDE_LAMPS).toHaveLength(2);
+    expect(SIDE_LAMPS[0].x + SIDE_LAMPS[1].x).toBeCloseTo(STAGE_WIDTH, 0);
+    expect(sideLevel(0.5)).toBe(1);
+    expect(sideLevel(FINALE_DURATION_S)).toBe(1);
+    expect(sideFlare(0)).toBeGreaterThan(sideFlare(FINALE_DURATION_S));
+  });
+});
+
+describe("stepLights", () => {
+  const run = (state: ReturnType<typeof initialLights>, lights: string, seconds: number) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) state = stepLights(state, lights, 1 / 60);
+    return state;
+  };
+
+  it("plays the ordinary effect for the other rounds, both ways", () => {
+    let state = run(initialLights(), "round-2", DURATION_S + 0.1);
+    expect(state.progress).toBe(1);
+    expect(state.finale).toBeNull();
+    state = run(state, "up", DURATION_S + 0.1);
+    expect(state.progress).toBe(0);
+  });
+
+  it("plays the finale on the way down in round 3, and holds it", () => {
+    let state = run(initialLights(), "round-3", 1);
+    expect(state.finale).toBeCloseTo(1, 1);
+    expect(state.progress).toBe(0);
+    state = run(state, "round-3", 5);
+    expect(state.finale).toBe(FINALE_DURATION_S);
+    expect(state.progress).toBe(0);
+  });
+
+  it("brings the lights up out of it with the ordinary effect, in reverse", () => {
+    let state = run(initialLights(), "round-3", 5);
+    state = stepLights(state, "up", 1 / 60);
+    expect(state.progress).toBeLessThan(1);
+    expect(state.progress).toBeGreaterThan(0.9);
+    expect(state.leaving).toBe(true);
+    state = run(state, "up", FINALE_FADE_S + 0.1);
+    expect(state.finale).toBeNull();
+    expect(state.leaving).toBe(false);
+    state = run(state, "up", DURATION_S + 0.1);
+    expect(state.progress).toBe(0);
+  });
+
+  it("starts the reverse from as far through as the finale had got", () => {
+    const state = stepLights(run(initialLights(), "round-3", 1), "up", 0);
+    expect(state.progress).toBeCloseTo(1 / FINALE_DURATION_S, 1);
   });
 });

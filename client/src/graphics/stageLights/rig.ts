@@ -109,3 +109,99 @@ export const poolLevel = (swung: number) => smoothstep(0.7, 1, swung);
 // The floor's patches of light and the haze build up with the lamps.
 export const floorLevel = (progress: number) => smoothstep(0.4, 0.85, progress);
 export const hazeLevel = (progress: number) => smoothstep(0.05, 0.7, progress);
+
+// ---------------------------------------------------------------------------
+// The final five questions' lights-down (state "round-3"): a different, one-way
+// effect, after the show's. A circular rig in the middle of the studio brings
+// 14 lights down radially: their beams start out at the edge of the floor and
+// close in on the centre, then fade out. Two lights at the sides cast blue down
+// to the floor corners, and stay. Lights up is the ordinary effect, in reverse;
+// this one never plays backwards.
+
+export const FINALE_DURATION_S = 2.5;
+// How long the finale's side lights take to go out as the lights come up.
+export const FINALE_FADE_S = 0.4;
+
+export const RING_COUNT = 14;
+// The rig is a ring of lights in the truss across the top of the frame, seen
+// from the front. Offset by half a step so the lights mirror left to right.
+export const RING = { x: STAGE_WIDTH / 2, y: 58, rx: 500, ry: 42 };
+// The floor ellipse the beams land on, at full spread.
+export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: 800, rx: 780, ry: 150 };
+
+const ringAngle = (k: number) => Math.PI / RING_COUNT + (2 * Math.PI * k) / RING_COUNT;
+
+// Where light k sits in the rig.
+export const ringHead = (k: number) => ({
+  x: RING.x + Math.cos(ringAngle(k)) * RING.rx,
+  y: RING.y + Math.sin(ringAngle(k)) * RING.ry,
+});
+
+// How far out the beams land: 1 at the edge of the floor, near 0 at the centre.
+export const finaleSpread = (t: number) => 1 - 0.92 * ease(clamp01((t - 0.3) / 1.1));
+
+// Where light k's beam lands: straight out from the centre, at the same angle
+// as the light sits in the ring.
+export const finaleTarget = (k: number, t: number) => {
+  const spread = finaleSpread(t);
+  return {
+    x: FLOOR_RING.x + Math.cos(ringAngle(k)) * FLOOR_RING.rx * spread,
+    y: FLOOR_RING.y + Math.sin(ringAngle(k)) * FLOOR_RING.ry * spread,
+  };
+};
+
+// The beams come on, hold while they close in, and fade out.
+export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t) * (1 - smoothstep(1.3, 1.9, t));
+// The lights in the rig stay faintly lit once the beams have gone.
+export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t) * (1 - 0.7 * smoothstep(1.2, 2.0, t));
+
+// The two blue side lights: the corner lamps' places, straight down to the
+// floor corners. On from the start of the effect, and they hold.
+export const SIDE_LAMPS = [LAMPS[0], LAMPS[3]].map((lamp) => ({
+  x: lamp.x,
+  y: lamp.y,
+  floor: lamp.floor,
+}));
+export const sideLevel = (t: number) => smoothstep(0, 0.4, t);
+// Their starbursts begin big and settle to a glow.
+export const sideFlare = (t: number) => 1.1 - 0.65 * smoothstep(0.4, 1.4, t);
+
+// What the stage lights are doing. `progress` is the ordinary effect (0 = up,
+// 1 = down); `finale` is how many seconds into the final-five effect (null when
+// it isn't showing), `leaving` once the lights come up out of it.
+export interface LightsState {
+  progress: number;
+  finale: number | null;
+  leaving: boolean;
+  fade: number;
+}
+
+export const initialLights = (): LightsState => ({ progress: 0, finale: null, leaving: false, fade: 1 });
+
+export function stepLights(state: LightsState, lights: string, dt: number): LightsState {
+  if (lights === "round-3") {
+    return {
+      progress: 0,
+      finale: Math.min((state.finale ?? 0) + dt, FINALE_DURATION_S),
+      leaving: false,
+      fade: 1,
+    };
+  }
+  const next = { ...state };
+  // Out of the finale: the ordinary effect plays in reverse, from as far
+  // through as the finale had got, while the finale's side lights go out.
+  if (state.finale !== null && !state.leaving) {
+    next.leaving = true;
+    next.fade = 1;
+    next.progress = clamp01(state.finale / FINALE_DURATION_S);
+  }
+  if (next.leaving) {
+    next.fade = Math.max(0, next.fade - dt / FINALE_FADE_S);
+    if (next.fade === 0) {
+      next.finale = null;
+      next.leaving = false;
+    }
+  }
+  next.progress = stepProgress(next.progress, lights !== "up", dt);
+  return next;
+}
