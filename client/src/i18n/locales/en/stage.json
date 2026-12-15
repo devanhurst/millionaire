@@ -11,7 +11,6 @@
     "walkAwayHint": "Fade the music out. Reveal the answer after, with no sound. Ends the game.",
     "walkAwayConfirm": "Walk away?",
     "walkAwayConfirmHint": "The contestant takes the money and the game ends. This can't be undone.",
-    "pullHint": "Take the question off screen",
     "tile": {
       "hidden": "Click to show",
       "eliminated": "Removed by 50:50",

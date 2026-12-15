@@ -5,7 +5,6 @@ import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
 import {
-  killQuestion,
   lockAnswer,
   showAllAnswers,
   toggleAnswerVisibility,
@@ -63,6 +62,9 @@ const TILE_CLASSES: Record<TileState, string> = {
 
 
 const walkAwayOpen = ref(false);
+const canWalkAway = computed(
+  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway,
+);
 
 function confirmWalkAway() {
   walkAway();
@@ -130,25 +132,6 @@ const answerNoteShown = computed(
             :aria-pressed="state.presentation.valueShown"
             data-testid="toggle-value"
             @click="toggleQuestionValue()"
-          />
-          <UButton
-            v-if="current && !question.answerRevealed && !question.lockedAnswer && !question.walkedAway"
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-footprints"
-            :label="t('stage.walkAway')"
-            :title="t('stage.walkAwayHint')"
-            data-testid="walk-away"
-            @click="walkAwayOpen = true"
-          />
-          <UButton
-            v-if="current && !question.answerRevealed"
-            color="error"
-            variant="ghost"
-            icon="i-lucide-trash-2"
-            :label="t('common.pull')"
-            :title="t('stage.pullHint')"
-            @click="killQuestion()"
           />
         </div>
       </div>
@@ -261,6 +244,19 @@ const answerNoteShown = computed(
           <template #trailing>
             <UKbd v-if="nextStep.run" value="Space" class="ms-auto" />
           </template>
+        </UButton>
+        <UButton
+          v-if="canWalkAway"
+          size="xl"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-footprints"
+          :title="t('stage.walkAwayHint')"
+          class="py-4 shrink-0"
+          data-testid="walk-away"
+          @click="walkAwayOpen = true"
+        >
+          <span class="text-lg font-semibold">{{ t("stage.walkAway") }}</span>
         </UButton>
         <UButton
           v-if="alternateStep"
