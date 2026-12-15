@@ -60,6 +60,21 @@ export function standings(
   });
 }
 
+// Correct answerers first, then the wrong, then those who didn't answer; each
+// group fastest first. Seat order breaks ties.
+export function rankedStandings(rows: Standing[]): Standing[] {
+  const group = (row: Standing) => (row.answer ? (row.correct ? 0 : 1) : 2);
+  return rows
+    .map((row, seat) => ({ row, seat }))
+    .sort(
+      (a, b) =>
+        group(a.row) - group(b.row) ||
+        (a.row.ms ?? Infinity) - (b.row.ms ?? Infinity) ||
+        a.seat - b.seat,
+    )
+    .map(({ row }) => row);
+}
+
 export type Outcome =
   | { kind: "winner"; id: string; ms: number }
   | { kind: "tie"; ids: string[]; ms: number }

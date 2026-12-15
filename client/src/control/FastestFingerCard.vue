@@ -4,7 +4,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
-import { formatOrder, formatTime, outcome, standings } from "@/lib/fastestFinger";
+import { formatOrder, formatTime, outcome, rankedStandings, standings } from "@/lib/fastestFinger";
 import { nextFastestFingerQuestion, pullFastestFinger, setTimeLimit } from "@/state/fastestFinger";
 import { fastestFingerStep, secondsLeft } from "./useFastestFingerFlow";
 import { hideCorrect } from "./useHideCorrect";
@@ -42,8 +42,11 @@ const marksShown = computed(() =>
   hideCorrect.value ? round.value.phase === "results" : !["question", "answering"].includes(round.value.phase),
 );
 const result = computed(() => outcome(rows.value));
+// Once marks show, the correct answerers lead, fastest first; until then, by speed alone.
 const fastestFirst = computed(() =>
-  [...rows.value].sort((a, b) => (a.ms ?? Infinity) - (b.ms ?? Infinity)),
+  marksShown.value
+    ? rankedStandings(rows.value)
+    : [...rows.value].sort((a, b) => (a.ms ?? Infinity) - (b.ms ?? Infinity)),
 );
 </script>
 

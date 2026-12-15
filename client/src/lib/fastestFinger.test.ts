@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardLayout, formatTime, isCorrectOrder, outcome, standings } from "./fastestFinger";
+import { boardLayout, formatTime, isCorrectOrder, outcome, rankedStandings, standings } from "./fastestFinger";
 import { fastestFingerFromCsv, fastestFingerToCsv, parseOrderText } from "./loadCsv";
 import { SAMPLE_FASTEST_FINGER_QUESTIONS } from "./fastestFinger";
 
@@ -67,5 +67,21 @@ describe("Fastest Finger CSV", () => {
     expect(parseOrderText("DBAA")).toBeNull();
     const bad = "Question,Answer A,Answer B,Answer C,Answer D,Correct Order\nQ,1,2,3,4,ABCE\n";
     expect(() => fastestFingerFromCsv(bad)).toThrow(/Row 2: Correct Order/);
+  });
+});
+
+describe("Fastest Finger ranking", () => {
+  it("lists correct answerers first by speed, then wrong, then unanswered", () => {
+    const order = ["B", "D", "A", "C"] as const;
+    const rows = standings(
+      players,
+      {
+        a: { answer: ["B", "D", "A", "C"], ms: 6800 },
+        b: { answer: ["A", "B", "C", "D"], ms: 3000 },
+        c: { answer: ["B", "D", "A", "C"], ms: 5200 },
+      },
+      order,
+    );
+    expect(rankedStandings(rows).map((row) => row.id)).toEqual(["c", "a", "b", "d"]);
   });
 });

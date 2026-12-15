@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { state } from "@/state/store";
-import { formatTime, outcome, standings } from "@/lib/fastestFinger";
+import { formatTime, outcome, rankedStandings, standings } from "@/lib/fastestFinger";
 
 // The host's panel during Fastest Finger: the correct order to read out, and
 // how the round is going.
 const round = computed(() => state.fastestFinger);
 const question = computed(() => round.value.question);
 const rows = computed(() => standings(round.value.players, round.value.responses, question.value?.order ?? []));
+const ranked = computed(() => rankedStandings(rows.value));
 const answered = computed(() => Object.keys(round.value.responses).length);
 const result = computed(() => (round.value.phase === "results" ? outcome(rows.value) : null));
 const winner = computed(() => {
@@ -34,6 +35,13 @@ const winner = computed(() => {
       <template v-else-if="result?.kind === 'nobody' && round.winnerShown">{{ $t("graphics.nobodyRight") }}</template>
       <template v-else-if="round.players.length">{{ $t("graphics.answered", { answered, total: round.players.length }) }}</template>
       <template v-else>{{ round.phase === "rules" ? $t("graphics.explaining") : $t("graphics.noPlayers") }}</template>
+    </div>
+    <div v-if="round.phase === 'results' && ranked.length" class="panel standings">
+      <div v-for="row in ranked" :key="row.id" class="row" :class="{ wrong: !row.correct }">
+        <span class="mark">{{ !row.answer ? "–" : row.correct ? "✓" : "✗" }}</span>
+        <span class="name">{{ row.name }}</span>
+        <span class="time">{{ row.ms !== null ? formatTime(row.ms) : "—" }}</span>
+      </div>
     </div>
     <div v-if="question?.note" class="panel note">{{ question.note }}</div>
   </div>
@@ -90,6 +98,40 @@ const winner = computed(() => {
 .status {
   background: #1b2548;
   text-align: center;
+}
+
+.standings {
+  background: #1b2548;
+  font-size: 0.8em;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.row.wrong {
+  opacity: 0.55;
+}
+
+.mark {
+  width: 1em;
+  color: #3fb950;
+}
+
+.wrong .mark {
+  color: #ff6b6b;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
 }
 
 .note {
