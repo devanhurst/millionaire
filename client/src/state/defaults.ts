@@ -48,10 +48,12 @@ export const defaultAskTheAudienceState = (): AskTheAudienceState => ({
   voteId: null,
   votes: {},
   results: { A: 0, B: 0, C: 0, D: 0 },
+  lightsRestore: null,
 });
 
 export const defaultPresentationState = (): PresentationState => ({
   lights: "up",
+  lightsInstant: false,
   moneyStrap: false,
   totalPrize: null,
   millionaire: false,

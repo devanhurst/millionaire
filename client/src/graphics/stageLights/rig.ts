@@ -118,8 +118,9 @@ export const hazeLevel = (progress: number) => smoothstep(0.05, 0.7, progress);
 // to the floor corners, and stay. Lights up is the ordinary effect, in reverse;
 // this one never plays backwards.
 
-// The ring sweeps at this multiple of its original length, to sit with the music.
-const RING_SLOWDOWN = 1.3;
+// The ring sweeps at this multiple of its original length: slowed to sit with
+// the music, and then two seconds longer again.
+const RING_SLOWDOWN = 2.1;
 export const FINALE_DURATION_S = 2.5 * RING_SLOWDOWN;
 // The blue side lights keep the ordinary sweep's pace and settle first.
 const SIDE_DURATION_S = 2.5;
@@ -128,8 +129,9 @@ export const FINALE_FADE_S = 0.4;
 
 export const RING_COUNT = 14;
 // The rig is a ring of lights in the truss across the top of the frame, seen
-// from the front. Offset by half a step so the lights mirror left to right.
-export const RING = { x: STAGE_WIDTH / 2, y: 58, rx: 500, ry: 42 };
+// from just below and close to it, so it is wide and its near side is lower
+// than its far side. Offset by half a step so the lights mirror left to right.
+export const RING = { x: STAGE_WIDTH / 2, y: 70, rx: 700, ry: 95 };
 // The floor ellipse the beams land on, at full spread.
 export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: 940, rx: 780, ry: 90 };
 
@@ -141,8 +143,9 @@ export const ringHead = (k: number) => ({
   y: RING.y + Math.sin(ringAngle(k)) * RING.ry,
 });
 
-// How far out the beams land: 1 at the edge of the floor, near 0 at the centre.
-export const finaleSpread = (t: number) => 1 - 0.92 * ease(clamp01((t / RING_SLOWDOWN - 0.3) / 1.1));
+// How far out the beams land: 1 at the edge of the floor, 0 once they have
+// all met at the one point at the centre.
+export const finaleSpread = (t: number) => 1 - ease(clamp01((t / RING_SLOWDOWN - 0.3) / 1.1));
 
 // Where light k's beam lands: straight out from the centre, at the same angle
 // as the light sits in the ring.
@@ -154,11 +157,12 @@ export const finaleTarget = (k: number, t: number) => {
   };
 };
 
-// The beams come on, hold while they close in, and fade out.
-export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t / RING_SLOWDOWN) * (1 - smoothstep(1.3, 1.9, t / RING_SLOWDOWN));
+// The beams come on, hold while they close in and meet, and fade out from
+// there.
+export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t / RING_SLOWDOWN) * (1 - smoothstep(1.55, 2.1, t / RING_SLOWDOWN));
 // The lights themselves go out with them: nothing of the ring is left once the
 // transition is over.
-export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t / RING_SLOWDOWN) * (1 - smoothstep(1.4, 2.0, t / RING_SLOWDOWN));
+export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t / RING_SLOWDOWN) * (1 - smoothstep(1.65, 2.2, t / RING_SLOWDOWN));
 
 // How far each beam has swung from its starting pitch down to its place on the
 // floor.
@@ -199,20 +203,36 @@ export interface LightsState {
   finale: number | null;
   leaving: boolean;
   fade: number;
+  // How visible the whole layer is, 0–1: it fades in when the lights come back
+  // without an animation to get there.
+  appear: number;
 }
 
-export const initialLights = (): LightsState => ({ progress: 0, finale: null, leaving: false, fade: 1 });
+export const initialLights = (): LightsState => ({ progress: 0, finale: null, leaving: false, fade: 1, appear: 1 });
 
-export function stepLights(state: LightsState, lights: string, dt: number): LightsState {
+// How long the lights take to fade in when they come back with no animation.
+// The same as the dimming over the picture, so the two come in together.
+export const APPEAR_S = 2;
+
+// `instant`: the lights are going down to where they belong with no animation
+// to get there (after Ask the Audience): they are put in place, at rest, and
+// the layer fades in.
+export function stepLights(state: LightsState, lights: string, dt: number, instant = false): LightsState {
+  const appear = Math.min(1, state.appear + dt / APPEAR_S);
   if (lights === "round-3") {
+    const snap = instant && (state.finale === null || state.leaving);
     return {
       progress: 0,
-      finale: Math.min((state.finale ?? 0) + dt, FINALE_DURATION_S),
+      finale: snap ? FINALE_DURATION_S : Math.min((state.finale ?? 0) + dt, FINALE_DURATION_S),
       leaving: false,
       fade: 1,
+      appear: snap ? (state.leaving ? clamp01(state.progress) : 0) : appear,
     };
   }
-  const next = { ...state };
+  if (instant && lights !== "up" && state.finale === null && state.progress < 1) {
+    return { ...state, progress: 1, appear: clamp01(state.progress) };
+  }
+  const next = { ...state, appear };
   // Out of the finale: the ordinary effect plays in reverse, from as far
   // through as the finale had got, while the finale's side lights go out.
   if (state.finale !== null && !state.leaving) {

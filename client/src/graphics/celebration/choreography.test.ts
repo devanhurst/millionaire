@@ -39,9 +39,28 @@ describe("the win's confetti shower", () => {
     }
   });
 
-  it("falls steadily: no gap longer than a fraction of a second between pieces", () => {
-    const gap = (rainStart(1) - rainStart(1 - 1 / RAIN.count)) * RAIN.count;
-    expect(gap).toBeLessThan(0.1 * 1000);
+  it("eases the shower in at the start and out at the end", () => {
+    // How many pieces start falling in each second.
+    const perSecond = (from: number) => {
+      let n = 0;
+      for (let i = 0; i < RAIN.count; i++) {
+        const at = rainStart(i / RAIN.count);
+        if (at >= from && at < from + 1) n++;
+      }
+      return n;
+    };
+    const steady = perSecond(14);
+    expect(perSecond(0)).toBeLessThan(steady * 0.1);
+    expect(perSecond(1)).toBeLessThan(perSecond(3));
+    expect(perSecond(3)).toBeLessThan(perSecond(5));
+    expect(perSecond(5)).toBeLessThan(steady * 1.001);
+    expect(perSecond(28)).toBeLessThan(steady * 0.1);
+    expect(perSecond(26)).toBeLessThan(perSecond(23));
+    expect(perSecond(23)).toBeLessThan(perSecond(21.5));
+    // In between it is a steady, heavy rain.
+    expect(perSecond(10)).toBeGreaterThan(steady * 0.97);
+    expect(perSecond(18)).toBeGreaterThan(steady * 0.97);
+    expect(steady).toBeGreaterThan(400);
   });
 
   it("fades out at the end", () => {

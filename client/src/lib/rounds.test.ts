@@ -54,6 +54,15 @@ describe("questionCues", () => {
     });
   });
 
+  it("keeps round 1's lights down until its safe haven question", () => {
+    // In the 12-question format round 1 is questions 1–2; the safe haven is 2.
+    expect(questionCues(twelve, 1).lightsStayDownIfCorrect).toBe(true);
+    expect(questionCues(twelve, 2).lightsStayDownIfCorrect).toBe(false);
+    const fifteen = stackOf(15);
+    for (let number = 1; number <= 4; number++) expect(questionCues(fifteen, number).lightsStayDownIfCorrect).toBe(true);
+    for (let number = 5; number <= 15; number++) expect(questionCues(fifteen, number).lightsStayDownIfCorrect).toBe(false);
+  });
+
   it("gives each question after round 1 its own lights-down and bed", () => {
     expect(questionCues(twelve, 3)).toMatchObject({
       lightsDown: "lights-down:6",

@@ -55,6 +55,7 @@ export function lightsDown() {
   sfx({ action: "play", cue: cues.lightsDown });
   mutate((draft) => {
     draft.presentation.lights = cues.lights;
+    draft.presentation.lightsInstant = false;
     draft.presentation.rules = defaultRulesState();
   });
 }
@@ -246,7 +247,10 @@ export function revealCorrectAnswer() {
     draft.question.answerRevealed = true;
     // Nothing locked in is a walk-away, even without the Walk away button.
     if (walked) draft.question.walkedAway = true;
-    draft.presentation.lights = "up";
+    // Round 1's lights go down on question 1 and stay down through its correct
+    // answers; they come up on its safe haven question or any wrong answer.
+    if (!(isCorrect && cues.lightsStayDownIfCorrect))
+      draft.presentation.lights = "up";
     if (isCorrect) draft.game.correctAnswers += 1;
     if (!isCorrect || isLast) draft.game.over = true;
   });
@@ -317,6 +321,12 @@ export function useAskTheAudience() {
     draft.game.lifelines["ask-the-audience"] = false;
     draft.question.lifelinesUsed.push("ask-the-audience");
     draft.askTheAudience.roomCodeRevealed = true;
+    // The house lights go on: the lights-up animation plays and the dimming
+    // lifts, until the results are revealed.
+    if (draft.presentation.lights !== "up") {
+      draft.askTheAudience.lightsRestore = draft.presentation.lights;
+      draft.presentation.lights = "up";
+    }
   });
   sfx({ action: "play", cue: "lifelines:ask-the-audience:prelude" });
 }
@@ -392,6 +402,12 @@ export function revealResults(manualCounts?: Record<OptionLetter, number>) {
     ata.results = voteShares(manualCounts ?? tallyVotes(ata.votes));
     ata.resultsRevealed = true;
     ata.roomCodeRevealed = false;
+    // The lights fade back in where they were, with no animation to get there.
+    if (ata.lightsRestore) {
+      draft.presentation.lights = ata.lightsRestore;
+      draft.presentation.lightsInstant = true;
+      ata.lightsRestore = null;
+    }
   });
   sfx({ action: "resume-bed", cue: "lifelines:ask-the-audience:reveal" });
 }

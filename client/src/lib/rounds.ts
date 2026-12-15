@@ -54,6 +54,9 @@ export interface QuestionCues {
   correctIsSting: boolean;
   wrongAnswer: string;
   lights: LightState;
+  // Round 1 plays with the lights down from question 1; a correct answer
+  // leaves them down until its safe haven question (or a wrong answer).
+  lightsStayDownIfCorrect: boolean;
 }
 
 export function questionCues(stack: readonly Question[], number: number): QuestionCues {
@@ -70,5 +73,6 @@ export function questionCues(stack: readonly Question[], number: number): Questi
     correctIsSting: slot <= 4,
     wrongAnswer: `wrong-answer:${slot}`,
     lights: roundOne ? "round-1" : slot <= 10 ? "round-2" : "round-3",
+    lightsStayDownIfCorrect: slot < 5,
   };
 }

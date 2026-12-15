@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, toggleLifeline, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
+import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, revealResults, toggleLifeline, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
 import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
@@ -41,6 +41,45 @@ describe("the next step through a game", () => {
     expect(nextStep.value.label).toBe("Clear the money strap");
     run();
     expect(nextStep.value.label).toBe("Fire question 2");
+  });
+
+  describe("round 1's lights", () => {
+    // The lights go down on question 1 and stay down through the round's
+    // correct answers; they come up on the safe haven question, or a wrong answer.
+    const answerCurrent = (correct: boolean) => {
+      run(); // fire
+      showAllAnswers();
+      const right = state.question.question!.correctAnswer;
+      lockAnswer(correct ? right : right === "A" ? "B" : "A");
+      run(); // reveal
+    };
+
+    it("go down on question 1 and stay down while round 1 is answered correctly", () => {
+      run(); // lights down
+      expect(state.presentation.lights).toBe("round-1");
+      answerCurrent(true);
+      expect(state.game.correctAnswers).toBe(1);
+      expect(state.presentation.lights).toBe("round-1");
+      run(); // clear the money strap
+      answerCurrent(true);
+      expect(state.game.correctAnswers).toBe(2);
+      expect(state.presentation.lights).toBe("round-1");
+    });
+
+    it("come up on the first safe haven question", () => {
+      state.game.correctAnswers = 4;
+      state.presentation.lights = "round-1";
+      answerCurrent(true);
+      expect(state.game.correctAnswers).toBe(5);
+      expect(state.presentation.lights).toBe("up");
+    });
+
+    it("come up on a wrong answer in round 1", () => {
+      run(); // lights down
+      answerCurrent(false);
+      expect(state.game.over).toBe(true);
+      expect(state.presentation.lights).toBe("up");
+    });
   });
 
   describe("after a correct answer that leads to a lights-down", () => {
@@ -296,6 +335,45 @@ describe("the next step through a game", () => {
     state.settings.currencySymbol = "€";
     newGame();
     expect(state.settings.currencySymbol).toBe("€");
+  });
+
+  describe("Ask the Audience and the lights", () => {
+    it("puts the house lights on, then fades them back in where they were once the results are revealed", () => {
+      state.presentation.lights = "round-2";
+      run();
+      useAskTheAudience();
+      expect(state.presentation.lights).toBe("up");
+      revealResults({ A: 1, B: 2, C: 3, D: 4 });
+      expect(state.presentation.lights).toBe("round-2");
+      expect(state.presentation.lightsInstant).toBe(true);
+      expect(state.askTheAudience.lightsRestore).toBeNull();
+    });
+
+    it("brings back the final five's lights too", () => {
+      state.presentation.lights = "round-3";
+      run();
+      useAskTheAudience();
+      expect(state.presentation.lights).toBe("up");
+      revealResults({ A: 1, B: 2, C: 3, D: 4 });
+      expect(state.presentation.lights).toBe("round-3");
+    });
+
+    it("leaves the lights up when they were up to begin with", () => {
+      useAskTheAudience();
+      revealResults({ A: 1, B: 2, C: 3, D: 4 });
+      expect(state.presentation.lights).toBe("up");
+      expect(state.presentation.lightsInstant).toBe(false);
+    });
+
+    it("keeps the lights to restore through a second use before the results", () => {
+      state.presentation.lights = "round-2";
+      run();
+      useAskTheAudience();
+      toggleLifeline("ask-the-audience");
+      useAskTheAudience();
+      revealResults({ A: 1, B: 2, C: 3, D: 4 });
+      expect(state.presentation.lights).toBe("round-2");
+    });
   });
 
   it("lets a lifeline be reinstated and played again during a question", () => {

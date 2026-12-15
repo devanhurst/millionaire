@@ -46,6 +46,10 @@ export interface AskTheAudienceState {
   voteId: string | null;
   votes: Record<string, OptionLetter>;
   results: Record<OptionLetter, number>;
+  // Asking the audience puts the house lights on; this is where the lights
+  // were, to bring them back (without the lights-down animation) once the
+  // results are revealed. Null when there was nothing to bring back.
+  lightsRestore: LightState | null;
 }
 
 // Explain the Rules, before question 1: the money tree climbs to the top prize
@@ -65,6 +69,9 @@ export type LightState = "up" | "fastest-finger" | "round-1" | "round-2" | "roun
 // them by the offset measured on each snapshot (see store.ts).
 export interface PresentationState {
   lights: LightState;
+  // The lights went down to where they were, with no animation to get there
+  // (after Ask the Audience): the stage lights just fade in.
+  lightsInstant: boolean;
   moneyStrap: boolean;
   // Once the game ends on a wrong answer or a walk-away, the TOTAL PRIZE MONEY
   // strap takes the question's place with what the contestant leaves with.
