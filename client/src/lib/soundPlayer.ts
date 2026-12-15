@@ -172,13 +172,6 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
       case "stop":
         stopAll();
         return;
-      case "seek": {
-        const url = cueUrl(sfx.cue);
-        for (const audio of playing) {
-          if (audio.dataset.url === url && audio.currentTime < sfx.to) audio.currentTime = sfx.to;
-        }
-        return;
-      }
       case "fade":
         fadeAll(sfx.ms ?? 3000);
         return;

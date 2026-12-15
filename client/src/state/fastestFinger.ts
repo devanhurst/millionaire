@@ -4,7 +4,6 @@ import { OPTION_LETTERS } from "@/types";
 import { newId } from "@/lib/ids";
 import { FASTEST_FINGER_TIMING, outcome, standings, sweepMs } from "@/lib/fastestFinger";
 import { defaultFastestFingerRound } from "./defaults";
-import { STING_AT_S } from "@/lib/soundCues";
 import { emit, mutate, state } from "./store";
 import { sfx } from "./actions";
 
@@ -220,8 +219,7 @@ export function closeFastestFingerAnswers({ early = true } = {}) {
     draft.fastestFinger.phase = "closed";
   });
   pulseLights();
-  // Jump the think music to its closing sting instead of cutting it dead.
-  if (early) sfx({ action: "seek", cue: FASTEST_FINGER_CUES.think, to: STING_AT_S[FASTEST_FINGER_CUES.think] });
+  if (early) sfx({ action: "stop" });
 }
 
 // A contestant's answer from their phone. `ms` is Hackbox's own timer, from
