@@ -4,7 +4,7 @@ import {
   hazeLevel,
   lampDirection,
   lampLevel,
-  lampTilt,
+  swing,
   LAMPS,
   poolLevel,
   stepProgress,
@@ -87,34 +87,34 @@ export async function createStageLights(
   haze.scale.setScalar(1 + 400 / distance);
   scene.add(haze);
 
-  // --- Floor: bright, blotchy patches of light in the lower third, like the
-  // breakup of a gobo thrown across the stage, drifting slowly.
+  // --- Floor: a soft glare across the lower frame, the breakup of the lights
+  // thrown on the stage. It is mirrored left to right and kept faint, so the
+  // two sides match and nothing on it is a bright spot.
   const floorHeight = 520;
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(STAGE_WIDTH, floorHeight),
     additive(
-      { uLevel: { value: 0 }, uTime: { value: 0 } }, // uTime stays 0: the patches hold still
+      { uLevel: { value: 0 } },
       flatVertex,
       /* glsl */ `
-      uniform float uLevel; uniform float uTime; varying vec2 vUv;
+      uniform float uLevel; varying vec2 vUv;
       vec2 hash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
-      // Distance to the nearest of a scattered grid of points, each wandering about.
       float cells(vec2 p) {
         vec2 i = floor(p); vec2 f = fract(p); float d = 1.0;
         for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
           vec2 g = vec2(float(x), float(y));
-          vec2 o = hash(i + g);
-          o = 0.5 + 0.5 * sin(uTime * 0.6 + 6.2831 * o);
-          d = min(d, length(g + o - f));
+          d = min(d, length(g + hash(i + g) - f));
         }
         return d;
       }
       void main() {
-        vec2 p = vec2(vUv.x * 9.0, vUv.y * 3.2 + 0.0);
-        float patches = smoothstep(0.62, 0.12, cells(p)) * smoothstep(0.55, 0.2, cells(p * 0.5 + 7.0));
-        float cover = smoothstep(0.0, 0.45, vUv.y) * smoothstep(1.0, 0.7, vUv.y) ; // fades out at both edges
-        vec3 colour = mix(vec3(0.25, 0.5, 1.0), vec3(0.95, 0.97, 1.0), patches);
-        gl_FragColor = vec4(colour * patches * cover * 0.55 * uLevel, 1.0);
+        // Distance from the middle, so both halves are the same.
+        float side = abs(vUv.x - 0.5) * 2.0;
+        float patches = smoothstep(1.0, 0.1, cells(vec2(side * 4.0, vUv.y * 3.0)));
+        float cover = smoothstep(0.0, 0.5, vUv.y) * smoothstep(1.0, 0.3, vUv.y);
+        float glow = 0.55 + 0.45 * patches;
+        vec3 colour = vec3(0.4, 0.58, 1.0);
+        gl_FragColor = vec4(colour * glow * cover * 0.2 * uLevel, 1.0);
       }`,
     ),
   );
@@ -158,7 +158,7 @@ export async function createStageLights(
       void main() {
         float d = length(vUv - 0.5) * 2.0;
         float a = smoothstep(1.0, 0.0, d);
-        gl_FragColor = vec4(uColour * a * a * uGain * 0.3, 1.0);
+        gl_FragColor = vec4(uColour * a * a * uGain * 0.12, 1.0);
       }`,
   );
   const flareMaterial = additive(
@@ -236,12 +236,12 @@ export async function createStageLights(
     floor.material.uniforms.uLevel.value = floorLevel(progress);
 
     for (const item of lamps) {
-      const level = lampLevel(progress, item.lamp);
+      const level = lampLevel(progress);
       const visible = level > 0;
       item.cone.visible = item.pool.visible = item.flare.visible = visible;
       if (!visible) continue;
-      const tilt = lampTilt(progress, item.lamp);
-      const [dx, dy, dz] = lampDirection(item.lamp, tilt);
+      const swung = swing(progress);
+      const [dx, dy, dz] = lampDirection(item.lamp, swung);
       direction.set(dx, dy, dz);
       item.cone.position.copy(item.origin);
       item.cone.quaternion.setFromUnitVectors(up, direction);
@@ -249,10 +249,10 @@ export async function createStageLights(
       item.material.uniforms.uGain.value = level;
 
       // The pool is where the beam rests on the floor; it never moves.
-      item.pool.scale.set(280, 190, 1);
-      item.poolMat.uniforms.uGain.value = level * poolLevel(tilt);
+      item.pool.scale.set(300, 200, 1);
+      item.poolMat.uniforms.uGain.value = level * poolLevel(swung);
 
-      const size = 230 * flareScale(tilt) * (0.4 + 0.6 * level);
+      const size = 230 * flareScale(item.lamp, swung) * (0.4 + 0.6 * level);
       item.flare.scale.set(size, size, 1);
       item.flareMat.uniforms.uGain.value = level;
     }

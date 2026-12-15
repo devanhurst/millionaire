@@ -2,11 +2,16 @@
 // Positions are in stage pixels (1920×1080, y down), like the graphics.
 //
 // Modelled on the show's lights-down shot: over about three seconds the rig
-// above the stage switches on, each lamp with a starburst. Each beam
-// swings down from pointing up, through pointing at the camera, to the floor,
-// where it settles and stays still for the question; patches of light build
-// across the floor. Bringing the lights up plays it backwards: the beams lift
-// off the floor, through the camera, back to pointing up, and go out.
+// above the stage switches on, each lamp with a starburst. All the beams
+// swing together, down from pointing up to the floor, where they settle and
+// stay still for the question; patches of light build across the floor.
+// Bringing the lights up plays it backwards: the beams lift off the floor,
+// back to pointing up, and go out.
+//
+// The lamps start and finish together. They flare at different moments only
+// because of where they sit: a beam's starburst is biggest as it passes the
+// angle at which the lamp faces the camera, and that comes sooner for the
+// inner lamps than for the corner ones.
 
 export const STAGE_WIDTH = 1920;
 export const STAGE_HEIGHT = 1080;
@@ -17,30 +22,30 @@ export const DURATION_S = 3;
 export interface Lamp {
   x: number;
   y: number;
-  // Progress (0–1) at which the lamp strikes, and over which its beam swings
-  // from pointing up to its place on the floor.
-  onset: number;
-  tiltFrom: number;
-  tiltTo: number;
+  // Where on the swing (0 = pointing up, 1 = on the floor) the beam faces the
+  // camera and the lamp's starburst is at its biggest.
+  flareAt: number;
   // Where the beam rests on the floor once the lights are down, in stage pixels.
   floor: { x: number; y: number };
 }
 
-// Positions and timings read off the reference clip (frame fractions × stage).
-// Two lamps high on each side: an inner pair, which strike first and swing
-// through the camera at about a second, and a corner pair, faintly lit from
-// the start, which swing through the camera last, at about two seconds. (The
-// show's two low lamps in the middle belong to its 3D stage, so they're left
-// out.)
+// Positions read off the reference clip (frame fractions × stage). Two lamps
+// high on each side: an inner pair and a corner pair, mirrored. (The show's
+// two low lamps in the middle belong to its 3D stage, so they're left out.)
+// The inner pair face the camera about a second in, the corners about two.
 const at = (fx: number, fy: number) => ({ x: fx * STAGE_WIDTH, y: fy * STAGE_HEIGHT });
 export const LAMPS: Lamp[] = [
-  // Left corner, inner; right inner, corner.
-  { ...at(0.09, 0.08), onset: 0, tiltFrom: 0.5, tiltTo: 0.98, floor: at(0.2, 0.88) },
-  { ...at(0.28, 0.14), onset: 0.06, tiltFrom: 0.18, tiltTo: 0.56, floor: at(0.34, 0.8) },
-  { ...at(0.72, 0.14), onset: 0.09, tiltFrom: 0.21, tiltTo: 0.6, floor: at(0.66, 0.8) },
-  { ...at(0.91, 0.08), onset: 0.02, tiltFrom: 0.53, tiltTo: 1, floor: at(0.8, 0.88) },
+  { ...at(0.09, 0.08), flareAt: 0.75, floor: at(0.2, 0.88) }, // left corner
+  { ...at(0.28, 0.14), flareAt: 0.35, floor: at(0.34, 0.8) }, // left inner
+  { ...at(0.72, 0.14), flareAt: 0.35, floor: at(0.66, 0.8) }, // right inner
+  { ...at(0.91, 0.08), flareAt: 0.75, floor: at(0.8, 0.88) }, // right corner
 ];
 export const LAMP_COUNT = LAMPS.length;
+
+// Progress (0–1) over which the lamps strike, and over which every beam swings.
+export const STRIKE_TO = 0.1;
+export const SWING_FROM = 0.1;
+export const SWING_TO = 1;
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
 const smoothstep = (edge0: number, edge1: number, v: number) => {
@@ -56,13 +61,18 @@ export function stepProgress(progress: number, down: boolean, dt: number): numbe
   return down ? Math.min(progress + step, 1) : Math.max(progress - step, 0);
 }
 
-// 0–1: how bright a lamp is. It strikes quickly as the sequence reaches it and,
-// with the lights coming up, goes out only once its beam is back pointing up.
-export const lampLevel = (progress: number, lamp: Lamp) => smoothstep(lamp.onset, lamp.onset + 0.12, progress);
+// 0–1: how bright the lamps are. They strike together as the sequence begins
+// and, with the lights coming up, go out only once the beams are back pointing up.
+export const lampLevel = (progress: number) => smoothstep(0, STRIKE_TO, progress);
 
-// 0–1: how far a lamp's beam has swung, from pointing up (0), through pointing
-// at the camera (0.5), to the floor (1), where it stays.
-export const lampTilt = (progress: number, lamp: Lamp) => smoothstep(lamp.tiltFrom, lamp.tiltTo, progress);
+// A gentle ease: mostly steady, slowing a little into each end. (Plain
+// smoothstep is half as fast again as average at its middle and crawls at the
+// ends; this is a milder version, never more than 1.25× the average speed.)
+export const ease = (t: number) => 0.5 * t + 0.5 * smoothstep(0, 1, t);
+
+// 0–1: how far the beams have swung, from pointing up (0) to the floor (1),
+// where they stay. The same for every lamp.
+export const swing = (progress: number) => ease(clamp01((progress - SWING_FROM) / (SWING_TO - SWING_FROM)));
 
 // x right, y up, z towards the camera: unit vectors.
 export type Direction = [number, number, number];
@@ -72,32 +82,27 @@ export type Direction = [number, number, number];
 export const lampLean = (lamp: Lamp) => (lamp.floor.x - lamp.x) / 1200;
 
 // The beam's pitch in the plane it moves in, as an angle from the camera
-// direction: up and a little forward, then at the camera, then down to the
-// floor. Pitch is all that changes, so a beam moves in a straight line up
-// and down.
-const pitchUp = Math.atan2(1, 0.25);
-const pitchCamera = Math.atan2(0.12, 1);
+// direction: up and a little forward, to down on the floor. Only pitch
+// changes, so a beam moves in a straight line up and down.
+export const PITCH_UP = Math.atan2(1, 0.25);
 const pitchFloor = (lamp: Lamp) => Math.atan2(-(lamp.floor.y - lamp.y), -300);
 
-export function lampPitch(lamp: Lamp, tilt: number): number {
-  const floor = pitchFloor(lamp);
-  return tilt < 0.5
-    ? pitchUp + (pitchCamera - pitchUp) * smoothstep(0, 1, tilt * 2)
-    : pitchCamera + (floor - pitchCamera) * smoothstep(0, 1, tilt * 2 - 1);
-}
+export const lampPitch = (lamp: Lamp, swung: number): number =>
+  PITCH_UP + (pitchFloor(lamp) - PITCH_UP) * swung;
 
-export function lampDirection(lamp: Lamp, tilt: number): Direction {
+export function lampDirection(lamp: Lamp, swung: number): Direction {
   const lean = lampLean(lamp);
   const rest = Math.sqrt(1 - lean * lean);
-  const pitch = lampPitch(lamp, tilt);
+  const pitch = lampPitch(lamp, swung);
   return [lean, Math.sin(pitch) * rest, Math.cos(pitch) * rest];
 }
 
-// A lamp's starburst is biggest as its beam points at the camera.
-export const flareScale = (tilt: number) => 0.55 + 0.9 * Math.sin(Math.PI * tilt);
+// A lamp's starburst is biggest as its beam faces the camera.
+export const flareScale = (lamp: Lamp, swung: number) =>
+  0.55 + 0.9 * Math.exp(-(((swung - lamp.flareAt) / 0.18) ** 2));
 
 // The pool of light on the floor shows only once the beam has got there.
-export const poolLevel = (tilt: number) => smoothstep(0.7, 1, tilt);
+export const poolLevel = (swung: number) => smoothstep(0.7, 1, swung);
 
 // The floor's patches of light and the haze build up with the lamps.
 export const floorLevel = (progress: number) => smoothstep(0.4, 0.85, progress);
