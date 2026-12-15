@@ -25,7 +25,8 @@ export interface Lamp {
   // Where on the swing (0 = pointing up, 1 = on the floor) the beam faces the
   // camera and the lamp's starburst is at its biggest.
   flareAt: number;
-  // Where the beam rests on the floor once the lights are down, in stage pixels.
+  // Where the beam rests on the floor once the lights are down, in stage
+  // pixels: straight below the lamp.
   floor: { x: number; y: number };
 }
 
@@ -35,10 +36,10 @@ export interface Lamp {
 // The inner pair face the camera about a second in, the corners about two.
 const at = (fx: number, fy: number) => ({ x: fx * STAGE_WIDTH, y: fy * STAGE_HEIGHT });
 export const LAMPS: Lamp[] = [
-  { ...at(0.09, 0.08), flareAt: 0.75, floor: at(0.2, 0.88) }, // left corner
-  { ...at(0.28, 0.14), flareAt: 0.35, floor: at(0.34, 0.8) }, // left inner
-  { ...at(0.72, 0.14), flareAt: 0.35, floor: at(0.66, 0.8) }, // right inner
-  { ...at(0.91, 0.08), flareAt: 0.75, floor: at(0.8, 0.88) }, // right corner
+  { ...at(0.09, 0.08), flareAt: 0.75, floor: at(0.09, 0.88) }, // left corner
+  { ...at(0.28, 0.14), flareAt: 0.35, floor: at(0.28, 0.8) }, // left inner
+  { ...at(0.72, 0.14), flareAt: 0.35, floor: at(0.72, 0.8) }, // right inner
+  { ...at(0.91, 0.08), flareAt: 0.75, floor: at(0.91, 0.88) }, // right corner
 ];
 export const LAMP_COUNT = LAMPS.length;
 
@@ -77,8 +78,9 @@ export const swing = (progress: number) => ease(clamp01((progress - SWING_FROM) 
 // x right, y up, z towards the camera: unit vectors.
 export type Direction = [number, number, number];
 
-// How far a beam leans sideways, fixed for the lamp: it fans out across the
-// floor, but never swings sideways.
+// How far a beam leans sideways, fixed for the lamp. The lamps point straight
+// down, so this is nil; it is kept so a lamp can be given a lean, which stays
+// the same through the swing (a beam never swings sideways).
 export const lampLean = (lamp: Lamp) => (lamp.floor.x - lamp.x) / 1200;
 
 // The beam's pitch in the plane it moves in, as an angle from the camera

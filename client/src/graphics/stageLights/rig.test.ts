@@ -145,6 +145,15 @@ describe("lamps", () => {
     }
   });
 
+  it("point straight down once settled, not towards the middle", () => {
+    for (const lamp of LAMPS) {
+      expect(Math.abs(lampLean(lamp))).toBeLessThan(0.05);
+      const [x, y] = lampDirection(lamp, 1);
+      expect(Math.abs(x)).toBeLessThan(0.05);
+      expect(y).toBeLessThan(-0.8);
+    }
+  });
+
   it("rest on the floor, in the lower part of the frame", () => {
     for (const lamp of LAMPS) {
       expect(lamp.floor.y).toBeGreaterThan(STAGE_HEIGHT * 0.7);
