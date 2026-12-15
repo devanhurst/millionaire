@@ -26,7 +26,8 @@ const GRAPHICS: Record<string, Component[]> = {
   "money-tree": [MoneyTree],
   "phone-a-friend": [PhoneAFriend],
   "ask-the-audience": [AskTheAudience],
-  lights: [Lights],
+  // The lights source is the dimming and the stage lights together.
+  lights: [Lights, StageLights],
   "stage-lights": [StageLights],
   "host-screen": [HostScreen],
   "player-screen": [PlayerScreen],
