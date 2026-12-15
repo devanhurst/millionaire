@@ -11,6 +11,8 @@ import {
   finaleSpread,
   finaleTarget,
   initialLights,
+  lensGlare,
+  ringFacing,
   ringHead,
   ringLevel,
   sideFlare,
@@ -257,6 +259,51 @@ describe("the final five questions' lights down", () => {
     expect(finaleBeamLevel(met)).toBe(1);
   });
 
+  describe("each light's flare follows how it faces the viewer", () => {
+    // The ring's centre-back and centre-front lights, by their place in it.
+    const byDepth = Array.from({ length: RING_COUNT }, (_, k) => ({ k, y: ringHead(k).y })).sort((a, b) => a.y - b.y);
+    const front = byDepth[0].k; // highest in the frame: nearest us, seen from below
+    const back = byDepth[RING_COUNT - 1].k;
+
+    it("has no flare on the lights pointing away at the start, and flares those facing the viewer", () => {
+      expect(ringFacing(back, 0)).toBeLessThan(0);
+      expect(lensGlare(ringFacing(back, 0))).toBe(0);
+      expect(ringFacing(front, 0)).toBeGreaterThan(0.6);
+      expect(lensGlare(ringFacing(front, 0))).toBeGreaterThan(0.8);
+    });
+
+    it("brings a back light's flare up only as it swings down towards the centre", () => {
+      let last = -1;
+      let firstGlare = Infinity;
+      for (let time = 0; time <= FINALE_DURATION_S; time += 0.05) {
+        const glare = lensGlare(ringFacing(back, time));
+        if (glare > 0 && firstGlare === Infinity) firstGlare = time;
+        // It never goes back to nothing once it has turned round.
+        if (last > 0.05) expect(glare).toBeGreaterThan(0);
+        last = glare;
+      }
+      expect(firstGlare).toBeGreaterThan(0.5);
+      expect(lensGlare(ringFacing(back, FINALE_DURATION_S))).toBeGreaterThan(0.1);
+    });
+
+    it("differs from light to light, so the 14 flares are not all alike", () => {
+      for (const time of [0, FINALE_DURATION_S * 0.2, FINALE_DURATION_S * 0.4]) {
+        const glares = Array.from({ length: RING_COUNT }, (_, k) => lensGlare(ringFacing(k, time)));
+        expect(Math.max(...glares) - Math.min(...glares)).toBeGreaterThan(0.4);
+        // The ring mirrors left to right, so they come in matching pairs.
+        expect(new Set(glares.map((g) => g.toFixed(2))).size).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    it("is a smooth, bounded glare", () => {
+      expect(lensGlare(-1)).toBe(0);
+      expect(lensGlare(1)).toBe(1);
+      for (let facing = -1; facing < 1; facing += 0.01) {
+        expect(lensGlare(facing + 0.01)).toBeGreaterThanOrEqual(lensGlare(facing));
+      }
+    });
+  });
+
   it("takes the ring's sweep a full two seconds longer than the original 3.25", () => {
     expect(FINALE_DURATION_S).toBeCloseTo(5.25, 6);
   });
@@ -275,9 +322,9 @@ describe("the final five questions' lights down", () => {
       expect(y).toBeGreaterThan(0);
       expect(y).toBeLessThan(0.2);
       const head = ringHead(k);
-      // In front of the ring's middle (lower on screen) points at the camera; behind, away.
-      if (head.y > 58 + 1) expect(z).toBeGreaterThan(0);
-      if (head.y < 58 - 1) expect(z).toBeLessThan(0);
+      // In front of the ring's middle (higher in the frame, seen from below) points at the camera; behind, away.
+      if (head.y < 58 - 1) expect(z).toBeGreaterThan(0);
+      if (head.y > 58 + 1) expect(z).toBeLessThan(0);
     }
   });
 

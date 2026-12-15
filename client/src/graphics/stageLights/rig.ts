@@ -129,8 +129,9 @@ export const FINALE_FADE_S = 0.4;
 
 export const RING_COUNT = 14;
 // The rig is a ring of lights in the truss across the top of the frame, seen
-// from just below and close to it, so it is wide and its near side is lower
-// than its far side. Offset by half a step so the lights mirror left to right.
+// from just below and close to it, so it is wide and its near side is higher
+// in the frame than its far side (the lights cut off at the top are the ones
+// closest to us). Offset by half a step so the lights mirror left to right.
 export const RING = { x: STAGE_WIDTH / 2, y: 70, rx: 700, ry: 95 };
 // The floor ellipse the beams land on, at full spread.
 export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: 940, rx: 780, ry: 90 };
@@ -176,7 +177,8 @@ export function finaleDirection(k: number, t: number): Direction {
   const angle = ringAngle(k);
   const head = ringHead(k);
   const target = finaleTarget(k, t);
-  const start = [Math.cos(angle), 0.12, Math.sin(angle)];
+  // Seen from below, the near side of the ring is the one higher in the frame.
+  const start = [Math.cos(angle), 0.12, -Math.sin(angle)];
   const end = [target.x - head.x, -(target.y - head.y), -200];
   const endLength = Math.hypot(...end);
   const swung = finaleSwing(t);
@@ -184,6 +186,26 @@ export function finaleDirection(k: number, t: number): Direction {
   const length = Math.hypot(...mixed);
   return [mixed[0] / length, mixed[1] / length, mixed[2] / length];
 }
+
+// Where the viewer's eye is, for how the ring's lights face: in the middle of
+// the frame, below the ring and in front of it (stage px from the top left, z
+// towards the camera), as though we were almost under it.
+const VIEWER = { x: STAGE_WIDTH / 2, y: 700, z: 1100 };
+
+// How squarely light k's lens faces the viewer at time t: 1 looking straight
+// into it, 0 side on, negative pointing away.
+export function ringFacing(k: number, t: number): number {
+  const head = ringHead(k);
+  const [dx, dy, dz] = finaleDirection(k, t);
+  // y is up here, as in the directions.
+  const to = [VIEWER.x - head.x, head.y - VIEWER.y, VIEWER.z];
+  const length = Math.hypot(...to);
+  return (dx * to[0] + dy * to[1] + dz * to[2]) / length;
+}
+
+// A light's glare, 0–1, from how it faces: none while it points away from or
+// past the viewer, growing as it turns towards them.
+export const lensGlare = (facing: number) => smoothstep(0, 0.7, facing);
 
 // The two blue side lights are the corner lamps, in blue. They sweep just as
 // the ordinary lamps do (strike pointing up, swing through the camera, settle

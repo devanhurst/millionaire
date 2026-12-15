@@ -14,6 +14,8 @@ import {
   initialLights,
   RING_COUNT,
   RING,
+  lensGlare,
+  ringFacing,
   ringHead,
   ringLevel,
   SIDE_LAMPS,
@@ -322,7 +324,6 @@ export async function createStageLights(
   let frame = 0;
   const up = new THREE.Vector3(0, -1, 0);
   const direction = new THREE.Vector3();
-  const toCamera = new THREE.Vector3();
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
@@ -375,16 +376,16 @@ export async function createStageLights(
       item.disc.visible = false;
       const [dx, dy, dz] = finaleDirection(item.k, t);
       direction.set(dx, dy, dz);
-      // A light flares as its beam points at the camera, as the front ones do
-      // at the start of their sweep. The rig is close, so its near side is
-      // bigger than its far side.
-      toCamera.set(-item.origin.x, -item.origin.y, distance).normalize();
-      const facing = Math.max(0, direction.dot(toCamera));
+      // A light flares only as it faces the viewer: none while it points away
+      // (the back ones at the start), growing as it turns towards them. The
+      // rig is close, so its near side is bigger than its far side.
+      const glare = lensGlare(ringFacing(item.k, t));
+      item.flare.visible = headLevel > 0.001 && glare > 0.002;
       if (item.flare.visible) {
-        const near = (ringHead(item.k).y - RING.y) / RING.ry;
-        const size = 125 * (1 + 0.3 * near) * (1 + 1.0 * facing ** 4);
+        const near = -(ringHead(item.k).y - RING.y) / RING.ry;
+        const size = 125 * (1 + 0.3 * near) * (0.4 + 0.6 * glare) * (1 + 0.8 * glare ** 4);
         item.flare.scale.set(size, size, 1);
-        item.flareMat.uniforms.uGain.value = headLevel * 1.3 * (1 + 0.5 * facing ** 2);
+        item.flareMat.uniforms.uGain.value = headLevel * 1.3 * glare * (1 + 0.5 * glare ** 2);
       }
       if (!item.cone.visible) continue;
       // Where the beam meets the floor, if it points down far enough to.
