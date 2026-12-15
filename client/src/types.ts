@@ -73,6 +73,10 @@ export interface PresentationState {
   // (after Ask the Audience): the stage lights just fade in.
   lightsInstant: boolean;
   moneyStrap: boolean;
+  // The question's value in a lozenge at the top right, slid in at the host's
+  // request. Off whenever a question appears, and slides out on the reveal or
+  // a walk-away.
+  valueShown: boolean;
   // Once the game ends on a wrong answer or a walk-away, the TOTAL PRIZE MONEY
   // strap takes the question's place with what the contestant leaves with.
   totalPrize: number | null;
