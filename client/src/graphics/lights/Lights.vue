@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from "vue";
 import { onGameEvent, state, writerNow } from "@/state/store";
-import ConfettiBurst from "./ConfettiBurst.vue";
+import WinCelebration from "../celebration/WinCelebration.vue";
 
-// The emitters run for 30s; a view that loads later shouldn't start a burst.
+// The celebration runs for 36s; a view that loads later shouldn't start a burst.
 const CONFETTI_MS = 40_000;
 
 const now = ref(writerNow());
@@ -27,7 +27,10 @@ const confetti = computed(() => {
   <div class="lights" :class="state.presentation.lights">
     <div class="border"></div>
     <div class="brightness"></div>
-    <ConfettiBurst v-if="confetti" :key="state.presentation.confettiStartedAt ?? 0" />
+    <WinCelebration
+      v-if="confetti"
+      :key="state.presentation.confettiStartedAt ?? 0"
+    />
     <div v-if="pulse" :key="pulse" class="pulse"></div>
   </div>
 </template>
@@ -68,7 +71,12 @@ const confetti = computed(() => {
 .pulse {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 40%, #e8f4ff 0%, #8fc3ff 45%, #3b8ad8 100%);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    #e8f4ff 0%,
+    #8fc3ff 45%,
+    #3b8ad8 100%
+  );
   mix-blend-mode: screen;
   opacity: 0;
   animation: pulse 0.45s ease-out;

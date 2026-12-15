@@ -203,7 +203,7 @@ camera feeds:
 | --- | --- |
 | `/view/lower-third` | The main game graphic: question and answer lozenges, the money strap, the Ask the Audience and Phone-a-Friend graphics, and Fastest Finger's question, order drawer and results board |
 | `/view/money-tree` | Money tree and lifeline icons |
-| `/view/lights` | Lighting dim per round, and the million-dollar confetti; sits above the cameras |
+| `/view/lights` | Lighting dim per round, and the million-dollar confetti (three.js); sits above the cameras |
 | `/view/sound` | All sound cues; add `?sound` to any other view to include them |
 | `/view/program` | Lights, money tree and game graphic layered in one source, with the sound |
 | `/view/ask-the-audience`, `/view/phone-a-friend` | Those lifeline graphics on their own, if you'd rather layer them separately (don't also use them with the game graphic) |
