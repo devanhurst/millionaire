@@ -12,7 +12,10 @@ import LozengeRow from "../lozenge/LozengeRow.vue";
 const props = defineProps<{ questionState: QuestionState; previewHidden?: boolean }>();
 
 const flash = ref(true);
-const flashTimer = setInterval(() => (flash.value = !flash.value), 125);
+// Each on/off phase lasts 1/6 s: exactly 4 frames at 24fps and 5 at 30fps, so
+// the flash lands on whole frames either way and survives capture or encoding.
+const FLASH_PHASE_MS = 1000 / 6;
+const flashTimer = setInterval(() => (flash.value = !flash.value), FLASH_PHASE_MS);
 onUnmounted(() => clearInterval(flashTimer));
 
 const rawText = computed(() => props.questionState.question?.text ?? "");
