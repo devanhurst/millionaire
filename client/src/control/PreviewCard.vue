@@ -1,21 +1,19 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { readPreviewMuted, writePreviewMuted } from "@/lib/previewMute";
 
 const { t } = useI18n();
-const views = computed(() => [
-  { value: "program", label: t("preview.program"), icon: "i-lucide-clapperboard" },
-  { value: "host-screen", label: t("preview.host"), icon: "i-lucide-mic-vocal" },
-  { value: "player-screen", label: t("preview.player"), icon: "i-lucide-user" },
-]);
 
 const STORAGE_KEY = "millionaire:control:preview";
 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-const view = ref<string>(saved.view ?? "program");
 const collapsed = ref<boolean>(saved.collapsed ?? false);
-watch([view, collapsed], () =>
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ view: view.value, collapsed: collapsed.value })),
-);
+watch(collapsed, () => localStorage.setItem(STORAGE_KEY, JSON.stringify({ collapsed: collapsed.value })));
+
+// The preview frame plays the show's sound; this mutes it. The choice is kept
+// for the frame to read, and carried to it by the `storage` event.
+const muted = ref(readPreviewMuted());
+watch(muted, writePreviewMuted);
 
 // The graphics are laid out for 1920×1080, so the frame renders at that size
 // and is scaled down to fit the card.
@@ -35,15 +33,30 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer?.disconnect());
 
-const openWindow = () => window.open(`/view/${view.value}`, `millionaire-${view.value}`, "width=960,height=540");
+// Opening a window hides the preview, so the show isn't heard twice.
+const openWindow = () => {
+  window.open("/view/program", "millionaire-program", "width=960,height=540");
+  collapsed.value = true;
+};
 </script>
 
 <template>
   <UCard :ui="{ header: 'px-3 py-2 sm:px-3', body: 'p-0 sm:p-0' }">
     <template #header>
       <div class="flex items-center justify-between gap-2">
-        <UTabs v-model="view" :items="views" size="xs" variant="pill" :content="false" />
+        <h2 class="text-sm font-semibold flex items-center gap-2">
+          <UIcon name="i-lucide-clapperboard" class="size-5" /> {{ t("preview.title") }}
+        </h2>
         <div class="flex items-center">
+          <UButton
+            :icon="muted ? 'i-lucide-volume-x' : 'i-lucide-volume-2'"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            :aria-label="muted ? t('preview.unmute') : t('preview.mute')"
+            :aria-pressed="muted"
+            @click="muted = !muted"
+          />
           <UButton
             icon="i-lucide-external-link"
             size="xs"
@@ -65,10 +78,9 @@ const openWindow = () => window.open(`/view/${view.value}`, `millionaire-${view.
     </template>
     <div v-if="!collapsed" ref="frame" class="relative w-full overflow-hidden bg-black" style="aspect-ratio: 16 / 9">
       <iframe
-        :key="view"
-        :src="`/view/${view}?preview`"
+        src="/view/program?preview"
         :title="t('preview.frameTitle')"
-        class="absolute top-0 left-0 border-0 origin-top-left pointer-events-none"
+        class="absolute top-0 left-0 border-0 origin-top-left"
         :style="{ width: '1920px', height: '1080px', transform: `scale(${scale})` }"
       />
     </div>

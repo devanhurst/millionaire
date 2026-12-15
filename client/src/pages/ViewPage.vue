@@ -38,13 +38,12 @@ const { t } = useI18n();
 const route = useRoute();
 
 // The control page's preview frames a view over a stand-in for the camera feed,
-// so the lights and the graphics read as they would on air. It stays silent:
-// the show's sound plays on air, not again on the control page.
+// so the lights and the graphics read as they would on air. It plays the
+// show's sound too, and the control page's mute button silences it.
 const preview = route.query.preview !== undefined;
 
 const layers = computed(() => {
   const graphic = GRAPHICS[route.params.graphic as string] ?? [];
-  if (preview) return graphic.filter((layer) => layer !== SoundPlayer);
   const withSound = route.query.sound !== undefined && !graphic.includes(SoundPlayer);
   return withSound ? [...graphic, SoundPlayer] : graphic;
 });

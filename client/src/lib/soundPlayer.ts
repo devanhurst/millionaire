@@ -1,4 +1,4 @@
-import { watch } from "vue";
+import { watch, type Ref } from "vue";
 import type { SfxAction } from "@/types";
 import { SOUND_CUES } from "./soundCues";
 import { volume } from "./volume";
@@ -11,7 +11,11 @@ function cueUrl(cue: string): string | null {
 // Mirrors the NodeCG sound graphic: a sting plays over everything, `play`
 // replaces everything, a bed loops and is remembered so `resume-bed` can bring
 // it back after a lifeline.
-export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
+//
+// A muted player keeps running at zero volume rather than stopping, so
+// unmuting picks the show up where it is.
+export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, muted?: Readonly<Ref<boolean>>) {
+  const level = () => (muted?.value ? 0 : volume.value);
   const playing = new Set<HTMLAudioElement>();
   const blocked = new Set<HTMLAudioElement>();
   const leaving = new Set<HTMLAudioElement>();
@@ -83,7 +87,7 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
     const audio = idle.get(url)?.pop() ?? warm(url);
     audio.dataset.url = url;
     audio.loop = loop;
-    audio.volume = volume.value;
+    audio.volume = level();
     audio.currentTime = 0;
     playing.add(audio);
     audio.onended = () => release(audio);
@@ -94,8 +98,9 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void) {
     });
   }
 
-  // Live volume changes apply to anything already playing, except mid-fade.
-  const stopWatchingVolume = watch(volume, (value) => {
+  // Live volume and mute changes apply to anything already playing, except
+  // mid-fade.
+  const stopWatchingVolume = watch(level, (value) => {
     if (fadeTimer) return;
     for (const audio of playing) audio.volume = value;
   });

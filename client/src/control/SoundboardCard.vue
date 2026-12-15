@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { setVolume, sfx } from "@/state/actions";
-import SoundPlayer from "@/graphics/SoundPlayer.vue";
 import { volume } from "@/lib/volume";
 
 const { t } = useI18n();
@@ -14,21 +13,14 @@ const SOUNDS = computed(() => [
   { cue: "soundboard:total-prize-money", label: t("soundboard.totalPrize"), icon: "i-lucide-hand-coins" },
   { cue: "soundboard:times-up", label: t("soundboard.timesUp"), icon: "i-lucide-alarm-clock-off" },
 ]);
-
-const PLAY_HERE_KEY = "millionaire:playHere";
-const playHere = ref(localStorage.getItem(PLAY_HERE_KEY) === "true");
-watch(playHere, (value) => localStorage.setItem(PLAY_HERE_KEY, String(value)));
 </script>
 
 <template>
   <UCard :ui="{ body: 'p-3 sm:p-3' }">
     <template #header>
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold flex items-center gap-2">
-          <UIcon name="i-lucide-audio-lines" class="size-5" /> {{ t("soundboard.title") }}
-        </h2>
-        <USwitch v-model="playHere" :label="t('soundboard.playHere')" size="sm" />
-      </div>
+      <h2 class="text-sm font-semibold flex items-center gap-2">
+        <UIcon name="i-lucide-audio-lines" class="size-5" /> {{ t("soundboard.title") }}
+      </h2>
     </template>
     <div class="grid grid-cols-2 gap-2">
       <UButton
@@ -47,6 +39,5 @@ watch(playHere, (value) => localStorage.setItem(PLAY_HERE_KEY, String(value)));
       <USlider :model-value="volume" :min="0" :max="1" :step="0.01" :aria-label="t('soundboard.volume')" @update:model-value="setVolume(Number($event))" />
       <span class="text-xs tabular-nums w-9 text-right">{{ Math.round(volume * 100) }}%</span>
     </div>
-    <SoundPlayer v-if="playHere" />
   </UCard>
 </template>
