@@ -4,7 +4,12 @@ import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
 import { MAX_HOST_KEY_LENGTH, newHostKey } from "@/lib/graphicLinks";
 import { ladderStats } from "@/lib/ladderStats";
-import { FORMATS, formatFor, questionCues, withFormatSafetyNets } from "@/lib/rounds";
+import {
+  FORMATS,
+  formatFor,
+  questionCues,
+  withFormatSafetyNets,
+} from "@/lib/rounds";
 import {
   defaultAskTheAudienceState,
   defaultFastestFingerRound,
@@ -26,14 +31,20 @@ const cuesFor = (number: number) => questionCues(state.questionStack, number);
 export const stackPlayable = () => !!formatFor(state.questionStack);
 
 export const nextQuestion = (): Question | undefined =>
-  state.game.over || !stackPlayable() ? undefined : state.questionStack[state.game.correctAnswers];
+  state.game.over || !stackPlayable()
+    ? undefined
+    : state.questionStack[state.game.correctAnswers];
 
 // Whether the next question opens with a lights-down cue that hasn't played yet.
 // Round 1's later questions play under the bed its first question started, so
 // they get no lights-down cue and no new bed.
 export function lightsDownPending(): boolean {
   const question = nextQuestion();
-  return !!question && !!cuesFor(question.number).lightsDown && state.presentation.lights === "up";
+  return (
+    !!question &&
+    !!cuesFor(question.number).lightsDown &&
+    state.presentation.lights === "up"
+  );
 }
 
 export function lightsDown() {
@@ -53,7 +64,10 @@ export function fireNextQuestion() {
   if (!question) return;
   mutate((draft) => {
     draft.askTheAudience = defaultAskTheAudienceState();
-    draft.question = { ...defaultQuestionState(), question: structuredClone(toRaw(question)) };
+    draft.question = {
+      ...defaultQuestionState(),
+      question: structuredClone(toRaw(question)),
+    };
     draft.presentation.rules = defaultRulesState();
     draft.presentation.moneyStrap = false;
     draft.presentation.totalPrize = null;
@@ -75,7 +89,10 @@ export const rulesAvailable = () =>
 
 // The safe havens the host names, bottom first. The top prize isn't one.
 export const rulesSafeHavens = (): Question[] =>
-  state.questionStack.filter((question) => question.safety && question.number < state.questionStack.length);
+  state.questionStack.filter(
+    (question) =>
+      question.safety && question.number < state.questionStack.length,
+  );
 
 export function explainTheRules() {
   mutate((draft) => {
@@ -87,20 +104,32 @@ export function explainTheRules() {
 
 export function climbMoneyTree() {
   mutate((draft) => {
-    draft.presentation.rules = { active: true, climbStartedAt: Date.now(), safeHaven: null };
+    draft.presentation.rules = {
+      active: true,
+      climbStartedAt: Date.now(),
+      safeHaven: null,
+    };
   });
 }
 
 export function showRulesSafeHaven(number: number) {
   mutate((draft) => {
-    draft.presentation.rules = { active: true, climbStartedAt: null, safeHaven: number };
+    draft.presentation.rules = {
+      active: true,
+      climbStartedAt: null,
+      safeHaven: number,
+    };
   });
 }
 
 // The tree empties again, and the rules carry on.
 export function clearRulesTree() {
   mutate((draft) => {
-    draft.presentation.rules = { active: true, climbStartedAt: null, safeHaven: null };
+    draft.presentation.rules = {
+      active: true,
+      climbStartedAt: null,
+      safeHaven: null,
+    };
   });
 }
 
@@ -132,13 +161,15 @@ export function showAnswer(letter: OptionLetter) {
 
 export function showAllAnswers() {
   mutate((draft) => {
-    for (const letter of OPTION_LETTERS) draft.question.answerVisibility[letter] = true;
+    for (const letter of OPTION_LETTERS)
+      draft.question.answerVisibility[letter] = true;
   });
 }
 
 export function toggleAnswerVisibility(letter: OptionLetter) {
   mutate((draft) => {
-    draft.question.answerVisibility[letter] = !draft.question.answerVisibility[letter];
+    draft.question.answerVisibility[letter] =
+      !draft.question.answerVisibility[letter];
   });
 }
 
@@ -184,7 +215,9 @@ export function walkAway() {
 // all they've banked after walking away, the last safe haven after a wrong answer.
 export function prizeMoney(): number {
   const stats = ladderStats(state.questionStack, state.game.correctAnswers);
-  return state.question.lockedAnswer && !state.question.walkedAway ? stats.guaranteed : stats.banked;
+  return state.question.lockedAnswer && !state.question.walkedAway
+    ? stats.guaranteed
+    : stats.banked;
 }
 
 export function showTotalPrize() {
@@ -201,7 +234,8 @@ export function revealCorrectAnswer() {
   if (!question) return;
   const walked = state.question.walkedAway || !state.question.lockedAnswer;
   // A sampled guess after walking away never counts.
-  const isCorrect = !walked && state.question.lockedAnswer === question.correctAnswer;
+  const isCorrect =
+    !walked && state.question.lockedAnswer === question.correctAnswer;
   const { number } = question;
   const isLast = number >= state.questionStack.length;
   const cues = cuesFor(number);
@@ -218,9 +252,13 @@ export function revealCorrectAnswer() {
   });
 
   if (isCorrect) {
-    sfx({ action: cues.correctIsSting ? "sting" : "play", cue: cues.correctAnswer });
+    sfx({
+      action: cues.correctIsSting ? "sting" : "play",
+      cue: cues.correctAnswer,
+    });
     const stillShowing = () =>
-      state.question.question?.number === number && state.question.answerRevealed;
+      state.question.question?.number === number &&
+      state.question.answerRevealed;
     // The answer flashes green first; then the money strap takes the
     // question's place, or for the top prize the millionaire strap does.
     setTimeout(() => {
@@ -230,9 +268,10 @@ export function revealCorrectAnswer() {
         else draft.presentation.moneyStrap = true;
       });
     }, 1000);
-    if (isLast) {
-      setTimeout(() => mutate((draft) => (draft.presentation.confettiStartedAt = Date.now())), 2000);
-    }
+    // The win's lights and confetti start at once, with the reveal, rather
+    // than waiting for the stage lights to come up.
+    if (isLast)
+      mutate((draft) => (draft.presentation.confettiStartedAt = Date.now()));
   } else if (!walked) {
     sfx({ action: "play", cue: cues.wrongAnswer });
   }
@@ -243,7 +282,9 @@ export function useFiftyFifty() {
   if (!question) return;
   let kept = question.fiftyFifty;
   if (!kept) {
-    const wrong = OPTION_LETTERS.filter((letter) => letter !== question.correctAnswer);
+    const wrong = OPTION_LETTERS.filter(
+      (letter) => letter !== question.correctAnswer,
+    );
     kept = wrong[Math.floor(Math.random() * wrong.length)];
   }
   mutate((draft) => {
@@ -291,12 +332,24 @@ export function startVoting() {
       resultsRevealed: false,
     });
   });
-  setTimeout(() => sfx({ action: "play", cue: "lifelines:ask-the-audience:timer" }), 2000);
+  setTimeout(
+    () => sfx({ action: "play", cue: "lifelines:ask-the-audience:timer" }),
+    2000,
+  );
 }
 
-export function recordVote(voterId: string, voteId: string, answer: OptionLetter) {
+export function recordVote(
+  voterId: string,
+  voteId: string,
+  answer: OptionLetter,
+) {
   const ata = state.askTheAudience;
-  if (!ata.voting || ata.voteId !== voteId || ata.votes[voterId] || !OPTION_LETTERS.includes(answer)) {
+  if (
+    !ata.voting ||
+    ata.voteId !== voteId ||
+    ata.votes[voterId] ||
+    !OPTION_LETTERS.includes(answer)
+  ) {
     return;
   }
   mutate((draft) => {
@@ -310,14 +363,18 @@ export function tallyVotes(votes: Record<string, OptionLetter>) {
   return counts;
 }
 
-export function voteShares(counts: Record<OptionLetter, number>): Record<OptionLetter, number> {
+export function voteShares(
+  counts: Record<OptionLetter, number>,
+): Record<OptionLetter, number> {
   const total = OPTION_LETTERS.reduce((sum, letter) => sum + counts[letter], 0);
   if (!total) return { A: 0, B: 0, C: 0, D: 0 };
   // Largest-remainder rounding to whole percents so the displayed values always total 100%.
   const exact = OPTION_LETTERS.map((letter) => (counts[letter] / total) * 100);
   const whole = exact.map(Math.floor);
   let leftover = 100 - whole.reduce((sum, n) => sum + n, 0);
-  const byRemainder = exact.map((value, i) => ({ i, rem: value - whole[i] })).sort((a, b) => b.rem - a.rem || a.i - b.i);
+  const byRemainder = exact
+    .map((value, i) => ({ i, rem: value - whole[i] }))
+    .sort((a, b) => b.rem - a.rem || a.i - b.i);
   for (const { i } of byRemainder) {
     if (leftover <= 0) break;
     whole[i] += 1;
@@ -357,10 +414,16 @@ let phoneAFriendTimers: ReturnType<typeof setTimeout>[] = [];
 export function startPhoneAFriendCountdown() {
   phoneAFriendTimers.forEach(clearTimeout);
   mutate((draft) => {
-    draft.presentation.phoneAFriend = { startedAt: Date.now(), endedEarly: false };
+    draft.presentation.phoneAFriend = {
+      startedAt: Date.now(),
+      endedEarly: false,
+    };
   });
   phoneAFriendTimers = [
-    setTimeout(() => sfx({ action: "play", cue: "lifelines:phone-a-friend:countdown" }), 1000),
+    setTimeout(
+      () => sfx({ action: "play", cue: "lifelines:phone-a-friend:countdown" }),
+      1000,
+    ),
     setTimeout(() => sfx({ action: "resume-bed" }), 31000),
   ];
 }
@@ -394,7 +457,9 @@ export function toggleLifeline(lifeline: Lifeline) {
     // Giving a lifeline back mid-question lets it be played again. 50:50 stays
     // marked, as its eliminated answers are already off the board.
     if (available && lifeline !== "fifty-fifty") {
-      draft.question.lifelinesUsed = draft.question.lifelinesUsed.filter((used) => used !== lifeline);
+      draft.question.lifelinesUsed = draft.question.lifelinesUsed.filter(
+        (used) => used !== lifeline,
+      );
     }
   });
 }
@@ -444,13 +509,15 @@ export function updateQuestion(index: number, question: Question) {
     draft.questionStack[index] = edited;
     renumber(draft.questionStack);
     // A fix to the question on screen shows straight away.
-    if (draft.question.question?.number === edited.number) draft.question.question = structuredClone(edited);
+    if (draft.question.question?.number === edited.number)
+      draft.question.question = structuredClone(edited);
   });
 }
 
 // Changes just a question's value, e.g. from the ladder, without the editor.
 export function setQuestionValue(index: number, value: number) {
-  if (!Number.isFinite(value) || value < 0 || !state.questionStack[index]) return;
+  if (!Number.isFinite(value) || value < 0 || !state.questionStack[index])
+    return;
   mutate((draft) => {
     draft.questionStack[index].value = value;
     const onScreen = draft.question.question;
@@ -477,7 +544,11 @@ export function blankQuestion(value: number): Question {
 // question and its safety net; going to 15 adds blank questions after question
 // 1, with values spread between question 1's and the safety net's.
 export function setFormat(length: number) {
-  if (state.questionStack.length === length || !FORMATS.some((format) => format.length === length)) return;
+  if (
+    state.questionStack.length === length ||
+    !FORMATS.some((format) => format.length === length)
+  )
+    return;
   const stack = structuredClone(toRaw(state.questionStack));
   if (stack.length > length) stack.splice(1, stack.length - length);
   const missing = length - stack.length;
@@ -536,7 +607,12 @@ export function goOnline() {
 
 export function goOffline() {
   mutate((draft) => {
-    Object.assign(draft.room, { online: false, status: "offline", error: null, presence: { displays: 0 } });
+    Object.assign(draft.room, {
+      online: false,
+      status: "offline",
+      error: null,
+      presence: { displays: 0 },
+    });
   });
 }
 
@@ -567,8 +643,16 @@ export function openAudience() {
 
 export function closeAudience() {
   mutate((draft) => {
-    Object.assign(draft.audience, { online: false, status: "offline", error: null, members: 0 });
-    draft.audience.roster = draft.audience.roster.map((member) => ({ ...member, online: false }));
+    Object.assign(draft.audience, {
+      online: false,
+      status: "offline",
+      error: null,
+      members: 0,
+    });
+    draft.audience.roster = draft.audience.roster.map((member) => ({
+      ...member,
+      online: false,
+    }));
   });
 }
 

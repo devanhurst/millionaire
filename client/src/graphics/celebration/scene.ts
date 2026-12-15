@@ -155,22 +155,24 @@ export async function createCelebration(
   const cB = new Float32Array(pieceCount * 4); // launch velocity xyz, drag
   const cC = new Float32Array(pieceCount * 4); // tumble axis xyz, spin rate
   const cD = new Float32Array(pieceCount * 4); // phase, size, -, flutter
-  const cE = new Float32Array(pieceCount * 4); // terminal speed, aspect, metal, flutter rate
+  const cE = new Float32Array(pieceCount * 4); // terminal speed, -, metal, flutter rate
   const cColour = new Float32Array(pieceCount * 3);
   {
     const random = rng(7);
     for (let n = 0; n < pieceCount; n++) {
       const swatch = pickSwatch(random());
-      // One in sixteen is a streamer.
-      const streamer = random() < 0.0625;
       const axis = [random() * 2 - 1, random() * 2 - 1, random() * 2 - 1];
       // Nearer pieces are drawn bigger (and fall a little quicker); some are
       // well in front, large and soft.
       const z = -600 + random() * 950;
+      // What the camera sees at this depth, so each piece starts just clear
+      // of the top edge and falls into frame, and none appears out of thin
+      // air: the nearer, the narrower and shorter the view.
+      const view = (CAMERA_DISTANCE - z) / CAMERA_DISTANCE;
       cA.set(
         [
-          (random() * 2 - 1) * 1250,
-          STAGE_HEIGHT / 2 + 40 + random() * 80,
+          (random() * 2 - 1) * ((STAGE_WIDTH / 2) * view + 80),
+          (STAGE_HEIGHT / 2) * view + 60 + random() * 60,
           z,
           rainStart(n / pieceCount),
         ],
@@ -185,28 +187,10 @@ export async function createCelebration(
         ],
         n * 4,
       );
-      cC.set(
-        [axis[0], axis[1], axis[2] + 0.001, 4 + random() * (streamer ? 6 : 11)],
-        n * 4,
-      );
-      cD.set(
-        [
-          random(),
-          streamer ? 8 + random() * 4 : 12 + random() * 15,
-          0,
-          20 + random() * 80,
-        ],
-        n * 4,
-      );
+      cC.set([axis[0], axis[1], axis[2] + 0.001, 4 + random() * 11], n * 4);
+      cD.set([random(), 12 + random() * 15, 0, 20 + random() * 80], n * 4);
       cE.set(
-        [
-          230 + random() * 200,
-          streamer
-            ? 9 + random() * 7
-            : 1 + (random() < 0.3 ? 0.6 * random() : 0),
-          streamer ? 0.6 : swatch.metal,
-          2.5 + random() * 3.5,
-        ],
+        [230 + random() * 200, 0, swatch.metal, 2.5 + random() * 3.5],
         n * 4,
       );
       cColour.set(swatch.rgb, n * 3);
@@ -271,7 +255,7 @@ export async function createCelebration(
           p.z += cos(t * aE.w * 0.8 + aD.x * 70.0) * aD.w * 0.6 * ramp;
           vec3 axis = normalize(aC.xyz);
           float angle = aC.w * t + aD.x * 6.2831;
-          vec3 local = vec3(position.x * aD.y, position.y * aD.y * aE.y, 0.0);
+          vec3 local = vec3(position.xy * aD.y, 0.0);
           vec3 world = p + rotate(local, axis, angle);
           vNormal = rotate(vec3(0.0, 0.0, 1.0), axis, angle);
           vColour = aColour; vMetal = aE.z; vUv = uv;
