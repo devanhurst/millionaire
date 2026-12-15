@@ -7,12 +7,10 @@ export const GRAPHIC_LINKS = [
   { slug: "program" },
   { slug: "lower-third" },
   { slug: "money-tree" },
-  { slug: "phone-a-friend" },
-  { slug: "ask-the-audience" },
   { slug: "lights" },
+  { slug: "sound" },
   { slug: "host-screen" },
   { slug: "player-screen" },
-  { slug: "sound" },
 ] as const;
 
 // Only the host screen is locked with a key; every other link is public. The
