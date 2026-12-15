@@ -43,6 +43,45 @@ describe("the next step through a game", () => {
     expect(nextStep.value.label).toBe("Fire question 2");
   });
 
+  describe("round 1's lights", () => {
+    // The lights go down on question 1 and stay down through the round's
+    // correct answers; they come up on the safe haven question, or a wrong answer.
+    const answerCurrent = (correct: boolean) => {
+      run(); // fire
+      showAllAnswers();
+      const right = state.question.question!.correctAnswer;
+      lockAnswer(correct ? right : right === "A" ? "B" : "A");
+      run(); // reveal
+    };
+
+    it("go down on question 1 and stay down while round 1 is answered correctly", () => {
+      run(); // lights down
+      expect(state.presentation.lights).toBe("round-1");
+      answerCurrent(true);
+      expect(state.game.correctAnswers).toBe(1);
+      expect(state.presentation.lights).toBe("round-1");
+      run(); // clear the money strap
+      answerCurrent(true);
+      expect(state.game.correctAnswers).toBe(2);
+      expect(state.presentation.lights).toBe("round-1");
+    });
+
+    it("come up on the first safe haven question", () => {
+      state.game.correctAnswers = 4;
+      state.presentation.lights = "round-1";
+      answerCurrent(true);
+      expect(state.game.correctAnswers).toBe(5);
+      expect(state.presentation.lights).toBe("up");
+    });
+
+    it("come up on a wrong answer in round 1", () => {
+      run(); // lights down
+      answerCurrent(false);
+      expect(state.game.over).toBe(true);
+      expect(state.presentation.lights).toBe("up");
+    });
+  });
+
   describe("after a correct answer that leads to a lights-down", () => {
     // Question 6 has its own lights-down, so after winning question 5 both the
     // money strap and the lights are waiting.

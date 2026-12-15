@@ -246,7 +246,10 @@ export function revealCorrectAnswer() {
     draft.question.answerRevealed = true;
     // Nothing locked in is a walk-away, even without the Walk away button.
     if (walked) draft.question.walkedAway = true;
-    draft.presentation.lights = "up";
+    // Round 1's lights go down on question 1 and stay down through its correct
+    // answers; they come up on its safe haven question or any wrong answer.
+    if (!(isCorrect && cues.lightsStayDownIfCorrect))
+      draft.presentation.lights = "up";
     if (isCorrect) draft.game.correctAnswers += 1;
     if (!isCorrect || isLast) draft.game.over = true;
   });
