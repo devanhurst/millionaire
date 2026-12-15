@@ -17,6 +17,7 @@ import AudiencePanel from "@/control/AudiencePanel.vue";
 import QuestionsPanel from "@/control/QuestionsPanel.vue";
 import { LIFELINES } from "@/control/lifelines";
 import { answersLockable, lifelinePlayable, nextStep } from "@/control/useShowFlow";
+import { runPrimaryCue } from "@/lib/primaryCue";
 import { hideCorrect, toggleHideCorrect } from "@/control/useHideCorrect";
 import { controlMode } from "@/control/useControlMode";
 import { fastestFingerStep } from "@/control/useFastestFingerFlow";
@@ -100,7 +101,7 @@ defineShortcuts({
     // Space would otherwise also click whichever button has focus.
     event?.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur();
-    (fastestFinger.value ? fastestFingerStep : nextStep).value.run?.();
+    runPrimaryCue((fastestFinger.value ? fastestFingerStep : nextStep).value.run);
   },
   ...Object.fromEntries(OPTION_LETTERS.map((letter) => [letter.toLowerCase(), () => answerKey(letter)])),
   ...Object.fromEntries(

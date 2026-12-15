@@ -23,6 +23,7 @@ import {
 import LifelineControls from "./LifelineControls.vue";
 import RulesControls from "./RulesControls.vue";
 import { hideCorrect } from "./useHideCorrect";
+import { runPrimaryCue } from "@/lib/primaryCue";
 
 const { t } = useI18n();
 const question = computed(() => state.question);
@@ -229,7 +230,7 @@ const answerNoteShown = computed(
           :disabled="!nextStep.run"
           class="py-4 flex-1 min-w-0"
           data-testid="next-step"
-          @click="nextStep.run?.()"
+          @click="runPrimaryCue(nextStep.run)"
         >
           <span class="flex flex-col items-start leading-tight">
             <span class="text-lg font-semibold">{{ nextStep.label }}</span>
