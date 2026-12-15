@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { state } from "@/state/store";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, formatRung } from "@/lib/money";
 import QuestionStrap from "./QuestionStrap.vue";
 import MoneyStrap from "./MoneyStrap.vue";
 import TotalPrizeStrap from "./TotalPrizeStrap.vue";
@@ -14,6 +14,13 @@ import FastestFinger from "../fastestFinger/FastestFinger.vue";
 // The main game graphic. The lifeline graphics ride along because they only
 // ever appear with a question up. Fastest Finger takes the stage while it plays.
 const questionValue = computed(() => formatMoney(state.question.question?.value ?? 0));
+// The value lozenge reads as the money tree's rung does: "$1 MILLION" at the top.
+const lozengeValue = computed(() => {
+  const question = state.question.question;
+  if (!question) return "";
+  const topNumber = Math.max(...state.questionStack.filter((q) => q.value !== 0).map((q) => q.number));
+  return formatRung(question.value, question.number === topNumber);
+});
 const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0));
 </script>
 
@@ -34,7 +41,7 @@ const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0
       </div>
     </template>
     <ValueLozenge
-      :value="questionValue"
+      :value="lozengeValue"
       :shown="
         state.presentation.valueShown &&
         !!state.question.question &&
