@@ -427,8 +427,13 @@ export async function createStageLights(
       item.cone.quaternion.setFromUnitVectors(up, direction);
       item.cone.scale.set(220, BEAM_LENGTH, 220);
       item.material.uniforms.uGain.value = side * 0.3;
-      // The pool shows once the beam has reached the floor.
-      item.pool!.scale.set(260 * item.mirror, 170, 1);
+      // The pool sits where the beam meets the floor (so it lines up with the
+      // beam whatever its angle), and shows once the beam has got there.
+      if (sy < -0.02) {
+        const reach = (toWorld(0, item.lamp.floor.y).y - item.origin.y) / sy;
+        item.pool!.position.copy(item.origin).addScaledVector(direction, reach);
+      }
+      item.pool!.scale.set(430 * item.mirror, 280, 1);
       item.poolMat!.uniforms.uGain.value = side * poolLevel(sideSwung) * 0.7;
       const size = 230 * sideFlare(t) * flareScale(item.lamp, sideSwung);
       item.flare.scale.set(size, size, 1);
