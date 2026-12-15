@@ -225,16 +225,20 @@ describe("the final five questions' lights down", () => {
 
   it("fades the beams out, leaving the rig faintly lit", () => {
     expect(finaleBeamLevel(0)).toBe(0);
-    expect(finaleBeamLevel(1.0)).toBe(1);
+    expect(finaleBeamLevel(1.8)).toBe(1);
     expect(finaleBeamLevel(FINALE_DURATION_S)).toBe(0);
+  });
+
+  it("takes the ring's sweep a full two seconds longer than the original 3.25", () => {
+    expect(FINALE_DURATION_S).toBeCloseTo(5.25, 6);
   });
 
   it("takes the ring lights out entirely once the transition is over", () => {
     expect(ringLevel(0)).toBe(0);
-    expect(ringLevel(1.0)).toBe(1);
-    expect(ringLevel(2.6)).toBe(0);
+    expect(ringLevel(1.8)).toBe(1);
+    expect(ringLevel(4.3)).toBe(0);
     expect(ringLevel(FINALE_DURATION_S)).toBe(0);
-    for (let time = 2.6; time <= FINALE_DURATION_S; time += 0.05) expect(ringLevel(time)).toBe(0);
+    for (let time = 4.3; time <= FINALE_DURATION_S; time += 0.05) expect(ringLevel(time)).toBe(0);
   });
 
   it("starts the beams just above horizontal, the front ones towards the camera", () => {
@@ -260,7 +264,7 @@ describe("the final five questions' lights down", () => {
         const direction = finaleDirection(k, time);
         expect(Math.hypot(...direction)).toBeCloseTo(1, 5);
         // (A beam can ease back a hair as its target closes in; never by much.)
-        if (time <= 1.8) expect(direction[1]).toBeLessThanOrEqual(last + 0.03);
+        if (time <= 2.9) expect(direction[1]).toBeLessThanOrEqual(last + 0.03);
         last = direction[1];
       }
       expect(finaleDirection(k, FINALE_DURATION_S)[1]).toBeLessThan(-0.5);

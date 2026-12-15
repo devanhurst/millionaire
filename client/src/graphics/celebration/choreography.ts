@@ -72,12 +72,46 @@ export function pickSwatch(random: number): Swatch {
 // --- The shower -------------------------------------------------------------
 
 // Pieces start falling between `from` and `to`; each takes a few seconds to
-// cross the frame, so it is still raining as the last of them lands.
-export const RAIN = { from: 0, to: 30, count: 12000 };
-// When the piece at fraction `u` (0–1) of the way through starts falling:
-// thicker at the start, then steady.
+// cross the frame, so it is still raining as the last of them lands. The
+// shower eases in over its first few seconds and eases out over its last.
+export const RAIN = { from: 0, to: 29, count: 10000 };
+const RAMP_IN_S = 6;
+const RAMP_OUT_S = 8;
+
+// How much confetti is starting to fall at time t, relative to the steady rate.
+export const rainDensity = (t: number) =>
+  smoothstep(RAIN.from, RAIN.from + RAMP_IN_S, t) * (1 - smoothstep(RAIN.to - RAMP_OUT_S, RAIN.to, t));
+
+// The running total of rainDensity, so that start times can be dealt out to
+// follow it.
+const STEPS = 1450;
+let cumulative: number[] | null = null;
+function table(): number[] {
+  if (cumulative) return cumulative;
+  const out = [0];
+  const dt = (RAIN.to - RAIN.from) / STEPS;
+  for (let i = 0; i < STEPS; i++) out.push(out[i] + rainDensity(RAIN.from + (i + 0.5) * dt));
+  cumulative = out;
+  return out;
+}
+
+// When the piece at fraction `u` (0–1) of the way through starts falling: the
+// pieces are dealt out so that the number starting each second follows
+// rainDensity.
 export function rainStart(u: number): number {
-  return RAIN.from + (RAIN.to - RAIN.from) * Math.pow(u, 1.12);
+  const total = table();
+  const target = clamp01(u) * total[STEPS];
+  let low = 0;
+  let high = STEPS;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (total[mid] < target) low = mid + 1;
+    else high = mid;
+  }
+  const i = Math.max(1, low);
+  const span = total[i] - total[i - 1];
+  const within = span > 0 ? (target - total[i - 1]) / span : 0;
+  return RAIN.from + ((i - 1 + within) / STEPS) * (RAIN.to - RAIN.from);
 }
 
 // --- The ring rig ---------------------------------------------------------

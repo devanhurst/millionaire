@@ -118,8 +118,9 @@ export const hazeLevel = (progress: number) => smoothstep(0.05, 0.7, progress);
 // to the floor corners, and stay. Lights up is the ordinary effect, in reverse;
 // this one never plays backwards.
 
-// The ring sweeps at this multiple of its original length, to sit with the music.
-const RING_SLOWDOWN = 1.3;
+// The ring sweeps at this multiple of its original length: slowed to sit with
+// the music, and then two seconds longer again.
+const RING_SLOWDOWN = 2.1;
 export const FINALE_DURATION_S = 2.5 * RING_SLOWDOWN;
 // The blue side lights keep the ordinary sweep's pace and settle first.
 const SIDE_DURATION_S = 2.5;
