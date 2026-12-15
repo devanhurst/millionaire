@@ -2,6 +2,7 @@ import { toRaw } from "vue";
 import type { Lifeline, OptionLetter, Question, SfxAction } from "@/types";
 import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
+import { STING_AT_S } from "@/lib/soundCues";
 import { MAX_HOST_KEY_LENGTH, newHostKey } from "@/lib/graphicLinks";
 import { ladderStats } from "@/lib/ladderStats";
 import { FORMATS, formatFor, questionCues, withFormatSafetyNets } from "@/lib/rounds";
@@ -291,8 +292,18 @@ export function startVoting() {
       resultsRevealed: false,
     });
   });
-  setTimeout(() => sfx({ action: "play", cue: "lifelines:ask-the-audience:timer" }), 2000);
+  clearTimeout(timerStart);
+  timerStart = setTimeout(() => {
+    timerStartedAt = Date.now();
+    sfx({ action: "play", cue: ATA_TIMER_CUE });
+  }, 2000);
 }
+
+// Length of the sting at the end of the timer track.
+const ATA_STING_MS = 2000;
+const ATA_TIMER_CUE = "lifelines:ask-the-audience:timer";
+let timerStart: ReturnType<typeof setTimeout> | undefined;
+let timerStartedAt = 0;
 
 export function recordVote(voterId: string, voteId: string, answer: OptionLetter) {
   const ata = state.askTheAudience;
@@ -317,6 +328,13 @@ export function voteShares(counts: Record<OptionLetter, number>): Record<OptionL
 }
 
 export function revealResults(manualCounts?: Record<OptionLetter, number>) {
+  // Revealing while the timer is still running jumps it to its closing sting,
+  // and the reveal music follows once the sting has played.
+  const stingAt = STING_AT_S[ATA_TIMER_CUE];
+  const elapsed = (Date.now() - timerStartedAt) / 1000;
+  const timerRunning = state.askTheAudience.voting && timerStartedAt > 0 && elapsed < stingAt;
+  clearTimeout(timerStart);
+  timerStartedAt = 0;
   mutate((draft) => {
     const ata = draft.askTheAudience;
     ata.voting = false;
@@ -324,7 +342,10 @@ export function revealResults(manualCounts?: Record<OptionLetter, number>) {
     ata.resultsRevealed = true;
     ata.roomCodeRevealed = false;
   });
-  sfx({ action: "resume-bed", cue: "lifelines:ask-the-audience:reveal" });
+  const reveal = () => sfx({ action: "resume-bed", cue: "lifelines:ask-the-audience:reveal" });
+  if (!timerRunning) return reveal();
+  sfx({ action: "seek", cue: ATA_TIMER_CUE, to: stingAt });
+  setTimeout(reveal, ATA_STING_MS);
 }
 
 export function hideAudienceGraphics() {
