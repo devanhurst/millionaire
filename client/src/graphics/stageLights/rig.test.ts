@@ -13,7 +13,7 @@ import {
   ringHead,
   ringLevel,
   sideFlare,
-  sideLevel,
+  sideProgress,
   SIDE_LAMPS,
   stepLights,
   ease,
@@ -275,11 +275,27 @@ describe("the final five questions' lights down", () => {
     }
   });
 
-  it("keeps two blue side lights, on the corner lamps' places, lit from the start and held", () => {
+  it("keeps two blue side lights, the corner lamps, mirrored, which sweep like the ordinary lamps", () => {
     expect(SIDE_LAMPS).toHaveLength(2);
     expect(SIDE_LAMPS[0].x + SIDE_LAMPS[1].x).toBeCloseTo(STAGE_WIDTH, 0);
-    expect(sideLevel(0.5)).toBe(1);
-    expect(sideLevel(FINALE_DURATION_S)).toBe(1);
+    // They finish sweeping just as the effect ends, and hold there.
+    expect(sideProgress(0)).toBe(0);
+    expect(sideProgress(FINALE_DURATION_S)).toBe(1);
+    const [left, right] = SIDE_LAMPS;
+    // Pointing up as they strike, then through the camera, then straight down.
+    const start = lampDirection(left, swing(sideProgress(0.1)));
+    expect(start[1]).toBeGreaterThan(0.9);
+    const settled = lampDirection(left, swing(sideProgress(FINALE_DURATION_S)));
+    expect(settled[1]).toBeLessThan(-0.8);
+    expect(Math.abs(settled[0])).toBeLessThan(0.05);
+    let faced = false;
+    for (let time = 0; time <= FINALE_DURATION_S; time += 0.05) {
+      const swung = swing(sideProgress(time));
+      if (lampPitch(left, swung) > 0) faced = true;
+      // The pair mirror each other.
+      expect(lampPitch(left, swung)).toBeCloseTo(lampPitch(right, swung), 10);
+    }
+    expect(faced).toBe(true);
     expect(sideFlare(0)).toBeGreaterThan(sideFlare(FINALE_DURATION_S));
     // Modest sources, well short of the ordinary lamps' starbursts.
     expect(sideFlare(0)).toBeLessThan(0.7);

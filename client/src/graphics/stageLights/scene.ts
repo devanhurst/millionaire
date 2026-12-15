@@ -16,7 +16,7 @@ import {
   ringLevel,
   SIDE_LAMPS,
   sideFlare,
-  sideLevel,
+  sideProgress,
   stepLights,
   STAGE_HEIGHT,
   STAGE_WIDTH,
@@ -362,18 +362,24 @@ export async function createStageLights(
       item.cone.scale.set(90, length, 90);
       item.material.uniforms.uGain.value = beamLevel * 0.35;
     }
-    const side = shown ? sideLevel(t) * state.fade : 0;
+    // The blue side lights sweep like the ordinary lamps, finishing as the
+    // effect ends.
+    const sideP = shown ? sideProgress(t) : 0;
+    const sideSwung = swing(sideP);
+    const side = shown ? lampLevel(sideP) * state.fade : 0;
     for (const item of sides) {
       item.cone.visible = item.pool!.visible = item.flare.visible = side > 0.001;
       if (!item.cone.visible) continue;
-      direction.subVectors(toWorld(item.lamp.floor.x, item.lamp.floor.y, -120), item.origin);
+      const [sx, sy, sz] = lampDirection(item.lamp, sideSwung);
+      direction.set(sx, sy, sz);
       item.cone.position.copy(item.origin);
-      item.cone.quaternion.setFromUnitVectors(up, direction.normalize());
+      item.cone.quaternion.setFromUnitVectors(up, direction);
       item.cone.scale.set(220, BEAM_LENGTH, 220);
       item.material.uniforms.uGain.value = side * 0.3;
+      // The pool shows once the beam has reached the floor.
       item.pool!.scale.set(260 * item.mirror, 170, 1);
-      item.poolMat!.uniforms.uGain.value = side * 0.7;
-      const size = 230 * sideFlare(t);
+      item.poolMat!.uniforms.uGain.value = side * poolLevel(sideSwung) * 0.7;
+      const size = 230 * sideFlare(t) * flareScale(item.lamp, sideSwung);
       item.flare.scale.set(size, size, 1);
       item.flareMat.uniforms.uGain.value = side * 0.6;
     }

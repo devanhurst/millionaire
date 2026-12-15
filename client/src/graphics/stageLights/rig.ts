@@ -177,15 +177,14 @@ export function finaleDirection(k: number, t: number): Direction {
   return [mixed[0] / length, mixed[1] / length, mixed[2] / length];
 }
 
-// The two blue side lights: the corner lamps' places, straight down to the
-// floor corners. On from the start of the effect, and they hold.
-export const SIDE_LAMPS = [LAMPS[0], LAMPS[3]].map((lamp) => ({
-  x: lamp.x,
-  y: lamp.y,
-  floor: lamp.floor,
-}));
-export const sideLevel = (t: number) => smoothstep(0, 0.4, t);
-// Their sources are modest, and settle a little further.
+// The two blue side lights are the corner lamps, in blue. They sweep just as
+// the ordinary lamps do (strike pointing up, swing through the camera, settle
+// straight down on the floor corners), timed to finish as the effect ends, and
+// then they hold.
+export const SIDE_LAMPS: Lamp[] = [LAMPS[0], LAMPS[3]];
+// How far through the ordinary sweep the side lights are, 0–1.
+export const sideProgress = (t: number) => clamp01(t / FINALE_DURATION_S);
+// Their sources are modest: scaled by `flareScale` as the beam passes the camera.
 export const sideFlare = (t: number) => 0.6 - 0.25 * smoothstep(0.4, 1.4, t);
 
 // What the stage lights are doing. `progress` is the ordinary effect (0 = up,
