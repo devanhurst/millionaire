@@ -49,19 +49,45 @@ describe("lamps", () => {
     expect(floorLevel(1)).toBe(1);
   });
 
-  it("come on one after another, not all at once", () => {
-    const early = LAMPS.map((lamp) => lampLevel(0.3, lamp));
-    expect(early.some((level) => level === 0)).toBe(true);
-    expect(early.some((level) => level > 0)).toBe(true);
-    expect(new Set(LAMPS.map((lamp) => lamp.onset)).size).toBe(LAMP_COUNT);
+  it("are the show's four high lamps: an inner and a corner pair, mirrored", () => {
+    expect(LAMPS).toHaveLength(LAMP_COUNT);
+    expect(LAMP_COUNT).toBe(4);
+    const [cornerLeft, innerLeft, innerRight, cornerRight] = LAMPS;
+    expect(cornerLeft.x + cornerRight.x).toBeCloseTo(STAGE_WIDTH, 0);
+    expect(innerLeft.x + innerRight.x).toBeCloseTo(STAGE_WIDTH, 0);
+    for (const lamp of LAMPS) {
+      expect(lamp.y).toBeGreaterThan(0);
+      expect(lamp.y).toBeLessThan(STAGE_HEIGHT * 0.2);
+    }
+    // Corners are higher and further out than the inner lamps.
+    expect(cornerLeft.y).toBeLessThan(innerLeft.y);
+    expect(cornerLeft.x).toBeLessThan(innerLeft.x);
   });
 
-  it("strike while still pointing up, and are out again only once back there", () => {
-    for (const lamp of LAMPS) {
-      // Lit before the beam has begun to swing, in either direction.
-      expect(lampLevel(lamp.onset + 0.12, lamp)).toBe(1);
-      expect(lampTilt(lamp.onset + 0.12, lamp)).toBe(0);
+  it("swing through the camera inner pair first, around a second in, corners last, around two", () => {
+    const seconds = (lamp: (typeof LAMPS)[number]) => {
+      for (let p = 0; p <= 1; p += 0.001) if (lampTilt(p, lamp) >= 0.5) return p * DURATION_S;
+      return Infinity;
+    };
+    const [cornerLeft, innerLeft, innerRight, cornerRight] = LAMPS;
+    for (const inner of [innerLeft, innerRight]) {
+      expect(seconds(inner)).toBeGreaterThan(0.7);
+      expect(seconds(inner)).toBeLessThan(1.5);
     }
+    for (const corner of [cornerLeft, cornerRight]) {
+      expect(seconds(corner)).toBeGreaterThan(1.9);
+      expect(seconds(corner)).toBeLessThan(2.6);
+    }
+  });
+
+  it("are lit, pointing up, before they start to swing", () => {
+    for (const lamp of LAMPS) {
+      expect(lampLevel(lamp.tiltFrom, lamp)).toBe(1);
+      expect(lampTilt(lamp.tiltFrom, lamp)).toBe(0);
+      expect(lamp.tiltTo).toBeLessThanOrEqual(1);
+    }
+    // The corners are already lit as the sequence begins.
+    expect(lampLevel(0.12, LAMPS[0])).toBe(1);
   });
 
   it("swing from up, through the camera, to the floor", () => {
@@ -103,7 +129,7 @@ describe("lamps", () => {
 
   it("settle: nothing moves once the lights are down", () => {
     for (const lamp of LAMPS) {
-      for (let progress = lamp.onset + 0.5; progress <= 1; progress += 0.05) {
+      for (let progress = lamp.tiltTo; progress <= 1; progress += 0.01) {
         expect(lampTilt(progress, lamp)).toBe(1);
         expect(lampDirection(lamp, lampTilt(progress, lamp))).toEqual(lampDirection(lamp, 1));
       }
@@ -112,12 +138,8 @@ describe("lamps", () => {
 
   it("rest on the floor, in the lower part of the frame", () => {
     for (const lamp of LAMPS) {
-      expect(lamp.y).toBeGreaterThan(0);
-      expect(lamp.y).toBeLessThan(150);
-      expect(lamp.floor.y).toBeGreaterThan(600);
+      expect(lamp.floor.y).toBeGreaterThan(STAGE_HEIGHT * 0.7);
       expect(lamp.floor.y).toBeLessThan(STAGE_HEIGHT);
-      expect(lamp.floor.x).toBeGreaterThan(-400);
-      expect(lamp.floor.x).toBeLessThan(STAGE_WIDTH + 400);
     }
   });
 

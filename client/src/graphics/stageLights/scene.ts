@@ -245,11 +245,11 @@ export async function createStageLights(
       direction.set(dx, dy, dz);
       item.cone.position.copy(item.origin);
       item.cone.quaternion.setFromUnitVectors(up, direction);
-      item.cone.scale.set(260, BEAM_LENGTH, 260);
+      item.cone.scale.set(320, BEAM_LENGTH, 320);
       item.material.uniforms.uGain.value = level;
 
       // The pool is where the beam rests on the floor; it never moves.
-      item.pool.scale.set(210, 150, 1);
+      item.pool.scale.set(280, 190, 1);
       item.poolMat.uniforms.uGain.value = level * poolLevel(tilt);
 
       const size = 230 * flareScale(tilt) * (0.4 + 0.6 * level);
