@@ -64,6 +64,6 @@ const fontSize = computed(() => {
   letter-spacing: 14px;
   text-transform: uppercase;
   color: #ffffff;
-  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 45%)) drop-shadow(0 4px 14px rgb(0 0 0 / 75%));
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 45%)) drop-shadow(0 4px 7px rgb(0 0 0 / 75%));
 }
 </style>

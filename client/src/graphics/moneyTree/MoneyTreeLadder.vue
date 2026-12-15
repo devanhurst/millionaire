@@ -98,11 +98,12 @@ const currentStep = computed(() => look.value.reached);
 }
 
 /* Shadows are filters on the text, not text-shadow, which OBS's browser source
-   on Windows drops. They go on the number and amount rather than the row, so
+   on Windows drops. A drop-shadow's blur is a standard deviation, so it takes
+   half the radius text-shadow does. They go on the number and amount rather than the row, so
    the selected row's orange box doesn't cast one. */
 .money-tree--step-number,
 .money-tree--step-amount {
-  filter: drop-shadow(0 0 10px black);
+  filter: drop-shadow(0 0 5px black);
 }
 
 .money-tree--step-number {
@@ -123,7 +124,7 @@ const currentStep = computed(() => look.value.reached);
 }
 
 .money-tree--step-diamond.glowing {
-  filter: drop-shadow(0 0 6px white) drop-shadow(0 0 12px white) drop-shadow(0 0 24px rgb(255 255 255 / 50%));
+  filter: drop-shadow(0 0 3px white) drop-shadow(0 0 8px white) drop-shadow(0 0 15px white);
 }
 
 .money-tree--step.safety {
@@ -136,11 +137,11 @@ const currentStep = computed(() => look.value.reached);
 
 .money-tree--step.selected .money-tree--step-number {
   color: white;
-  filter: drop-shadow(0 0 3px white);
+  filter: drop-shadow(0 0 1.5px white);
 }
 
 .money-tree--step.selected .money-tree--step-amount {
   color: black;
-  filter: drop-shadow(0 0 3px black);
+  filter: drop-shadow(0 0 1.5px black);
 }
 </style>

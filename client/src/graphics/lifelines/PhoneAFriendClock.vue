@@ -73,7 +73,7 @@ watch(() => props.tenthsLeft, drawTimerRing);
   font-size: 180px;
   font-family: "Copperplate";
   color: white;
-  filter: drop-shadow(0 0 10px black) drop-shadow(0 0 20px black);
+  filter: drop-shadow(0 0 5px black) drop-shadow(0 0 10px black);
 }
 
 .timer-ring {

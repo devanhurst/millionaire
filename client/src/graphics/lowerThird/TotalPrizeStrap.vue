@@ -38,7 +38,7 @@ defineProps<{ value: string }>();
   letter-spacing: 3px;
   text-transform: uppercase;
   color: #f2f2f2;
-  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 70%));
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 70%));
   margin-bottom: 14px;
 }
 
@@ -65,6 +65,6 @@ defineProps<{ value: string }>();
   font-size: 102px;
   letter-spacing: 4px;
   color: #eda850;
-  filter: drop-shadow(0 0 6px rgb(0 0 0 / 55%));
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 55%));
 }
 </style>
