@@ -1,11 +1,4 @@
 // Cue name → file under public/. Several cues share a file on purpose.
-// Where the closing sting starts in tracks that end with one, so ending the
-// timer early can jump straight to it.
-export const STING_AT_S: Record<string, number> = {
-  "fastest-finger:think": 20,
-  "lifelines:ask-the-audience:timer": 32,
-};
-
 export const SOUND_CUES: Record<string, string> = {
   "lights-down:1": "sounds/lights-down/1.mp3",
   "lights-down:6": "sounds/lights-down/6.mp3",
@@ -93,6 +86,7 @@ export const SOUND_CUES: Record<string, string> = {
   "fastest-finger:question": "sounds/fastest-finger/read-question.mp3",
   "fastest-finger:three-beats": "sounds/fastest-finger/three-stabs.mp3",
   "fastest-finger:think": "sounds/fastest-finger/think.mp3",
+  "fastest-finger:think-sting": "sounds/fastest-finger/think-sting.mp3",
   "fastest-finger:order": "sounds/fastest-finger/read-answer-order.mp3",
   "fastest-finger:order-1": "sounds/fastest-finger/answer-1.mp3",
   "fastest-finger:order-2": "sounds/fastest-finger/answer-2.mp3",

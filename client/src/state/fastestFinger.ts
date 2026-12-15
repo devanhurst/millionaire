@@ -4,7 +4,6 @@ import { OPTION_LETTERS } from "@/types";
 import { newId } from "@/lib/ids";
 import { FASTEST_FINGER_TIMING, outcome, standings, sweepMs } from "@/lib/fastestFinger";
 import { defaultFastestFingerRound } from "./defaults";
-import { STING_AT_S } from "@/lib/soundCues";
 import { emit, mutate, state } from "./store";
 import { sfx } from "./actions";
 
@@ -18,6 +17,8 @@ export const FASTEST_FINGER_CUES = {
   beats: "fastest-finger:three-beats",
   // While the contestants answer. Plays once, ending with the time.
   think: "fastest-finger:think",
+  // The closing sting of the think music on its own, for when time is called early.
+  thinkSting: "fastest-finger:think-sting",
   // Loops under the order drawer and the board until the times are revealed,
   // with a sting over it for each answer as it goes in.
   order: "fastest-finger:order",
@@ -212,7 +213,7 @@ export function startFastestFingerAnswers() {
 }
 
 // 4. Time's up: the lights pulse once and the question goes. Closing early
-// also cuts the think music, which otherwise ends with the time.
+// replaces the think music with its closing sting, which otherwise ends with the time.
 export function closeFastestFingerAnswers({ early = true } = {}) {
   if (ff().phase !== "answering") return;
   clearTimers();
@@ -220,8 +221,7 @@ export function closeFastestFingerAnswers({ early = true } = {}) {
     draft.fastestFinger.phase = "closed";
   });
   pulseLights();
-  // Jump the think music to its closing sting instead of cutting it dead.
-  if (early) sfx({ action: "seek", cue: FASTEST_FINGER_CUES.think, to: STING_AT_S[FASTEST_FINGER_CUES.think] });
+  if (early) sfx({ action: "play", cue: FASTEST_FINGER_CUES.thinkSting });
 }
 
 // A contestant's answer from their phone. `ms` is Hackbox's own timer, from
