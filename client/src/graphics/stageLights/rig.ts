@@ -129,8 +129,9 @@ export const FINALE_FADE_S = 0.4;
 
 export const RING_COUNT = 14;
 // The rig is a ring of lights in the truss across the top of the frame, seen
-// from just below and close to it, so it is wide and its near side is lower
-// than its far side. Offset by half a step so the lights mirror left to right.
+// from just below and close to it, so it is wide and its near side is higher
+// in the frame than its far side (the lights cut off at the top are the ones
+// closest to us). Offset by half a step so the lights mirror left to right.
 export const RING = { x: STAGE_WIDTH / 2, y: 70, rx: 700, ry: 95 };
 // The floor ellipse the beams land on, at full spread.
 export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: 940, rx: 780, ry: 90 };
@@ -176,7 +177,8 @@ export function finaleDirection(k: number, t: number): Direction {
   const angle = ringAngle(k);
   const head = ringHead(k);
   const target = finaleTarget(k, t);
-  const start = [Math.cos(angle), 0.12, Math.sin(angle)];
+  // Seen from below, the near side of the ring is the one higher in the frame.
+  const start = [Math.cos(angle), 0.12, -Math.sin(angle)];
   const end = [target.x - head.x, -(target.y - head.y), -200];
   const endLength = Math.hypot(...end);
   const swung = finaleSwing(t);

@@ -262,8 +262,8 @@ describe("the final five questions' lights down", () => {
   describe("each light's flare follows how it faces the viewer", () => {
     // The ring's centre-back and centre-front lights, by their place in it.
     const byDepth = Array.from({ length: RING_COUNT }, (_, k) => ({ k, y: ringHead(k).y })).sort((a, b) => a.y - b.y);
-    const back = byDepth[0].k;
-    const front = byDepth[RING_COUNT - 1].k;
+    const front = byDepth[0].k; // highest in the frame: nearest us, seen from below
+    const back = byDepth[RING_COUNT - 1].k;
 
     it("has no flare on the lights pointing away at the start, and flares those facing the viewer", () => {
       expect(ringFacing(back, 0)).toBeLessThan(0);
@@ -283,7 +283,7 @@ describe("the final five questions' lights down", () => {
         last = glare;
       }
       expect(firstGlare).toBeGreaterThan(0.5);
-      expect(lensGlare(ringFacing(back, FINALE_DURATION_S))).toBeGreaterThan(0.2);
+      expect(lensGlare(ringFacing(back, FINALE_DURATION_S))).toBeGreaterThan(0.1);
     });
 
     it("differs from light to light, so the 14 flares are not all alike", () => {
@@ -322,9 +322,9 @@ describe("the final five questions' lights down", () => {
       expect(y).toBeGreaterThan(0);
       expect(y).toBeLessThan(0.2);
       const head = ringHead(k);
-      // In front of the ring's middle (lower on screen) points at the camera; behind, away.
-      if (head.y > 58 + 1) expect(z).toBeGreaterThan(0);
-      if (head.y < 58 - 1) expect(z).toBeLessThan(0);
+      // In front of the ring's middle (higher in the frame, seen from below) points at the camera; behind, away.
+      if (head.y < 58 - 1) expect(z).toBeGreaterThan(0);
+      if (head.y > 58 + 1) expect(z).toBeLessThan(0);
     }
   });
 

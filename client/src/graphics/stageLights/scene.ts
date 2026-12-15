@@ -382,7 +382,7 @@ export async function createStageLights(
       const glare = lensGlare(ringFacing(item.k, t));
       item.flare.visible = headLevel > 0.001 && glare > 0.002;
       if (item.flare.visible) {
-        const near = (ringHead(item.k).y - RING.y) / RING.ry;
+        const near = -(ringHead(item.k).y - RING.y) / RING.ry;
         const size = 125 * (1 + 0.3 * near) * (0.4 + 0.6 * glare) * (1 + 0.8 * glare ** 4);
         item.flare.scale.set(size, size, 1);
         item.flareMat.uniforms.uGain.value = headLevel * 1.3 * glare * (1 + 0.5 * glare ** 2);
