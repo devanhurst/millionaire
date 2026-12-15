@@ -3,12 +3,15 @@ import { onUnmounted, ref, watch } from "vue";
 import { onGameEvent, state } from "@/state/store";
 import { cuesToWarm } from "@/lib/warmCues";
 import { createSoundPlayer } from "@/lib/soundPlayer";
+import { isObs } from "@/lib/viewBackground";
 
 const blocked = ref(false);
 // Ask for a click up front, instead of waiting for a sound to be blocked, so
 // the first cue of the show isn't lost. A page that has already had a click
-// (like the soundboard toggle) doesn't need asking.
-const unlocked = ref(navigator.userActivation?.hasBeenActive ?? false);
+// (like the soundboard toggle) doesn't need asking. Nor does an OBS browser
+// source: nobody can click it, and OBS lets pages play sound without a click.
+// If a sound is ever blocked anyway, the prompt still appears.
+const unlocked = ref(isObs() || (navigator.userActivation?.hasBeenActive ?? false));
 const player = createSoundPlayer((isBlocked) => (blocked.value = isBlocked));
 
 // Keep the next question's sounds warm as the game moves on.
