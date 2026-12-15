@@ -4,7 +4,9 @@ import {
   flareScale,
   floorLevel,
   lampDirection,
+  lampLean,
   lampLevel,
+  lampPitch,
   lampTilt,
   LAMPS,
   LAMP_COUNT,
@@ -75,6 +77,26 @@ describe("lamps", () => {
       // Each step of the swing is a unit vector.
       for (let tilt = 0; tilt <= 1; tilt += 0.1) {
         expect(Math.hypot(...lampDirection(lamp, tilt))).toBeCloseTo(1, 5);
+      }
+    }
+  });
+
+  it("only pitch: a beam never swings sideways, so it moves in a straight line up and down", () => {
+    for (const lamp of LAMPS) {
+      const lean = lampDirection(lamp, 0)[0];
+      expect(lean).toBeCloseTo(lampLean(lamp), 10);
+      for (let tilt = 0; tilt <= 1; tilt += 0.05) {
+        const [x, y, z] = lampDirection(lamp, tilt);
+        expect(x).toBeCloseTo(lean, 10);
+        // Sideways leans no more than a fixed fan, and the rest is up/down/forward.
+        expect(Math.hypot(y, z)).toBeCloseTo(Math.sqrt(1 - lean * lean), 10);
+      }
+      // Pitch only ever goes one way: up, camera, floor.
+      let last = Infinity;
+      for (let tilt = 0; tilt <= 1; tilt += 0.05) {
+        const pitch = lampPitch(lamp, tilt);
+        expect(pitch).toBeLessThanOrEqual(last + 1e-9);
+        last = pitch;
       }
     }
   });

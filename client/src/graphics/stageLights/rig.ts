@@ -66,26 +66,30 @@ export const lampTilt = (progress: number, lamp: Lamp) =>
 // x right, y up, z towards the camera: unit vectors.
 export type Direction = [number, number, number];
 
-const normalise = ([x, y, z]: Direction): Direction => {
-  const length = Math.hypot(x, y, z) || 1;
-  return [x / length, y / length, z / length];
-};
-const mix = (a: Direction, b: Direction, t: number): Direction => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
+// How far a beam leans sideways, fixed for the lamp: it fans out across the
+// floor, but never swings sideways.
+export const lampLean = (lamp: Lamp) => (lamp.floor.x - lamp.x) / 1200;
 
-// Where the beam points at a tilt: up and a little forward, then at the camera
-// (a touch outward, so the lamps fan), then down to its place on the floor.
-export function lampDirection(lamp: Lamp, tilt: number): Direction {
-  const outward = (lamp.x - STAGE_WIDTH / 2) / STAGE_WIDTH;
-  const up = normalise([outward * 0.3, 1, 0.25]);
-  const camera = normalise([outward * 0.4, 0.12, 1]);
-  const floor = normalise([lamp.floor.x - lamp.x, -(lamp.floor.y - lamp.y), -300]);
+// The beam's pitch in the plane it moves in, as an angle from the camera
+// direction: up and a little forward, then at the camera, then down to the
+// floor. Pitch is all that changes, so a beam moves in a straight line up
+// and down.
+const pitchUp = Math.atan2(1, 0.25);
+const pitchCamera = Math.atan2(0.12, 1);
+const pitchFloor = (lamp: Lamp) => Math.atan2(-(lamp.floor.y - lamp.y), -300);
+
+export function lampPitch(lamp: Lamp, tilt: number): number {
+  const floor = pitchFloor(lamp);
   return tilt < 0.5
-    ? normalise(mix(up, camera, smoothstep(0, 1, tilt * 2)))
-    : normalise(mix(camera, floor, smoothstep(0, 1, tilt * 2 - 1)));
+    ? pitchUp + (pitchCamera - pitchUp) * smoothstep(0, 1, tilt * 2)
+    : pitchCamera + (floor - pitchCamera) * smoothstep(0, 1, tilt * 2 - 1);
+}
+
+export function lampDirection(lamp: Lamp, tilt: number): Direction {
+  const lean = lampLean(lamp);
+  const rest = Math.sqrt(1 - lean * lean);
+  const pitch = lampPitch(lamp, tilt);
+  return [lean, Math.sin(pitch) * rest, Math.cos(pitch) * rest];
 }
 
 // A lamp's starburst is biggest as its beam points at the camera.
