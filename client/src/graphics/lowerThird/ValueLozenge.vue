@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import Lozenge from "../lozenge/Lozenge.vue";
-import Gem from "../lozenge/Gem.vue";
 import { LOZENGE_FILLS } from "../lozenge/fills";
 
 // The current question's value, in a lozenge at the top right that slides in
-// from the edge of the frame and back out again.
+// from the edge of the frame and back out again. It is as wide as its text, and
+// its right point lines up with the question and answer lozenges'.
 defineProps<{ value: string; shown: boolean }>();
 </script>
 
@@ -12,14 +12,11 @@ defineProps<{ value: string; shown: boolean }>();
   <div class="value-frame">
     <Transition name="slide">
       <div v-if="shown" class="value">
+        <div class="sized">
+          <Lozenge :fill="LOZENGE_FILLS.idle" :border="4" style="position: absolute; inset: 0" />
+          <span class="amount">{{ value }}</span>
+        </div>
         <div class="line" />
-        <Lozenge class="lozenge" :fill="LOZENGE_FILLS.idle" :border="4">
-          <div class="content">
-            <Gem :width="20" />
-            <span class="amount">{{ value }}</span>
-            <Gem :width="20" />
-          </div>
-        </Lozenge>
       </div>
     </Transition>
   </div>
@@ -28,52 +25,47 @@ defineProps<{ value: string; shown: boolean }>();
 <style scoped>
 .value-frame {
   position: absolute;
-  top: 6px;
+  top: 14px;
   right: 0;
-  width: 520px;
-  height: 46px;
+  width: 900px;
+  height: 36px;
   overflow: hidden;
   pointer-events: none;
 }
 
 .value {
   position: absolute;
-  inset: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
-  /* The line runs on to the edge of the frame, as it does on the show. */
-  padding-left: 60px;
 }
 
+/* The line runs on from the lozenge's point to the frame's edge, 340px, as the
+   question and answer rows' do. */
 .line {
-  position: absolute;
-  left: 60px;
-  right: 0;
-  top: 50%;
+  width: 340px;
   height: 3px;
-  transform: translateY(-50%);
   background: #338cd3;
 }
 
-.lozenge {
+/* The points reach 0.45 of the height each side; the text sits between. */
+.sized {
   position: relative;
-  width: 300px;
-  height: 46px;
-}
-
-.content {
-  position: absolute;
-  inset: 0;
+  height: 36px;
+  padding: 0 34px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
 }
 
 .amount {
+  position: relative;
   font-family: "Copperplate";
-  font-size: 32px;
+  font-size: 26px;
+  line-height: 1;
   letter-spacing: 2px;
+  white-space: nowrap;
   color: #fff;
   filter: drop-shadow(0 0 3px rgb(0 0 0 / 55%));
 }
