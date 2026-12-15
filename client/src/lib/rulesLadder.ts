@@ -10,7 +10,8 @@ export interface LadderLook {
 // The climb boxes each rung in turn, bottom to top. The top prize then
 // flashes four times (off, on) and stays boxed until the host moves on.
 export const CLIMB_STEP_MS = 250;
-export const FLASH_MS = 250;
+// Each off/on phase is 1/6 s: exactly 4 frames at 24fps and 5 at 30fps.
+export const FLASH_MS = 1000 / 6;
 export const FLASHES = 4;
 
 export function climbDuration(top: number): number {
