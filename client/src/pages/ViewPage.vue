@@ -12,13 +12,14 @@ import MoneyTree from "@/graphics/moneyTree/MoneyTree.vue";
 import PhoneAFriend from "@/graphics/PhoneAFriend.vue";
 import AskTheAudience from "@/graphics/AskTheAudience.vue";
 import Lights from "@/graphics/lights/Lights.vue";
+import StageLights from "@/graphics/stageLights/StageLights.vue";
 import HostScreen from "@/graphics/screens/HostScreen.vue";
 import PlayerScreen from "@/graphics/screens/PlayerScreen.vue";
 import SoundPlayer from "@/graphics/SoundPlayer.vue";
 
 // Bottom to top, as they would be stacked as separate OBS sources. The whole
 // show in one source, so it has the sound too.
-const PROGRAM: Component[] = [Lights, MoneyTree, LowerThird, SoundPlayer];
+const PROGRAM: Component[] = [Lights, StageLights, MoneyTree, LowerThird, SoundPlayer];
 
 const GRAPHICS: Record<string, Component[]> = {
   "lower-third": [LowerThird],
@@ -26,6 +27,7 @@ const GRAPHICS: Record<string, Component[]> = {
   "phone-a-friend": [PhoneAFriend],
   "ask-the-audience": [AskTheAudience],
   lights: [Lights],
+  "stage-lights": [StageLights],
   "host-screen": [HostScreen],
   "player-screen": [PlayerScreen],
   sound: [SoundPlayer],
