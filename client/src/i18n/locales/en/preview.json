@@ -1,8 +1,8 @@
 {
   "preview": {
-    "program": "Program",
-    "host": "Host",
-    "player": "Player",
+    "title": "Preview",
+    "mute": "Mute preview",
+    "unmute": "Unmute preview",
     "openWindow": "Open in a new window",
     "show": "Show preview",
     "hide": "Hide preview",
