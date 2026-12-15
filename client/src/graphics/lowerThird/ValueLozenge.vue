@@ -71,16 +71,14 @@ defineProps<{ value: string; shown: boolean }>();
   filter: drop-shadow(0 0 3px rgb(0 0 0 / 55%));
 }
 
+/* The same slide, at the same pace, as the Ask the Audience graph's. */
 .slide-enter-active,
 .slide-leave-active {
-  transition:
-    transform 0.6s cubic-bezier(0.22, 0.8, 0.3, 1),
-    opacity 0.45s ease;
+  transition: transform 1.2s ease;
 }
 
 .slide-enter-from,
 .slide-leave-to {
-  transform: translateX(110%);
-  opacity: 0;
+  transform: translateX(calc(100% + 400px));
 }
 </style>
