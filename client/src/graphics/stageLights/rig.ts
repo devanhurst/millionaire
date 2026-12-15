@@ -118,7 +118,11 @@ export const hazeLevel = (progress: number) => smoothstep(0.05, 0.7, progress);
 // to the floor corners, and stay. Lights up is the ordinary effect, in reverse;
 // this one never plays backwards.
 
-export const FINALE_DURATION_S = 2.5;
+// The ring sweeps at this multiple of its original length, to sit with the music.
+const RING_SLOWDOWN = 1.3;
+export const FINALE_DURATION_S = 2.5 * RING_SLOWDOWN;
+// The blue side lights keep the ordinary sweep's pace and settle first.
+const SIDE_DURATION_S = 2.5;
 // How long the finale's side lights take to go out as the lights come up.
 export const FINALE_FADE_S = 0.4;
 
@@ -127,7 +131,7 @@ export const RING_COUNT = 14;
 // from the front. Offset by half a step so the lights mirror left to right.
 export const RING = { x: STAGE_WIDTH / 2, y: 58, rx: 500, ry: 42 };
 // The floor ellipse the beams land on, at full spread.
-export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: 800, rx: 780, ry: 150 };
+export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: 940, rx: 780, ry: 90 };
 
 const ringAngle = (k: number) => Math.PI / RING_COUNT + (2 * Math.PI * k) / RING_COUNT;
 
@@ -138,7 +142,7 @@ export const ringHead = (k: number) => ({
 });
 
 // How far out the beams land: 1 at the edge of the floor, near 0 at the centre.
-export const finaleSpread = (t: number) => 1 - 0.92 * ease(clamp01((t - 0.3) / 1.1));
+export const finaleSpread = (t: number) => 1 - 0.92 * ease(clamp01((t / RING_SLOWDOWN - 0.3) / 1.1));
 
 // Where light k's beam lands: straight out from the centre, at the same angle
 // as the light sits in the ring.
@@ -151,14 +155,14 @@ export const finaleTarget = (k: number, t: number) => {
 };
 
 // The beams come on, hold while they close in, and fade out.
-export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t) * (1 - smoothstep(1.3, 1.9, t));
+export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t / RING_SLOWDOWN) * (1 - smoothstep(1.3, 1.9, t / RING_SLOWDOWN));
 // The lights themselves go out with them: nothing of the ring is left once the
 // transition is over.
-export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t) * (1 - smoothstep(1.4, 2.0, t));
+export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t / RING_SLOWDOWN) * (1 - smoothstep(1.4, 2.0, t / RING_SLOWDOWN));
 
 // How far each beam has swung from its starting pitch down to its place on the
 // floor.
-export const finaleSwing = (t: number) => ease(clamp01((t - 0.1) / 1.3));
+export const finaleSwing = (t: number) => ease(clamp01((t / RING_SLOWDOWN - 0.1) / 1.3));
 
 // Where light k's beam points (x right, y up, z towards the camera). It starts
 // just above horizontal, pointing straight out from the middle of the ring, so
@@ -183,7 +187,7 @@ export function finaleDirection(k: number, t: number): Direction {
 // then they hold.
 export const SIDE_LAMPS: Lamp[] = [LAMPS[0], LAMPS[3]];
 // How far through the ordinary sweep the side lights are, 0–1.
-export const sideProgress = (t: number) => clamp01(t / FINALE_DURATION_S);
+export const sideProgress = (t: number) => clamp01(t / SIDE_DURATION_S);
 // Their sources are modest: scaled by `flareScale` as the beam passes the camera.
 export const sideFlare = (t: number) => 0.6 - 0.25 * smoothstep(0.4, 1.4, t);
 
