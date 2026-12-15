@@ -33,10 +33,13 @@ function isCssColour(value: string) {
   return typeof CSS === "undefined" || CSS.supports("color", value);
 }
 
+// Whether this page is an OBS browser source (OBS injects `window.obsstudio`).
+export const isObs = () => "obsstudio" in window;
+
 // Whether something is compositing this page over other video: an OBS browser
 // source, or a frame inside another page.
 export function isComposited() {
-  if ("obsstudio" in window) return true;
+  if (isObs()) return true;
   try {
     return window.self !== window.top;
   } catch {
