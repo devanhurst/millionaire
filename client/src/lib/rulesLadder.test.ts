@@ -17,7 +17,7 @@ describe("the money tree while the rules are explained", () => {
 
   it("flashes the top prize four times, then leaves it boxed", () => {
     const topAt = 1000 + 15 * CLIMB_STEP_MS;
-    const looks = Array.from({ length: 8 }, (_, flash) => rulesLadder(climb, 15, topAt + flash * FLASH_MS));
+    const looks = Array.from({ length: 8 }, (_, flash) => rulesLadder(climb, 15, topAt + (flash + 0.5) * FLASH_MS));
     expect(looks.map((look) => look?.boxed)).toEqual([false, true, false, true, false, true, false, true]);
     expect(looks.every((look) => look?.reached === 15)).toBe(true);
     expect(rulesLadder(climb, 15, 1000 + climbDuration(15))).toEqual({ reached: 15, boxed: true });
