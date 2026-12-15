@@ -1,9 +1,12 @@
 import {
+  flareScale,
   floorLevel,
   hazeLevel,
+  lampDirection,
   lampLevel,
+  lampTilt,
   LAMPS,
-  lampTarget,
+  poolLevel,
   stepProgress,
   STAGE_HEIGHT,
   STAGE_WIDTH,
@@ -22,7 +25,7 @@ export interface StageLights {
 
 const BEAM_COLOUR = [0.62, 0.78, 1];
 const LAMP_Z = 0;
-const TARGET_Z = -300;
+const BEAM_LENGTH = 1500;
 
 // three is loaded on demand, so pages that never show the lights don't carry it.
 export async function createStageLights(
@@ -90,7 +93,7 @@ export async function createStageLights(
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(STAGE_WIDTH, floorHeight),
     additive(
-      { uLevel: { value: 0 }, uTime: { value: 0 } },
+      { uLevel: { value: 0 }, uTime: { value: 0 } }, // uTime stays 0: the patches hold still
       flatVertex,
       /* glsl */ `
       uniform float uLevel; uniform float uTime; varying vec2 vUv;
@@ -111,7 +114,7 @@ export async function createStageLights(
         float patches = smoothstep(0.62, 0.12, cells(p)) * smoothstep(0.55, 0.2, cells(p * 0.5 + 7.0));
         float cover = smoothstep(0.0, 0.45, vUv.y) * smoothstep(1.0, 0.7, vUv.y) ; // fades out at both edges
         vec3 colour = mix(vec3(0.25, 0.5, 1.0), vec3(0.95, 0.97, 1.0), patches);
-        gl_FragColor = vec4(colour * patches * cover * 0.9 * uLevel, 1.0);
+        gl_FragColor = vec4(colour * patches * cover * 0.55 * uLevel, 1.0);
       }`,
     ),
   );
@@ -155,7 +158,7 @@ export async function createStageLights(
       void main() {
         float d = length(vUv - 0.5) * 2.0;
         float a = smoothstep(1.0, 0.0, d);
-        gl_FragColor = vec4(uColour * a * a * uGain * 0.45, 1.0);
+        gl_FragColor = vec4(uColour * a * a * uGain * 0.3, 1.0);
       }`,
   );
   const flareMaterial = additive(
@@ -186,6 +189,7 @@ export async function createStageLights(
     const pool = new THREE.Mesh(unitPlane, poolMat);
     const flare = new THREE.Mesh(unitPlane, flareMat);
     flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
+    pool.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
     scene.add(cone, pool, flare);
     return { lamp, cone, pool, flare, material, poolMat, flareMat, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
   });
@@ -217,8 +221,7 @@ export async function createStageLights(
   let frame = 0;
   const up = new THREE.Vector3(0, -1, 0);
   const direction = new THREE.Vector3();
-  const target = new THREE.Vector3();
-
+  
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
     const dt = Math.min((now - last) / 1000, 0.1);
@@ -229,35 +232,29 @@ export async function createStageLights(
     canvas.style.visibility = progress === 0 ? "hidden" : "visible";
     if (progress === 0) return;
 
-    const time = now / 1000;
     haze.material.uniforms.uLevel.value = hazeLevel(progress);
     floor.material.uniforms.uLevel.value = floorLevel(progress);
-    floor.material.uniforms.uTime.value = time;
 
     for (const item of lamps) {
       const level = lampLevel(progress, item.lamp);
       const visible = level > 0;
       item.cone.visible = item.pool.visible = item.flare.visible = visible;
       if (!visible) continue;
-      const aim = lampTarget(item.lamp, time);
-      target.copy(toWorld(aim.x, aim.y, TARGET_Z));
-      direction.subVectors(target, item.origin);
-      // Run on past the aim, off the bottom of the frame.
-      const length = direction.length() * 1.5;
+      const tilt = lampTilt(progress, item.lamp);
+      const [dx, dy, dz] = lampDirection(item.lamp, tilt);
+      direction.set(dx, dy, dz);
       item.cone.position.copy(item.origin);
-      item.cone.quaternion.setFromUnitVectors(up, direction.normalize());
-      item.cone.scale.set(260, length, 260);
+      item.cone.quaternion.setFromUnitVectors(up, direction);
+      item.cone.scale.set(260, BEAM_LENGTH, 260);
       item.material.uniforms.uGain.value = level;
 
-      item.pool.position.copy(target).addScaledVector(direction, length / 1.5 - length / 1.5);
+      // The pool is where the beam rests on the floor; it never moves.
       item.pool.scale.set(210, 150, 1);
-      item.poolMat.uniforms.uGain.value = level * floorLevel(progress);
+      item.poolMat.uniforms.uGain.value = level * poolLevel(tilt);
 
-      // A lamp flares as it strikes, then settles.
-      const strike = 1 + 0.8 * Math.exp(-Math.pow((progress - item.lamp.onset - 0.08) * 14, 2));
-      const size = 230 * (0.4 + 0.6 * level) * (0.9 + 0.1 * Math.sin(time * 2 + item.lamp.phase));
+      const size = 230 * flareScale(tilt) * (0.4 + 0.6 * level);
       item.flare.scale.set(size, size, 1);
-      item.flareMat.uniforms.uGain.value = level * strike;
+      item.flareMat.uniforms.uGain.value = level;
     }
     bloom.strength = 0.25 + 0.4 * progress;
     composer.render(dt);

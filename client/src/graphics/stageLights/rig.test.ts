@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   DURATION_S,
+  flareScale,
   floorLevel,
+  lampDirection,
   lampLevel,
+  lampTilt,
   LAMPS,
-  lampTarget,
   LAMP_COUNT,
+  poolLevel,
   stepProgress,
   STAGE_HEIGHT,
   STAGE_WIDTH,
@@ -33,33 +36,73 @@ describe("stepProgress", () => {
 });
 
 describe("lamps", () => {
-  it("are all off with the lights up and all on with them down", () => {
+  it("are all off with the lights up and all on, settled, with them down", () => {
     for (const lamp of LAMPS) {
       expect(lampLevel(0, lamp)).toBe(0);
       expect(lampLevel(1, lamp)).toBe(1);
+      expect(lampTilt(0, lamp)).toBe(0);
+      expect(lampTilt(1, lamp)).toBe(1);
     }
     expect(floorLevel(0)).toBe(0);
     expect(floorLevel(1)).toBe(1);
   });
 
   it("come on one after another, not all at once", () => {
-    const halfway = LAMPS.map((lamp) => lampLevel(0.3, lamp));
-    expect(halfway.some((level) => level === 0)).toBe(true);
-    expect(halfway.some((level) => level > 0)).toBe(true);
+    const early = LAMPS.map((lamp) => lampLevel(0.3, lamp));
+    expect(early.some((level) => level === 0)).toBe(true);
+    expect(early.some((level) => level > 0)).toBe(true);
     expect(new Set(LAMPS.map((lamp) => lamp.onset)).size).toBe(LAMP_COUNT);
   });
 
-  it("sit along the top of the frame and aim into it", () => {
+  it("strike while still pointing up, and are out again only once back there", () => {
+    for (const lamp of LAMPS) {
+      // Lit before the beam has begun to swing, in either direction.
+      expect(lampLevel(lamp.onset + 0.12, lamp)).toBe(1);
+      expect(lampTilt(lamp.onset + 0.12, lamp)).toBe(0);
+    }
+  });
+
+  it("swing from up, through the camera, to the floor", () => {
+    for (const lamp of LAMPS) {
+      const [, upY, upZ] = lampDirection(lamp, 0);
+      expect(upY).toBeGreaterThan(0.9);
+      expect(upZ).toBeGreaterThan(0);
+      const [, , cameraZ] = lampDirection(lamp, 0.5);
+      expect(cameraZ).toBeGreaterThan(0.9);
+      const [, floorY, floorZ] = lampDirection(lamp, 1);
+      expect(floorY).toBeLessThan(-0.5);
+      expect(floorZ).toBeLessThan(0);
+      // Each step of the swing is a unit vector.
+      for (let tilt = 0; tilt <= 1; tilt += 0.1) {
+        expect(Math.hypot(...lampDirection(lamp, tilt))).toBeCloseTo(1, 5);
+      }
+    }
+  });
+
+  it("settle: nothing moves once the lights are down", () => {
+    for (const lamp of LAMPS) {
+      for (let progress = lamp.onset + 0.5; progress <= 1; progress += 0.05) {
+        expect(lampTilt(progress, lamp)).toBe(1);
+        expect(lampDirection(lamp, lampTilt(progress, lamp))).toEqual(lampDirection(lamp, 1));
+      }
+    }
+  });
+
+  it("rest on the floor, in the lower part of the frame", () => {
     for (const lamp of LAMPS) {
       expect(lamp.y).toBeGreaterThan(0);
       expect(lamp.y).toBeLessThan(150);
-      for (let time = 0; time < 60; time += 0.9) {
-        const target = lampTarget(lamp, time);
-        expect(target.y).toBeGreaterThan(lamp.y + 300);
-        expect(target.y).toBeLessThan(STAGE_HEIGHT);
-        expect(target.x).toBeGreaterThan(-400);
-        expect(target.x).toBeLessThan(STAGE_WIDTH + 400);
-      }
+      expect(lamp.floor.y).toBeGreaterThan(600);
+      expect(lamp.floor.y).toBeLessThan(STAGE_HEIGHT);
+      expect(lamp.floor.x).toBeGreaterThan(-400);
+      expect(lamp.floor.x).toBeLessThan(STAGE_WIDTH + 400);
     }
+  });
+
+  it("flare biggest facing the camera, and pools show only on the floor", () => {
+    expect(flareScale(0.5)).toBeGreaterThan(flareScale(0));
+    expect(flareScale(0.5)).toBeGreaterThan(flareScale(1));
+    expect(poolLevel(0.5)).toBe(0);
+    expect(poolLevel(1)).toBe(1);
   });
 });

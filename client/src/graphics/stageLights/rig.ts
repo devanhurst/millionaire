@@ -2,9 +2,11 @@
 // Positions are in stage pixels (1920×1080, y down), like the graphics.
 //
 // Modelled on the show's lights-down shot: over about three seconds the rig
-// above the stage switches on lamp by lamp, each with a starburst, beams fan
-// out and down through haze, and patches of light splash across the floor.
-// Bringing the lights up plays it backwards.
+// above the stage switches on lamp by lamp, each with a starburst. Each beam
+// swings down from pointing up, through pointing at the camera, to the floor,
+// where it settles and stays still for the question; patches of light build
+// across the floor. Bringing the lights up plays it backwards: the beams lift
+// off the floor, through the camera, back to pointing up, and go out.
 
 export const STAGE_WIDTH = 1920;
 export const STAGE_HEIGHT = 1080;
@@ -17,9 +19,8 @@ export interface Lamp {
   y: number;
   // When in the sequence (0–1) the lamp starts to come on.
   onset: number;
-  // The beam's sweep, radians per second, and where in it the beam starts.
-  speed: number;
-  phase: number;
+  // Where the beam rests on the floor once the lights are down, in stage pixels.
+  floor: { x: number; y: number };
 }
 
 export const LAMP_COUNT = 9;
@@ -29,12 +30,13 @@ export const LAMP_COUNT = 9;
 const ORDER = [4, 1, 7, 2, 6, 0, 8, 3, 5];
 export const LAMPS: Lamp[] = Array.from({ length: LAMP_COUNT }, (_, i) => {
   const across = i / (LAMP_COUNT - 1);
+  const x = 140 + across * 1640;
   return {
-    x: 140 + across * 1640,
+    x,
     y: 70 - Math.sin(across * Math.PI) * 35,
     onset: (ORDER.indexOf(i) / (LAMP_COUNT - 1)) * 0.5,
-    speed: 0.34 + ((i * 37) % 11) / 60,
-    phase: i * 1.9,
+    // Fanned out across the floor, and held there: the beams don't wander.
+    floor: { x: x + (x - STAGE_WIDTH / 2) * 0.3 + ((i % 3) - 1) * 110, y: 700 + ((i * 5) % 4) * 55 },
   };
 });
 
@@ -52,18 +54,45 @@ export function stepProgress(progress: number, down: boolean, dt: number): numbe
   return down ? Math.min(progress + step, 1) : Math.max(progress - step, 0);
 }
 
-// 0–1: how far on a lamp is, with its beam and starburst.
-export const lampLevel = (progress: number, lamp: Lamp) => smoothstep(lamp.onset, lamp.onset + 0.45, progress);
+// 0–1: how bright a lamp is. It strikes quickly as the sequence reaches it and,
+// with the lights coming up, goes out only once its beam is back pointing up.
+export const lampLevel = (progress: number, lamp: Lamp) => smoothstep(lamp.onset, lamp.onset + 0.12, progress);
 
-// Where a lamp's beam is pointing: out and down from the rig, sweeping slowly.
-export function lampTarget(lamp: Lamp, time: number): { x: number; y: number } {
-  const angle = time * lamp.speed + lamp.phase;
-  const outward = (lamp.x - STAGE_WIDTH / 2) * 0.25;
-  return {
-    x: lamp.x + outward + Math.sin(angle) * 280,
-    y: 760 + Math.sin(angle * 1.37 + 0.6) * 170,
-  };
+// 0–1: how far a lamp's beam has swung, from pointing up (0), through pointing
+// at the camera (0.5), to the floor (1), where it stays.
+export const lampTilt = (progress: number, lamp: Lamp) =>
+  smoothstep(lamp.onset + 0.12, lamp.onset + 0.5, progress);
+
+// x right, y up, z towards the camera: unit vectors.
+export type Direction = [number, number, number];
+
+const normalise = ([x, y, z]: Direction): Direction => {
+  const length = Math.hypot(x, y, z) || 1;
+  return [x / length, y / length, z / length];
+};
+const mix = (a: Direction, b: Direction, t: number): Direction => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
+
+// Where the beam points at a tilt: up and a little forward, then at the camera
+// (a touch outward, so the lamps fan), then down to its place on the floor.
+export function lampDirection(lamp: Lamp, tilt: number): Direction {
+  const outward = (lamp.x - STAGE_WIDTH / 2) / STAGE_WIDTH;
+  const up = normalise([outward * 0.3, 1, 0.25]);
+  const camera = normalise([outward * 0.4, 0.12, 1]);
+  const floor = normalise([lamp.floor.x - lamp.x, -(lamp.floor.y - lamp.y), -300]);
+  return tilt < 0.5
+    ? normalise(mix(up, camera, smoothstep(0, 1, tilt * 2)))
+    : normalise(mix(camera, floor, smoothstep(0, 1, tilt * 2 - 1)));
 }
+
+// A lamp's starburst is biggest as its beam points at the camera.
+export const flareScale = (tilt: number) => 0.55 + 0.9 * Math.sin(Math.PI * tilt);
+
+// The pool of light on the floor shows only once the beam has got there.
+export const poolLevel = (tilt: number) => smoothstep(0.7, 1, tilt);
 
 // The floor's patches of light and the haze build up with the lamps.
 export const floorLevel = (progress: number) => smoothstep(0.2, 0.9, progress);
