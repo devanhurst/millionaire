@@ -185,6 +185,26 @@ export function finaleDirection(k: number, t: number): Direction {
   return [mixed[0] / length, mixed[1] / length, mixed[2] / length];
 }
 
+// Where the viewer's eye is, for how the ring's lights face: in the middle of
+// the frame, below the ring and in front of it (stage px from the top left, z
+// towards the camera), as though we were almost under it.
+const VIEWER = { x: STAGE_WIDTH / 2, y: 700, z: 1100 };
+
+// How squarely light k's lens faces the viewer at time t: 1 looking straight
+// into it, 0 side on, negative pointing away.
+export function ringFacing(k: number, t: number): number {
+  const head = ringHead(k);
+  const [dx, dy, dz] = finaleDirection(k, t);
+  // y is up here, as in the directions.
+  const to = [VIEWER.x - head.x, head.y - VIEWER.y, VIEWER.z];
+  const length = Math.hypot(...to);
+  return (dx * to[0] + dy * to[1] + dz * to[2]) / length;
+}
+
+// A light's glare, 0–1, from how it faces: none while it points away from or
+// past the viewer, growing as it turns towards them.
+export const lensGlare = (facing: number) => smoothstep(0, 0.7, facing);
+
 // The two blue side lights are the corner lamps, in blue. They sweep just as
 // the ordinary lamps do (strike pointing up, swing through the camera, settle
 // straight down on the floor corners), timed to finish as the effect ends, and
