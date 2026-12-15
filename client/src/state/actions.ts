@@ -143,10 +143,12 @@ export function toggleAnswerVisibility(letter: OptionLetter) {
 }
 
 export function lockAnswer(letter: OptionLetter) {
-  if (state.question.answerRevealed || state.question.walkedAway) return;
+  if (state.question.answerRevealed) return;
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
   });
+  // After walking away the host can still sample the guess, in silence.
+  if (state.question.walkedAway) return;
   const { finalAnswer } = cuesFor(state.question.question?.number ?? 1);
   if (finalAnswer) sfx({ action: "play", cue: finalAnswer });
 }
@@ -155,16 +157,17 @@ export function lockAnswer(letter: OptionLetter) {
 // starts again. Round 1's later questions never left their shared bed.
 export function unlockAnswer() {
   const { answerRevealed, walkedAway, lockedAnswer, question } = state.question;
-  if (!question || !lockedAnswer || answerRevealed || walkedAway) return;
+  if (!question || !lockedAnswer || answerRevealed) return;
   mutate((draft) => {
     draft.question.lockedAnswer = null;
   });
+  if (walkedAway) return;
   const { finalAnswer, thinkMusic } = cuesFor(question.number);
   if (finalAnswer && thinkMusic) sfx({ action: "bed", cue: thinkMusic });
 }
 
-// The contestant takes the money: the music fades, and the host reveals the
-// answer afterwards, with no sound.
+// The contestant takes the money: the lights come up and the music fades. The
+// host can still lock in a sampled guess, then reveals the answer with no sound.
 export const WALK_AWAY_FADE_MS = 3000;
 
 export function walkAway() {
@@ -172,6 +175,7 @@ export function walkAway() {
   if (!question || answerRevealed || lockedAnswer || walkedAway) return;
   mutate((draft) => {
     draft.question.walkedAway = true;
+    draft.presentation.lights = "up";
   });
   sfx({ action: "fade", ms: WALK_AWAY_FADE_MS });
 }
@@ -180,7 +184,7 @@ export function walkAway() {
 // all they've banked after walking away, the last safe haven after a wrong answer.
 export function prizeMoney(): number {
   const stats = ladderStats(state.questionStack, state.game.correctAnswers);
-  return state.question.lockedAnswer ? stats.guaranteed : stats.banked;
+  return state.question.lockedAnswer && !state.question.walkedAway ? stats.guaranteed : stats.banked;
 }
 
 export function showTotalPrize() {
@@ -195,7 +199,9 @@ export function showTotalPrize() {
 export function revealCorrectAnswer() {
   const question = state.question.question;
   if (!question) return;
-  const isCorrect = state.question.lockedAnswer === question.correctAnswer;
+  const walked = state.question.walkedAway || !state.question.lockedAnswer;
+  // A sampled guess after walking away never counts.
+  const isCorrect = !walked && state.question.lockedAnswer === question.correctAnswer;
   const { number } = question;
   const isLast = number >= state.questionStack.length;
   const cues = cuesFor(number);
@@ -205,7 +211,7 @@ export function revealCorrectAnswer() {
   mutate((draft) => {
     draft.question.answerRevealed = true;
     // Nothing locked in is a walk-away, even without the Walk away button.
-    if (!draft.question.lockedAnswer) draft.question.walkedAway = true;
+    if (walked) draft.question.walkedAway = true;
     draft.presentation.lights = "up";
     if (isCorrect) draft.game.correctAnswers += 1;
     if (!isCorrect || isLast) draft.game.over = true;
@@ -227,7 +233,7 @@ export function revealCorrectAnswer() {
     if (isLast) {
       setTimeout(() => mutate((draft) => (draft.presentation.confettiStartedAt = Date.now())), 2000);
     }
-  } else if (state.question.lockedAnswer) {
+  } else if (!walked) {
     sfx({ action: "play", cue: cues.wrongAnswer });
   }
 }

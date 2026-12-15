@@ -49,12 +49,13 @@ export const nextHiddenAnswer = computed<OptionLetter | null>(() => {
   return OPTION_LETTERS.find((letter) => !question.answerVisibility[letter]) ?? null;
 });
 
+// Still lockable after walking away, so the host can sample the guess.
 export const answersLockable = computed(
-  () => !!state.question.question && !state.question.answerRevealed && !state.question.walkedAway,
+  () => !!state.question.question && !state.question.answerRevealed,
 );
 
 export const lifelinesPlayable = computed(
-  () => answersLockable.value && !state.question.lockedAnswer,
+  () => answersLockable.value && !state.question.lockedAnswer && !state.question.walkedAway,
 );
 
 export const lifelinePlayable = (lifeline: Lifeline) =>
@@ -63,6 +64,7 @@ export const lifelinePlayable = (lifeline: Lifeline) =>
 export const revealedCorrect = computed(
   () =>
     state.question.answerRevealed &&
+    !state.question.walkedAway &&
     state.question.lockedAnswer === state.question.question?.correctAnswer,
 );
 
