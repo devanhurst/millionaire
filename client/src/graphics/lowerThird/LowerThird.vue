@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/money";
 import QuestionStrap from "./QuestionStrap.vue";
 import MoneyStrap from "./MoneyStrap.vue";
 import TotalPrizeStrap from "./TotalPrizeStrap.vue";
+import ValueLozenge from "./ValueLozenge.vue";
 import MillionaireStrap from "./MillionaireStrap.vue";
 import PhoneAFriend from "../PhoneAFriend.vue";
 import AskTheAudience from "../AskTheAudience.vue";
@@ -32,6 +33,16 @@ const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0
         <QuestionStrap :question-state="state.question" />
       </div>
     </template>
+    <ValueLozenge
+      :value="questionValue"
+      :shown="
+        state.presentation.valueShown &&
+        !!state.question.question &&
+        !state.question.answerRevealed &&
+        !state.question.walkedAway &&
+        state.fastestFinger.phase === 'idle'
+      "
+    />
     <PhoneAFriend />
     <AskTheAudience />
     <FastestFinger />

@@ -10,6 +10,7 @@ import {
   showAllAnswers,
   toggleAnswerVisibility,
   unlockAnswer,
+  toggleQuestionValue,
   walkAway,
 } from "@/state/actions";
 import {
@@ -111,6 +112,17 @@ const answerNoteShown = computed(
             icon="i-lucide-eye"
             :label="t('stage.showAll')"
             @click="showAllAnswers()"
+          />
+          <UButton
+            v-if="current && !question.answerRevealed && !question.walkedAway"
+            color="neutral"
+            :variant="state.presentation.valueShown ? 'soft' : 'ghost'"
+            icon="i-lucide-badge-dollar-sign"
+            :label="state.presentation.valueShown ? t('stage.hideValue') : t('stage.showValue')"
+            :title="t('stage.valueHint')"
+            :aria-pressed="state.presentation.valueShown"
+            data-testid="toggle-value"
+            @click="toggleQuestionValue()"
           />
           <UButton
             v-if="current && !question.answerRevealed && !question.lockedAnswer && !question.walkedAway"

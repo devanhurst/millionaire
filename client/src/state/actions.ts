@@ -71,6 +71,7 @@ export function fireNextQuestion() {
     };
     draft.presentation.rules = defaultRulesState();
     draft.presentation.moneyStrap = false;
+    draft.presentation.valueShown = false;
     draft.presentation.totalPrize = null;
     draft.presentation.millionaire = false;
   });
@@ -149,8 +150,17 @@ export function killQuestion() {
     draft.question = defaultQuestionState();
     draft.askTheAudience = defaultAskTheAudienceState();
     draft.presentation.moneyStrap = false;
+    draft.presentation.valueShown = false;
     draft.presentation.totalPrize = null;
     draft.presentation.millionaire = false;
+  });
+}
+
+export function toggleQuestionValue() {
+  const { question, answerRevealed, walkedAway } = state.question;
+  if (!question || answerRevealed || walkedAway) return;
+  mutate((draft) => {
+    draft.presentation.valueShown = !draft.presentation.valueShown;
   });
 }
 
@@ -207,6 +217,7 @@ export function walkAway() {
   if (!question || answerRevealed || lockedAnswer || walkedAway) return;
   mutate((draft) => {
     draft.question.walkedAway = true;
+    draft.presentation.valueShown = false;
     draft.presentation.lights = "up";
   });
   sfx({ action: "fade", ms: WALK_AWAY_FADE_MS });
@@ -245,6 +256,7 @@ export function revealCorrectAnswer() {
   // game, and so does winning the last question.
   mutate((draft) => {
     draft.question.answerRevealed = true;
+    draft.presentation.valueShown = false;
     // Nothing locked in is a walk-away, even without the Walk away button.
     if (walked) draft.question.walkedAway = true;
     // Round 1's lights go down on question 1 and stay down through its correct
@@ -310,6 +322,7 @@ export function usePhoneAFriend() {
   mutate((draft) => {
     draft.game.lifelines["phone-a-friend"] = false;
     draft.question.lifelinesUsed.push("phone-a-friend");
+    draft.presentation.valueShown = false;
     // A fresh call, even if the lifeline was given back after an earlier one.
     draft.presentation.phoneAFriend = { startedAt: null, endedEarly: false };
   });
@@ -320,6 +333,7 @@ export function useAskTheAudience() {
   mutate((draft) => {
     draft.game.lifelines["ask-the-audience"] = false;
     draft.question.lifelinesUsed.push("ask-the-audience");
+    draft.presentation.valueShown = false;
     draft.askTheAudience.roomCodeRevealed = true;
     // The house lights go on: the lights-up animation plays and the dimming
     // lifts, until the results are revealed.
