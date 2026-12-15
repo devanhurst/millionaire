@@ -170,9 +170,11 @@ describe("the next step through a game", () => {
     expect(state.question.walkedAway).toBe(true);
     expect(state.question.answerRevealed).toBe(false);
     expect(state.game.over).toBe(false);
-    // Nothing can be locked in once they've walked.
+    // The lights come up straight away.
+    expect(state.presentation.lights).toBe("up");
+    // The host can still sample a guess, which doesn't change the outcome.
     lockAnswer("A");
-    expect(state.question.lockedAnswer).toBeNull();
+    expect(state.question.lockedAnswer).toBe("A");
 
     expect(nextStep.value.label).toBe("Reveal the answer");
     run();
