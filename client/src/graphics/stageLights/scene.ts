@@ -8,7 +8,6 @@ import {
   LAMPS,
   poolLevel,
     finaleBeamLevel,
-  finaleSpread,
   finaleTarget,
   initialLights,
   RING_COUNT,
@@ -162,17 +161,6 @@ export async function createStageLights(
   // Apex at the origin, opening towards -y; scaled to length and radius per frame.
   const coneGeometry = new THREE.CylinderGeometry(0.015, 1, 1, 48, 1, true).translate(0, -0.5, 0);
 
-  const poolMaterial = additive(
-    beamUniforms(),
-    flatVertex,
-    /* glsl */ `
-      uniform vec3 uColour; uniform float uGain; varying vec2 vUv;
-      void main() {
-        float d = length(vUv - 0.5) * 2.0;
-        float a = smoothstep(1.0, 0.0, d);
-        gl_FragColor = vec4(uColour * a * a * uGain * 0.12, 1.0);
-      }`,
-  );
   const flareMaterial = additive(
     beamUniforms(),
     flatVertex,
@@ -193,22 +181,10 @@ export async function createStageLights(
   );
   const unitPlane = new THREE.PlaneGeometry(2, 2);
 
-  const lamps = LAMPS.map((lamp) => {
-    const material = beamMaterial.clone();
-    const poolMat = poolMaterial.clone();
-    const flareMat = flareMaterial.clone();
-    const cone = new THREE.Mesh(coneGeometry, material);
-    const pool = new THREE.Mesh(unitPlane, poolMat);
-    const flare = new THREE.Mesh(unitPlane, flareMat);
-    flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
-    pool.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
-    scene.add(cone, pool, flare);
-    return { lamp, cone, pool, flare, material, poolMat, flareMat, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
-  });
-
-  // --- The final five questions' lights down: 14 lights in a ring across the
-  // top, their beams closing radially in on the floor's centre, each landing in
-  // a breakup of white patches; and two blue lights at the sides.
+  // --- Gobo pools: the breakup of light a lamp throws on the floor where its beam
+  // lands, a soft disc of patches. Every light has one except the final five's
+  // ring of 14 (whose beams carry no pool). Each lamp has its own pattern, and
+  // the right-hand lamps mirror the left-hand ones, so the floor stays symmetric.
   const goboMaterial = additive(
     { ...beamUniforms(), uSeed: { value: 0 } },
     flatVertex,
@@ -230,33 +206,62 @@ export async function createStageLights(
         gl_FragColor = vec4(uColour * disc * (0.35 + 0.65 * patches) * uGain * 0.35, 1.0);
       }`,
   );
-  const WHITE = [0.8, 0.88, 1];
-  const makeBeam = (colour: number[], gobo: boolean, seed = 0) => {
+  // Seeds for the patterns, by lamp: corner, inner, inner, corner.
+  const LAMP_SEEDS = [1.3, 4.7, 4.7, 1.3];
+  const lamps = LAMPS.map((lamp, index) => {
     const material = beamMaterial.clone();
-    material.uniforms.uColour.value.set(...colour);
-    const poolMat = (gobo ? goboMaterial : poolMaterial).clone();
-    poolMat.uniforms.uColour.value.set(...colour);
-    if (gobo) poolMat.uniforms.uSeed.value = seed;
+    const poolMat = goboMaterial.clone();
+    poolMat.uniforms.uSeed.value = LAMP_SEEDS[index];
+    // The right-hand pair are the left-hand pair mirrored.
+    const mirror = lamp.x > STAGE_WIDTH / 2 ? -1 : 1;
     const flareMat = flareMaterial.clone();
-    flareMat.uniforms.uColour.value.set(...colour);
     const cone = new THREE.Mesh(coneGeometry, material);
     const pool = new THREE.Mesh(unitPlane, poolMat);
     const flare = new THREE.Mesh(unitPlane, flareMat);
-    cone.visible = pool.visible = flare.visible = false;
+    flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
+    pool.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
     scene.add(cone, pool, flare);
+    return { lamp, mirror, cone, pool, flare, material, poolMat, flareMat, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
+  });
+
+  // --- The final five questions' lights down: 14 lights in a ring across the
+  // top, their faint beams closing radially in on the floor's centre (with no
+  // pools of their own); and two blue lights at the sides, with pools.
+  const WHITE = [0.8, 0.88, 1];
+  const makeBeam = (colour: number[], poolSeed: number | null) => {
+    const material = beamMaterial.clone();
+    material.uniforms.uColour.value.set(...colour);
+    const flareMat = flareMaterial.clone();
+    flareMat.uniforms.uColour.value.set(...colour);
+    const cone = new THREE.Mesh(coneGeometry, material);
+    const flare = new THREE.Mesh(unitPlane, flareMat);
+    cone.visible = flare.visible = false;
+    scene.add(cone, flare);
+    // A pool only where asked for: not under the ring's lights.
+    let pool: InstanceType<typeof THREE.Mesh> | null = null;
+    let poolMat: InstanceType<typeof THREE.ShaderMaterial> | null = null;
+    if (poolSeed !== null) {
+      poolMat = goboMaterial.clone();
+      poolMat.uniforms.uColour.value.set(...colour);
+      poolMat.uniforms.uSeed.value = poolSeed;
+      pool = new THREE.Mesh(unitPlane, poolMat);
+      pool.visible = false;
+      scene.add(pool);
+    }
     return { cone, pool, flare, material, poolMat, flareMat };
   };
   const ring = Array.from({ length: RING_COUNT }, (_, k) => {
     const head = ringHead(k);
-    const beam = makeBeam(WHITE, true, k * 3.1);
+    const beam = makeBeam(WHITE, null);
     beam.flare.position.copy(toWorld(head.x, head.y, LAMP_Z + 5));
     return { ...beam, k, origin: toWorld(head.x, head.y, LAMP_Z) };
   });
   const sides = SIDE_LAMPS.map((lamp) => {
-    const beam = makeBeam(SIDE_COLOUR, false);
+    const beam = makeBeam(SIDE_COLOUR, 6.1);
     beam.flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
-    beam.pool.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
-    return { ...beam, lamp, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
+    beam.pool!.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
+    // The pair are mirror images.
+    return { ...beam, lamp, mirror: lamp.x > STAGE_WIDTH / 2 ? -1 : 1, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
   });
   const aim = new THREE.Vector3();
 
@@ -316,8 +321,8 @@ export async function createStageLights(
       item.material.uniforms.uGain.value = level;
 
       // The pool is where the beam rests on the floor; it never moves.
-      item.pool.scale.set(300, 200, 1);
-      item.poolMat.uniforms.uGain.value = level * poolLevel(swung);
+      item.pool.scale.set(300 * item.mirror, 200, 1);
+      item.poolMat.uniforms.uGain.value = level * poolLevel(swung) * 0.7;
 
       const size = 230 * flareScale(item.lamp, swung) * (0.4 + 0.6 * level);
       item.flare.scale.set(size, size, 1);
@@ -332,7 +337,7 @@ export async function createStageLights(
     const headLevel = shown ? ringLevel(t) * state.fade : 0;
     for (const item of ring) {
       item.flare.visible = headLevel > 0.001;
-      item.cone.visible = item.pool.visible = beamLevel > 0.001;
+      item.cone.visible = beamLevel > 0.001;
       if (item.flare.visible) {
         item.flare.scale.set(90, 90, 1);
         item.flareMat.uniforms.uGain.value = headLevel;
@@ -346,24 +351,18 @@ export async function createStageLights(
       item.cone.quaternion.setFromUnitVectors(up, direction.normalize());
       item.cone.scale.set(90, length, 90);
       item.material.uniforms.uGain.value = beamLevel * 0.2;
-      item.pool.position.copy(aim);
-      item.pool.scale.set(190, 100, 1);
-      // The pools pile up as they close in on the centre, so they dim to keep
-      // the light on the floor even.
-      const spread = finaleSpread(t);
-      item.poolMat.uniforms.uGain.value = beamLevel * (0.15 + 0.85 * spread) ** 2;
     }
     const side = shown ? sideLevel(t) * state.fade : 0;
     for (const item of sides) {
-      item.cone.visible = item.pool.visible = item.flare.visible = side > 0.001;
+      item.cone.visible = item.pool!.visible = item.flare.visible = side > 0.001;
       if (!item.cone.visible) continue;
       direction.subVectors(toWorld(item.lamp.floor.x, item.lamp.floor.y, -120), item.origin);
       item.cone.position.copy(item.origin);
       item.cone.quaternion.setFromUnitVectors(up, direction.normalize());
       item.cone.scale.set(220, BEAM_LENGTH, 220);
       item.material.uniforms.uGain.value = side * 0.3;
-      item.pool.scale.set(260, 170, 1);
-      item.poolMat.uniforms.uGain.value = side * 0.9;
+      item.pool!.scale.set(260 * item.mirror, 170, 1);
+      item.poolMat!.uniforms.uGain.value = side * 0.7;
       const size = 230 * sideFlare(t);
       item.flare.scale.set(size, size, 1);
       item.flareMat.uniforms.uGain.value = side;
@@ -390,12 +389,11 @@ export async function createStageLights(
       });
       [...ring, ...sides].forEach((item) => {
         item.material.dispose();
-        item.poolMat.dispose();
+        item.poolMat?.dispose();
         item.flareMat.dispose();
       });
       goboMaterial.dispose();
       beamMaterial.dispose();
-      poolMaterial.dispose();
       flareMaterial.dispose();
       renderer.dispose();
     },
