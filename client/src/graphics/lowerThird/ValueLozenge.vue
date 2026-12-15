@@ -13,7 +13,7 @@ defineProps<{ value: string; shown: boolean }>();
     <Transition name="slide">
       <div v-if="shown" class="value">
         <div class="sized">
-          <Lozenge :fill="LOZENGE_FILLS.idle" :border="5" style="position: absolute; inset: 0" />
+          <Lozenge :fill="LOZENGE_FILLS.idle" :border="4.5" style="position: absolute; inset: 0" />
           <span class="amount">{{ value }}</span>
         </div>
         <div class="line" />
@@ -29,7 +29,7 @@ defineProps<{ value: string; shown: boolean }>();
   top: 50px;
   right: 0;
   width: 900px;
-  height: 88px;
+  height: 70px;
   overflow: hidden;
   pointer-events: none;
 }
@@ -47,15 +47,15 @@ defineProps<{ value: string; shown: boolean }>();
    question and answer rows' do. */
 .line {
   width: 340px;
-  height: 5px;
+  height: 4px;
   background: #338cd3;
 }
 
 /* The points reach 0.45 of the height each side; the text sits between. */
 .sized {
   position: relative;
-  height: 88px;
-  padding: 0 70px;
+  height: 70px;
+  padding: 0 56px;
   display: flex;
   align-items: center;
 }
@@ -63,9 +63,9 @@ defineProps<{ value: string; shown: boolean }>();
 .amount {
   position: relative;
   font-family: "Copperplate";
-  font-size: 58px;
+  font-size: 46px;
   line-height: 1;
-  letter-spacing: 3px;
+  letter-spacing: 2px;
   white-space: nowrap;
   color: #fff;
   filter: drop-shadow(0 0 3px rgb(0 0 0 / 55%));
