@@ -12,6 +12,7 @@ import {
   finaleTarget,
   initialLights,
   RING_COUNT,
+  RING,
   ringHead,
   ringLevel,
   SIDE_LAMPS,
@@ -355,7 +356,9 @@ export async function createStageLights(
       toCamera.set(-item.origin.x, -item.origin.y, distance).normalize();
       const facing = Math.max(0, direction.dot(toCamera));
       if (item.flare.visible) {
-        const size = 110 * (1 + 1.0 * facing ** 4);
+        // The rig is close: its near side is bigger than its far side.
+        const near = (ringHead(item.k).y - RING.y) / RING.ry;
+        const size = 125 * (1 + 0.3 * near) * (1 + 1.0 * facing ** 4);
         item.flare.scale.set(size, size, 1);
         item.flareMat.uniforms.uGain.value = headLevel * 1.3 * (1 + 0.5 * facing ** 2);
       }

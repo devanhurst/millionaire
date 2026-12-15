@@ -211,7 +211,7 @@ describe("the final five questions' lights down", () => {
       }
     }
     expect(finaleSpread(0)).toBe(1);
-    expect(finaleSpread(FINALE_DURATION_S)).toBeLessThan(0.1);
+    expect(finaleSpread(FINALE_DURATION_S)).toBe(0);
   });
 
   it("lands symmetrically", () => {
@@ -229,6 +229,34 @@ describe("the final five questions' lights down", () => {
     expect(finaleBeamLevel(FINALE_DURATION_S)).toBe(0);
   });
 
+  it("is a wide ring, as though seen from close and just under it", () => {
+    const heads = Array.from({ length: RING_COUNT }, (_, k) => ringHead(k));
+    const xs = heads.map((h) => h.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1300);
+    // Within the frame, clear of the blue lights at its corners.
+    expect(Math.min(...xs)).toBeGreaterThan(220);
+    expect(Math.max(...xs)).toBeLessThan(1700);
+    const ys = heads.map((h) => h.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(150);
+  });
+
+  it("brings every beam to one fixed point at the end of its sweep, and holds it there", () => {
+    const meet = finaleTarget(0, FINALE_DURATION_S);
+    for (let k = 0; k < RING_COUNT; k++) {
+      for (const t of [FINALE_DURATION_S * 0.8, FINALE_DURATION_S]) {
+        const target = finaleTarget(k, t);
+        if (t === FINALE_DURATION_S) {
+          expect(target.x).toBeCloseTo(meet.x, 6);
+          expect(target.y).toBeCloseTo(meet.y, 6);
+        }
+      }
+    }
+    // Reached before the beams fade, not as they go.
+    const met = FINALE_DURATION_S * (1.4 / 2.5);
+    expect(finaleSpread(met)).toBeCloseTo(0, 6);
+    expect(finaleBeamLevel(met)).toBe(1);
+  });
+
   it("takes the ring's sweep a full two seconds longer than the original 3.25", () => {
     expect(FINALE_DURATION_S).toBeCloseTo(5.25, 6);
   });
@@ -236,9 +264,9 @@ describe("the final five questions' lights down", () => {
   it("takes the ring lights out entirely once the transition is over", () => {
     expect(ringLevel(0)).toBe(0);
     expect(ringLevel(1.8)).toBe(1);
-    expect(ringLevel(4.3)).toBe(0);
+    expect(ringLevel(4.7)).toBe(0);
     expect(ringLevel(FINALE_DURATION_S)).toBe(0);
-    for (let time = 4.3; time <= FINALE_DURATION_S; time += 0.05) expect(ringLevel(time)).toBe(0);
+    for (let time = 4.7; time <= FINALE_DURATION_S; time += 0.05) expect(ringLevel(time)).toBe(0);
   });
 
   it("starts the beams just above horizontal, the front ones towards the camera", () => {

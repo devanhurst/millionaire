@@ -7,7 +7,7 @@
 //   4–30 s   a steady, heavy rain
 //   30–36 s  it thins out and fades
 
-import { ringHead } from "../stageLights/rig";
+import { RING, ringHead } from "../stageLights/rig";
 
 export { RING_COUNT } from "../stageLights/rig";
 
@@ -149,9 +149,9 @@ function waypointsFor(k: number): Waypoint[] {
   const random = rng(5000 + k * 97);
   const head = ringHead(k);
   const out = normalise([
-    (head.x - STAGE_WIDTH / 2) / 500,
+    (head.x - RING.x) / RING.rx,
     0.12,
-    (head.y - 58) / 42,
+    (head.y - RING.y) / RING.ry,
   ]);
   const waypoints: Waypoint[] = [{ at: 0, direction: out }];
   let at = 1.3 + random() * 0.6;

@@ -129,8 +129,9 @@ export const FINALE_FADE_S = 0.4;
 
 export const RING_COUNT = 14;
 // The rig is a ring of lights in the truss across the top of the frame, seen
-// from the front. Offset by half a step so the lights mirror left to right.
-export const RING = { x: STAGE_WIDTH / 2, y: 58, rx: 500, ry: 42 };
+// from just below and close to it, so it is wide and its near side is lower
+// than its far side. Offset by half a step so the lights mirror left to right.
+export const RING = { x: STAGE_WIDTH / 2, y: 70, rx: 700, ry: 95 };
 // The floor ellipse the beams land on, at full spread.
 export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: 940, rx: 780, ry: 90 };
 
@@ -142,8 +143,9 @@ export const ringHead = (k: number) => ({
   y: RING.y + Math.sin(ringAngle(k)) * RING.ry,
 });
 
-// How far out the beams land: 1 at the edge of the floor, near 0 at the centre.
-export const finaleSpread = (t: number) => 1 - 0.92 * ease(clamp01((t / RING_SLOWDOWN - 0.3) / 1.1));
+// How far out the beams land: 1 at the edge of the floor, 0 once they have
+// all met at the one point at the centre.
+export const finaleSpread = (t: number) => 1 - ease(clamp01((t / RING_SLOWDOWN - 0.3) / 1.1));
 
 // Where light k's beam lands: straight out from the centre, at the same angle
 // as the light sits in the ring.
@@ -155,11 +157,12 @@ export const finaleTarget = (k: number, t: number) => {
   };
 };
 
-// The beams come on, hold while they close in, and fade out.
-export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t / RING_SLOWDOWN) * (1 - smoothstep(1.3, 1.9, t / RING_SLOWDOWN));
+// The beams come on, hold while they close in and meet, and fade out from
+// there.
+export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t / RING_SLOWDOWN) * (1 - smoothstep(1.55, 2.1, t / RING_SLOWDOWN));
 // The lights themselves go out with them: nothing of the ring is left once the
 // transition is over.
-export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t / RING_SLOWDOWN) * (1 - smoothstep(1.4, 2.0, t / RING_SLOWDOWN));
+export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t / RING_SLOWDOWN) * (1 - smoothstep(1.65, 2.2, t / RING_SLOWDOWN));
 
 // How far each beam has swung from its starting pitch down to its place on the
 // floor.
