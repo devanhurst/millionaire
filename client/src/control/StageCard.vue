@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
 import {
-  killQuestion,
   lockAnswer,
   showAllAnswers,
   toggleAnswerVisibility,
@@ -61,6 +60,16 @@ const TILE_CLASSES: Record<TileState, string> = {
   wrong: "border-locked bg-locked/25 text-highlighted",
 };
 
+
+const walkAwayOpen = ref(false);
+const canWalkAway = computed(
+  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway,
+);
+
+function confirmWalkAway() {
+  walkAway();
+  walkAwayOpen.value = false;
+}
 
 const anyHidden = computed(() => nextHiddenAnswer.value !== null);
 
@@ -123,24 +132,6 @@ const answerNoteShown = computed(
             :aria-pressed="state.presentation.valueShown"
             data-testid="toggle-value"
             @click="toggleQuestionValue()"
-          />
-          <UButton
-            v-if="current && !question.answerRevealed && !question.lockedAnswer && !question.walkedAway"
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-footprints"
-            :label="t('stage.walkAway')"
-            :title="t('stage.walkAwayHint')"
-            @click="walkAway()"
-          />
-          <UButton
-            v-if="current && !question.answerRevealed"
-            color="error"
-            variant="ghost"
-            icon="i-lucide-trash-2"
-            :label="t('common.pull')"
-            :title="t('stage.pullHint')"
-            @click="killQuestion()"
           />
         </div>
       </div>
@@ -255,6 +246,19 @@ const answerNoteShown = computed(
           </template>
         </UButton>
         <UButton
+          v-if="canWalkAway"
+          size="xl"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-footprints"
+          :title="t('stage.walkAwayHint')"
+          class="py-4 shrink-0"
+          data-testid="walk-away"
+          @click="walkAwayOpen = true"
+        >
+          <span class="text-lg font-semibold">{{ t("stage.walkAway") }}</span>
+        </UButton>
+        <UButton
           v-if="alternateStep"
           size="xl"
           :color="alternateStep.color"
@@ -268,5 +272,24 @@ const answerNoteShown = computed(
         </UButton>
       </div>
     </template>
+
+    <UModal
+      v-model:open="walkAwayOpen"
+      :title="t('stage.walkAwayConfirm')"
+      :description="t('stage.walkAwayConfirmHint')"
+    >
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton color="neutral" variant="ghost" :label="t('common.cancel')" @click="walkAwayOpen = false" />
+          <UButton
+            color="warning"
+            icon="i-lucide-footprints"
+            :label="t('stage.walkAway')"
+            data-testid="confirm-walk-away"
+            @click="confirmWalkAway()"
+          />
+        </div>
+      </template>
+    </UModal>
   </UCard>
 </template>
