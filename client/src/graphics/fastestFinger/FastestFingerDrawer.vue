@@ -88,7 +88,7 @@ const squeeze = (answer: string) => {
   color: white;
   font-size: 66px;
   line-height: 1.12;
-  text-shadow: 0 2px 6px #000a;
+  filter: drop-shadow(0 2px 6px #000a);
 }
 
 .question.long {

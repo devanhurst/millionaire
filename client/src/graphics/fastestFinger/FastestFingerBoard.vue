@@ -155,10 +155,7 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
 
 .lit .name-content {
   color: white;
-  text-shadow:
-    0 0 2px #000,
-    0 0 3px #000,
-    1px 2px 4px #000c;
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #000) drop-shadow(1px 2px 4px #000c);
 }
 
 /* Drawn, not typed: a fallback font's ◆ sits off the line. */
