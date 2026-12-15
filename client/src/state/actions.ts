@@ -312,8 +312,20 @@ export function tallyVotes(votes: Record<string, OptionLetter>) {
 
 export function voteShares(counts: Record<OptionLetter, number>): Record<OptionLetter, number> {
   const total = OPTION_LETTERS.reduce((sum, letter) => sum + counts[letter], 0);
-  const share = (letter: OptionLetter) => (total ? counts[letter] / total : 0);
-  return { A: share("A"), B: share("B"), C: share("C"), D: share("D") };
+  if (!total) return { A: 0, B: 0, C: 0, D: 0 };
+  // Largest-remainder rounding to whole percents so the displayed values always total 100%.
+  const exact = OPTION_LETTERS.map((letter) => (counts[letter] / total) * 100);
+  const whole = exact.map(Math.floor);
+  let leftover = 100 - whole.reduce((sum, n) => sum + n, 0);
+  const byRemainder = exact.map((value, i) => ({ i, rem: value - whole[i] })).sort((a, b) => b.rem - a.rem || a.i - b.i);
+  for (const { i } of byRemainder) {
+    if (leftover <= 0) break;
+    whole[i] += 1;
+    leftover -= 1;
+  }
+  const result = {} as Record<OptionLetter, number>;
+  OPTION_LETTERS.forEach((letter, i) => (result[letter] = whole[i] / 100));
+  return result;
 }
 
 export function revealResults(manualCounts?: Record<OptionLetter, number>) {
