@@ -13,11 +13,11 @@ defineProps<{ value: string; shown: boolean }>();
     <Transition name="slide">
       <div v-if="shown" class="value">
         <div class="line" />
-        <Lozenge class="lozenge" :fill="LOZENGE_FILLS.idle" :border="5">
+        <Lozenge class="lozenge" :fill="LOZENGE_FILLS.idle" :border="4">
           <div class="content">
-            <Gem :width="26" />
+            <Gem :width="20" />
             <span class="amount">{{ value }}</span>
-            <Gem :width="26" />
+            <Gem :width="20" />
           </div>
         </Lozenge>
       </div>
@@ -28,10 +28,10 @@ defineProps<{ value: string; shown: boolean }>();
 <style scoped>
 .value-frame {
   position: absolute;
-  top: 64px;
+  top: 6px;
   right: 0;
-  width: 560px;
-  height: 80px;
+  width: 520px;
+  height: 46px;
   overflow: hidden;
   pointer-events: none;
 }
@@ -50,16 +50,15 @@ defineProps<{ value: string; shown: boolean }>();
   left: 60px;
   right: 0;
   top: 50%;
-  height: 4px;
+  height: 3px;
   transform: translateY(-50%);
   background: #338cd3;
 }
 
 .lozenge {
   position: relative;
-  width: 330px;
-  height: 72px;
-  margin-top: 0;
+  width: 300px;
+  height: 46px;
 }
 
 .content {
@@ -68,12 +67,12 @@ defineProps<{ value: string; shown: boolean }>();
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 14px;
 }
 
 .amount {
   font-family: "Copperplate";
-  font-size: 44px;
+  font-size: 32px;
   letter-spacing: 2px;
   color: #fff;
   filter: drop-shadow(0 0 3px rgb(0 0 0 / 55%));
