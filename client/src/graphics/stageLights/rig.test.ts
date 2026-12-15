@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  APPEAR_S,
   DURATION_S,
   FINALE_DURATION_S,
   FINALE_FADE_S,
@@ -341,5 +342,39 @@ describe("stepLights", () => {
   it("starts the reverse from as far through as the finale had got", () => {
     const state = stepLights(run(initialLights(), "round-3", 1), "up", 0);
     expect(state.progress).toBeCloseTo(1 / FINALE_DURATION_S, 1);
+  });
+
+  it("puts the lights back where they were without an animation, fading in", () => {
+    // After Ask the Audience: straight to the held pose, never part-way.
+    let state = initialLights();
+    const progresses: number[] = [];
+    for (let i = 0; i < Math.round((APPEAR_S + 0.5) * 60); i++) {
+      state = stepLights(state, "round-2", 1 / 60, true);
+      progresses.push(state.progress);
+    }
+    expect(new Set(progresses)).toEqual(new Set([1]));
+    expect(stepLights(initialLights(), "round-2", 1 / 60, true).appear).toBeLessThan(0.05);
+    expect(state.appear).toBe(1);
+    // Half way through, half visible.
+    let half = stepLights(initialLights(), "round-2", 0, true);
+    for (let i = 0; i < Math.round((APPEAR_S / 2) * 60); i++) half = stepLights(half, "round-2", 1 / 60, true);
+    expect(half.appear).toBeCloseTo(0.5, 1);
+  });
+
+  it("puts the final five's lights back in their held pose the same way", () => {
+    let state = stepLights(initialLights(), "round-3", 1 / 60, true);
+    expect(state.finale).toBe(FINALE_DURATION_S);
+    expect(state.progress).toBe(0);
+    expect(state.appear).toBeLessThan(0.05);
+    state = run(state, "round-3", APPEAR_S + 0.1);
+    expect(state.finale).toBe(FINALE_DURATION_S);
+    expect(state.appear).toBe(1);
+  });
+
+  it("only snaps when asked: the ordinary effect still plays, fully visible", () => {
+    const state = run(initialLights(), "round-2", 1);
+    expect(state.progress).toBeGreaterThan(0);
+    expect(state.progress).toBeLessThan(1);
+    expect(state.appear).toBe(1);
   });
 });

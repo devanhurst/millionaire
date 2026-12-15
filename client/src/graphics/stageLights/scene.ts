@@ -28,6 +28,8 @@ export interface StageLightsInput {
   // The game's lights: "up", or the state the lights went down to. The final
   // five questions ("round-3") get their own lights-down effect.
   lights: string;
+  // The lights are going down with no animation to get there: they fade in.
+  instant?: boolean;
 }
 
 export interface StageLights {
@@ -301,11 +303,13 @@ export async function createStageLights(
     frame = requestAnimationFrame(tick);
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    state = stepLights(state, read().lights, dt);
+    const input = read();
+    state = stepLights(state, input.lights, dt, !!input.instant);
     const { progress, finale } = state;
     // With the lights up there is nothing to draw, so don't.
     const idle = progress === 0 && finale === null;
     canvas.style.visibility = idle ? "hidden" : "visible";
+    canvas.style.opacity = state.appear < 1 ? String(state.appear) : "";
     if (idle) return;
 
     haze.material.uniforms.uLevel.value = hazeLevel(progress);

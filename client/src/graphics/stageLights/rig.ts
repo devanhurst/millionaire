@@ -199,20 +199,36 @@ export interface LightsState {
   finale: number | null;
   leaving: boolean;
   fade: number;
+  // How visible the whole layer is, 0–1: it fades in when the lights come back
+  // without an animation to get there.
+  appear: number;
 }
 
-export const initialLights = (): LightsState => ({ progress: 0, finale: null, leaving: false, fade: 1 });
+export const initialLights = (): LightsState => ({ progress: 0, finale: null, leaving: false, fade: 1, appear: 1 });
 
-export function stepLights(state: LightsState, lights: string, dt: number): LightsState {
+// How long the lights take to fade in when they come back with no animation.
+// The same as the dimming over the picture, so the two come in together.
+export const APPEAR_S = 2;
+
+// `instant`: the lights are going down to where they belong with no animation
+// to get there (after Ask the Audience): they are put in place, at rest, and
+// the layer fades in.
+export function stepLights(state: LightsState, lights: string, dt: number, instant = false): LightsState {
+  const appear = Math.min(1, state.appear + dt / APPEAR_S);
   if (lights === "round-3") {
+    const snap = instant && (state.finale === null || state.leaving);
     return {
       progress: 0,
-      finale: Math.min((state.finale ?? 0) + dt, FINALE_DURATION_S),
+      finale: snap ? FINALE_DURATION_S : Math.min((state.finale ?? 0) + dt, FINALE_DURATION_S),
       leaving: false,
       fade: 1,
+      appear: snap ? (state.leaving ? clamp01(state.progress) : 0) : appear,
     };
   }
-  const next = { ...state };
+  if (instant && lights !== "up" && state.finale === null && state.progress < 1) {
+    return { ...state, progress: 1, appear: clamp01(state.progress) };
+  }
+  const next = { ...state, appear };
   // Out of the finale: the ordinary effect plays in reverse, from as far
   // through as the finale had got, while the finale's side lights go out.
   if (state.finale !== null && !state.leaving) {
