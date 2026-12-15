@@ -1,57 +1,70 @@
-// The sweeping spotlights' choreography, kept free of Three.js so it can be
-// tested. Positions are in stage pixels (1920×1080, y down), like the graphics.
+// The stage lights' choreography, kept free of Three.js so it can be tested.
+// Positions are in stage pixels (1920×1080, y down), like the graphics.
+//
+// Modelled on the show's lights-down shot: over about three seconds the rig
+// above the stage switches on lamp by lamp, each with a starburst, beams fan
+// out and down through haze, and patches of light splash across the floor.
+// Bringing the lights up plays it backwards.
 
 export const STAGE_WIDTH = 1920;
 export const STAGE_HEIGHT = 1080;
 
-export interface RigInput {
-  // Seconds, any origin.
-  time: number;
-  // 0 = lights up, the beams roam the whole stage; 1 = lights down, they have
-  // closed in on `aim`.
-  focus: number;
-  // Where the beams close in: the answer boxes, or the locked one.
-  aim: { x: number; y: number };
-}
+// How long the lights take to go all the way down (or up).
+export const DURATION_S = 3;
 
-export interface BeamPose {
-  // Where the beam lands, in stage pixels.
+export interface Lamp {
   x: number;
   y: number;
-  // The pool of light's radius in pixels.
-  radius: number;
-  // 0–1.
-  intensity: number;
+  // When in the sequence (0–1) the lamp starts to come on.
+  onset: number;
+  // The beam's sweep, radians per second, and where in it the beam starts.
+  speed: number;
+  phase: number;
 }
 
-// Where the answers sit; the beams close in on them when nothing is locked.
-export const DEFAULT_AIM = { x: STAGE_WIDTH / 2, y: 830 };
+export const LAMP_COUNT = 9;
 
-// Four lamps along the top of the frame; each beam sweeps on its own rhythm.
-export const BEAM_COUNT = 4;
-export const RIG_X = [260, 780, 1140, 1660];
-const SPEED = [0.52, 0.41, 0.47, 0.58];
-const PHASE = [0, 1.7, 3.1, 4.6];
+// Lamps in an arc along the top of the frame, higher at the middle. They come
+// on in an order that jumps about rather than running left to right.
+const ORDER = [4, 1, 7, 2, 6, 0, 8, 3, 5];
+export const LAMPS: Lamp[] = Array.from({ length: LAMP_COUNT }, (_, i) => {
+  const across = i / (LAMP_COUNT - 1);
+  return {
+    x: 140 + across * 1640,
+    y: 70 - Math.sin(across * Math.PI) * 35,
+    onset: (ORDER.indexOf(i) / (LAMP_COUNT - 1)) * 0.5,
+    speed: 0.34 + ((i * 37) % 11) / 60,
+    phase: i * 1.9,
+  };
+});
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
+const smoothstep = (edge0: number, edge1: number, v: number) => {
+  const t = clamp01((v - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+};
 
-export function beamPoses({ time, focus, aim }: RigInput): BeamPose[] {
-  return RIG_X.map((rigX, i) => {
-    const angle = time * SPEED[i] + PHASE[i];
-    // Wide: each beam wanders over the frame. Close: a tight orbit round the aim.
-    const wideX = STAGE_WIDTH / 2 + Math.sin(angle) * 820 + (rigX - STAGE_WIDTH / 2) * 0.2;
-    const wideY = 420 + Math.sin(angle * 1.3 + 1) * 280;
-    const tightX = aim.x + Math.sin(angle * 1.4) * 150 + (i - 1.5) * 70;
-    const tightY = aim.y + Math.cos(angle * 1.1) * 28;
-    return {
-      x: lerp(wideX, tightX, focus),
-      y: lerp(wideY, tightY, focus),
-      radius: lerp(190, 120, focus),
-      intensity: lerp(0.45, 1, focus),
-    };
-  });
+// Moves the sequence's progress (0 = lights up, 1 = lights down) towards where
+// the lights are headed at a steady rate, so going up takes as long as coming
+// down and a change of mind turns it round from wherever it has got to.
+export function stepProgress(progress: number, down: boolean, dt: number): number {
+  const step = dt / DURATION_S;
+  return down ? Math.min(progress + step, 1) : Math.max(progress - step, 0);
 }
 
-// Eases `current` towards `target` by the same amount whatever the frame rate.
-export const damp = (current: number, target: number, rate: number, dt: number) =>
-  lerp(current, target, 1 - Math.exp(-rate * dt));
+// 0–1: how far on a lamp is, with its beam and starburst.
+export const lampLevel = (progress: number, lamp: Lamp) => smoothstep(lamp.onset, lamp.onset + 0.45, progress);
+
+// Where a lamp's beam is pointing: out and down from the rig, sweeping slowly.
+export function lampTarget(lamp: Lamp, time: number): { x: number; y: number } {
+  const angle = time * lamp.speed + lamp.phase;
+  const outward = (lamp.x - STAGE_WIDTH / 2) * 0.25;
+  return {
+    x: lamp.x + outward + Math.sin(angle) * 280,
+    y: 760 + Math.sin(angle * 1.37 + 0.6) * 170,
+  };
+}
+
+// The floor's patches of light and the haze build up with the lamps.
+export const floorLevel = (progress: number) => smoothstep(0.2, 0.9, progress);
+export const hazeLevel = (progress: number) => smoothstep(0.05, 0.7, progress);

@@ -1,24 +1,28 @@
-import type { LightState, OptionLetter } from "@/types";
-import { BEAM_COUNT, beamPoses, damp, DEFAULT_AIM, RIG_X, STAGE_HEIGHT, STAGE_WIDTH } from "./rig";
+import {
+  floorLevel,
+  hazeLevel,
+  lampLevel,
+  LAMPS,
+  lampTarget,
+  stepProgress,
+  STAGE_HEIGHT,
+  STAGE_WIDTH,
+} from "./rig";
 
-// What the scene needs from the game, read every frame.
+// What the scene needs from the game, read every frame. The lights are a
+// backdrop: nothing here knows about the question or the answers.
 export interface StageLightsInput {
-  lights: LightState;
-  // The answers that are lit: a locked final answer, or the revealed correct one.
-  lit: Partial<Record<OptionLetter, "final" | "correct">>;
+  // Whether the stage lights are down.
+  down: boolean;
 }
 
 export interface StageLights {
   dispose(): void;
 }
 
-const LETTERS: OptionLetter[] = ["A", "B", "C", "D"];
-const COLOURS = { final: [1, 0.55, 0.08], correct: [0.05, 0.85, 0.3] } as const;
-// Hue and size of the lamps; a little cool, as on the show.
-const BEAM_COLOUR = [0.55, 0.75, 1];
-const LAMP_Y = 640;
-const LAMP_Z = 520;
-const TARGET_Z = -120;
+const BEAM_COLOUR = [0.62, 0.78, 1];
+const LAMP_Z = 0;
+const TARGET_Z = -300;
 
 // three is loaded on demand, so pages that never show the lights don't carry it.
 export async function createStageLights(
@@ -36,8 +40,8 @@ export async function createStageLights(
   renderer.setSize(STAGE_WIDTH, STAGE_HEIGHT, false);
   renderer.setClearColor(0x000000, 0);
 
-  // World units are stage pixels, with y up and the frame centred on the
-  // origin, so a rectangle on the z = 0 plane lines up with the DOM above it.
+  // World units are stage pixels, y up, the frame centred on the origin, so a
+  // shape on the z = 0 plane lines up with the DOM above it.
   const scene = new THREE.Scene();
   const distance = 1800;
   const camera = new THREE.PerspectiveCamera(
@@ -47,94 +51,144 @@ export async function createStageLights(
     6000,
   );
   camera.position.set(0, 0, distance);
-  const toWorld = (x: number, y: number) => new THREE.Vector3(x - STAGE_WIDTH / 2, STAGE_HEIGHT / 2 - y, 0);
+  const toWorld = (x: number, y: number, z = 0) => new THREE.Vector3(x - STAGE_WIDTH / 2, STAGE_HEIGHT / 2 - y, z);
 
-  // --- Beams: an open cone from each lamp, soft at its edges and fading with
-  // distance, and a pool of light where it lands.
-  const beamMaterial = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    uniforms: { uColour: { value: new THREE.Vector3(...BEAM_COLOUR) }, uGain: { value: 1 } },
-    vertexShader: /* glsl */ `
+  const additive = (uniforms: Record<string, { value: unknown }>, vertexShader: string, fragmentShader: string) =>
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms,
+      vertexShader,
+      fragmentShader,
+    });
+  const flatVertex = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+
+  // --- Haze: a cool glow that hangs from the rig and fills the air.
+  const haze = new THREE.Mesh(
+    new THREE.PlaneGeometry(STAGE_WIDTH, STAGE_HEIGHT),
+    additive(
+      { uLevel: { value: 0 } },
+      flatVertex,
+      /* glsl */ `
+      uniform float uLevel; varying vec2 vUv;
+      void main() {
+        float fromTop = 1.0 - vUv.y;
+        float g = pow(1.0 - fromTop, 1.5) * 0.10 + 0.025;
+        gl_FragColor = vec4(vec3(0.18, 0.3, 0.75) * g * uLevel, 1.0);
+      }`,
+    ),
+  );
+  haze.position.z = -400;
+  haze.scale.setScalar(1 + 400 / distance);
+  scene.add(haze);
+
+  // --- Floor: bright, blotchy patches of light in the lower third, like the
+  // breakup of a gobo thrown across the stage, drifting slowly.
+  const floorHeight = 520;
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(STAGE_WIDTH, floorHeight),
+    additive(
+      { uLevel: { value: 0 }, uTime: { value: 0 } },
+      flatVertex,
+      /* glsl */ `
+      uniform float uLevel; uniform float uTime; varying vec2 vUv;
+      vec2 hash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+      // Distance to the nearest of a scattered grid of points, each wandering about.
+      float cells(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p); float d = 1.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+          vec2 g = vec2(float(x), float(y));
+          vec2 o = hash(i + g);
+          o = 0.5 + 0.5 * sin(uTime * 0.6 + 6.2831 * o);
+          d = min(d, length(g + o - f));
+        }
+        return d;
+      }
+      void main() {
+        vec2 p = vec2(vUv.x * 9.0, vUv.y * 3.2 + 0.0);
+        float patches = smoothstep(0.62, 0.12, cells(p)) * smoothstep(0.55, 0.2, cells(p * 0.5 + 7.0));
+        float cover = smoothstep(0.0, 0.45, vUv.y) * smoothstep(1.0, 0.7, vUv.y) ; // fades out at both edges
+        vec3 colour = mix(vec3(0.25, 0.5, 1.0), vec3(0.95, 0.97, 1.0), patches);
+        gl_FragColor = vec4(colour * patches * cover * 0.9 * uLevel, 1.0);
+      }`,
+    ),
+  );
+  floor.position.copy(toWorld(STAGE_WIDTH / 2, STAGE_HEIGHT - floorHeight / 2, 0));
+  scene.add(floor);
+
+  // --- Beams: an open cone from each lamp, soft at the edges and fading with
+  // distance; a pool of light where it lands; a starburst at the lamp itself.
+  const beamUniforms = () => ({
+    uColour: { value: new THREE.Vector3(...BEAM_COLOUR) },
+    uGain: { value: 0 },
+  });
+  const beamMaterial = additive(
+    beamUniforms(),
+    /* glsl */ `
       varying vec3 vNormal; varying vec3 vView; varying float vAlong;
       void main() {
-        vAlong = uv.y; // 1 at the lamp, 0 at the floor
+        vAlong = uv.y; // 1 at the lamp, 0 at the far end
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-mv.xyz);
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+    /* glsl */ `
       uniform vec3 uColour; uniform float uGain;
       varying vec3 vNormal; varying vec3 vView; varying float vAlong;
       void main() {
-        float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 1.6);
-        float fade = smoothstep(0.0, 0.25, vAlong) * (0.25 + 0.75 * vAlong);
-        gl_FragColor = vec4(uColour * edge * fade * uGain * 0.55, 1.0);
+        float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 1.4);
+        float fade = smoothstep(0.0, 0.3, vAlong) * (0.15 + 0.85 * vAlong);
+        gl_FragColor = vec4(uColour * edge * fade * uGain * 0.5, 1.0);
       }`,
-  });
+  );
   // Apex at the origin, opening towards -y; scaled to length and radius per frame.
-  const coneGeometry = new THREE.CylinderGeometry(0.02, 1, 1, 48, 1, true).translate(0, -0.5, 0);
+  const coneGeometry = new THREE.CylinderGeometry(0.015, 1, 1, 48, 1, true).translate(0, -0.5, 0);
 
-  const poolMaterial = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: { uColour: { value: new THREE.Vector3(...BEAM_COLOUR) }, uGain: { value: 1 } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: /* glsl */ `
+  const poolMaterial = additive(
+    beamUniforms(),
+    flatVertex,
+    /* glsl */ `
       uniform vec3 uColour; uniform float uGain; varying vec2 vUv;
       void main() {
         float d = length(vUv - 0.5) * 2.0;
         float a = smoothstep(1.0, 0.0, d);
-        gl_FragColor = vec4(uColour * a * a * uGain * 0.5, 1.0);
+        gl_FragColor = vec4(uColour * a * a * uGain * 0.45, 1.0);
       }`,
-  });
-  const poolGeometry = new THREE.PlaneGeometry(2, 2);
-
-  const beams = Array.from({ length: BEAM_COUNT }, (_, i) => {
-    const material = beamMaterial.clone();
-    const cone = new THREE.Mesh(coneGeometry, material);
-    const poolMat = poolMaterial.clone();
-    const pool = new THREE.Mesh(poolGeometry, poolMat);
-    scene.add(cone, pool);
-    return { cone, pool, material, poolMat, lamp: new THREE.Vector3(RIG_X[i] - STAGE_WIDTH / 2, STAGE_HEIGHT / 2 + (LAMP_Y - STAGE_HEIGHT), LAMP_Z) };
-  });
-
-  // --- Lit answers: the box's own shape, emissive, behind the DOM lozenge. The
-  // lozenge covers it; bloom is what escapes round the edge.
-  const glowMaterials = LETTERS.map(
-    () =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: { uColour: { value: new THREE.Vector3(1, 0.55, 0.08) }, uGain: { value: 0 } },
-        vertexShader: `void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-        fragmentShader: `uniform vec3 uColour; uniform float uGain; void main(){ gl_FragColor = vec4(uColour * uGain, 1.0); }`,
-      }),
   );
-  const glows = LETTERS.map((_, i) => {
-    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), glowMaterials[i]);
-    mesh.visible = false;
-    scene.add(mesh);
-    return { mesh, width: 0, height: 0, gain: 0 };
+  const flareMaterial = additive(
+    beamUniforms(),
+    flatVertex,
+    /* glsl */ `
+      uniform vec3 uColour; uniform float uGain; varying vec2 vUv;
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r = length(p);
+        float core = exp(-r * r * 90.0) * 2.2;
+        float halo = exp(-r * 5.0) * 0.35;
+        // Long streaks across and down, and shorter ones on the diagonals.
+        float cross = exp(-abs(p.y) * 70.0) * exp(-abs(p.x) * 3.2) + exp(-abs(p.x) * 70.0) * exp(-abs(p.y) * 4.0);
+        vec2 q = vec2(p.x + p.y, p.x - p.y) * 0.7071;
+        float diag = (exp(-abs(q.y) * 60.0) * exp(-abs(q.x) * 6.0) + exp(-abs(q.x) * 60.0) * exp(-abs(q.y) * 6.0)) * 0.5;
+        float a = core + halo + cross * 0.7 + diag;
+        gl_FragColor = vec4(mix(uColour, vec3(1.0), 0.6) * a * uGain, 1.0);
+      }`,
+  );
+  const unitPlane = new THREE.PlaneGeometry(2, 2);
+
+  const lamps = LAMPS.map((lamp) => {
+    const material = beamMaterial.clone();
+    const poolMat = poolMaterial.clone();
+    const flareMat = flareMaterial.clone();
+    const cone = new THREE.Mesh(coneGeometry, material);
+    const pool = new THREE.Mesh(unitPlane, poolMat);
+    const flare = new THREE.Mesh(unitPlane, flareMat);
+    flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
+    scene.add(cone, pool, flare);
+    return { lamp, cone, pool, flare, material, poolMat, flareMat, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
   });
-  // The lozenge's outline: a bar with pointed ends (see lozengePath.ts).
-  const lozengeShape = (width: number, height: number) => {
-    const depth = height * 0.45;
-    const shape = new THREE.Shape();
-    shape.moveTo(0, height / 2);
-    shape.lineTo(depth, 0);
-    shape.lineTo(width - depth, 0);
-    shape.lineTo(width, height / 2);
-    shape.lineTo(width - depth, height);
-    shape.lineTo(depth, height);
-    shape.closePath();
-    return new THREE.ShapeGeometry(shape);
-  };
 
   // --- Bloom, then a last pass that turns brightness into alpha so the layer
   // adds light to whatever is behind it (OBS's camera, the studio) instead of
@@ -142,12 +196,12 @@ export async function createStageLights(
   const composer = new EffectComposer(renderer);
   composer.setSize(STAGE_WIDTH, STAGE_HEIGHT);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(STAGE_WIDTH / 2, STAGE_HEIGHT / 2), 0.35, 0.45, 0.7);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(STAGE_WIDTH / 2, STAGE_HEIGHT / 2), 0.5, 0.6, 0.7);
   composer.addPass(bloom);
   composer.addPass(
     new ShaderPass({
       uniforms: { tDiffuse: { value: null } },
-      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      vertexShader: flatVertex,
       fragmentShader: /* glsl */ `
         uniform sampler2D tDiffuse; varying vec2 vUv;
         void main() {
@@ -158,83 +212,54 @@ export async function createStageLights(
     }),
   );
 
-  const lozengeBoxes = (): (DOMRect | null)[] => {
-    const stage = canvas.parentElement;
-    const elements = stage?.querySelectorAll<HTMLElement>(".answer-lozenge");
-    if (!stage || !elements || elements.length !== LETTERS.length) return LETTERS.map(() => null);
-    const stageBox = stage.getBoundingClientRect();
-    const scale = stageBox.width / STAGE_WIDTH || 1;
-    return Array.from(elements, (el) => {
-      const box = el.getBoundingClientRect();
-      return new DOMRect((box.left - stageBox.left) / scale, (box.top - stageBox.top) / scale, box.width / scale, box.height / scale);
-    });
-  };
-
-  let focus = 0;
-  let aimX = DEFAULT_AIM.x;
-  let aimY = DEFAULT_AIM.y;
+  let progress = 0;
   let last = performance.now();
   let frame = 0;
   const up = new THREE.Vector3(0, -1, 0);
   const direction = new THREE.Vector3();
+  const target = new THREE.Vector3();
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    const input = read();
-    const lit = LETTERS.map((letter) => input.lit[letter] ?? null);
-    const boxes = lit.some(Boolean) ? lozengeBoxes() : [];
+    const down = read().down;
+    progress = stepProgress(progress, down, dt);
+    // With the lights up there is nothing to draw, so don't.
+    canvas.style.visibility = progress === 0 ? "hidden" : "visible";
+    if (progress === 0) return;
 
-    // The lights going down closes the beams in; a lit answer is where they land.
-    const down = input.lights !== "up";
-    focus = damp(focus, down ? 1 : 0, 1.6, dt);
-    const litIndex = lit.findIndex(Boolean);
-    const litBox = litIndex >= 0 ? boxes[litIndex] : null;
-    const aim = litBox ? { x: litBox.x + litBox.width / 2, y: litBox.y + litBox.height / 2 } : DEFAULT_AIM;
-    aimX = damp(aimX, aim.x, 3, dt);
-    aimY = damp(aimY, aim.y, 3, dt);
+    const time = now / 1000;
+    haze.material.uniforms.uLevel.value = hazeLevel(progress);
+    floor.material.uniforms.uLevel.value = floorLevel(progress);
+    floor.material.uniforms.uTime.value = time;
 
-    const poses = beamPoses({ time: now / 1000, focus, aim: { x: aimX, y: aimY } });
-    poses.forEach((pose, i) => {
-      const beam = beams[i];
-      const target = toWorld(pose.x, pose.y);
-      target.z = TARGET_Z;
-      direction.subVectors(target, beam.lamp);
-      const length = direction.length();
-      beam.cone.position.copy(beam.lamp);
-      beam.cone.quaternion.setFromUnitVectors(up, direction.normalize());
-      // The beam's far end is as wide as its pool.
-      beam.cone.scale.set(pose.radius * 0.8, length, pose.radius * 0.8);
-      beam.material.uniforms.uGain.value = pose.intensity;
-      beam.pool.position.copy(target);
-      beam.pool.scale.set(pose.radius, pose.radius * 0.8, 1);
-      beam.poolMat.uniforms.uGain.value = pose.intensity;
-    });
+    for (const item of lamps) {
+      const level = lampLevel(progress, item.lamp);
+      const visible = level > 0;
+      item.cone.visible = item.pool.visible = item.flare.visible = visible;
+      if (!visible) continue;
+      const aim = lampTarget(item.lamp, time);
+      target.copy(toWorld(aim.x, aim.y, TARGET_Z));
+      direction.subVectors(target, item.origin);
+      // Run on past the aim, off the bottom of the frame.
+      const length = direction.length() * 1.5;
+      item.cone.position.copy(item.origin);
+      item.cone.quaternion.setFromUnitVectors(up, direction.normalize());
+      item.cone.scale.set(260, length, 260);
+      item.material.uniforms.uGain.value = level;
 
-    // Bloom swells as the lights go down and again on a lit answer.
-    const anyLit = litIndex >= 0;
-    glows.forEach((glow, i) => {
-      const state = lit[i];
-      const box = boxes[i];
-      glow.gain = damp(glow.gain, state && box ? 1 : 0, state ? 5 : 3, dt);
-      glow.mesh.visible = glow.gain > 0.01 && !!box;
-      if (!box) return;
-      if (Math.abs(glow.width - box.width) > 0.5 || Math.abs(glow.height - box.height) > 0.5) {
-        glow.mesh.geometry.dispose();
-        glow.mesh.geometry = lozengeShape(box.width, box.height);
-        glow.width = box.width;
-        glow.height = box.height;
-      }
-      // Shape coordinates are y-up from the box's own corner.
-      const corner = toWorld(box.x, box.y + box.height);
-      glow.mesh.position.set(corner.x, corner.y, 1);
-      const colour = COLOURS[state ?? "final"];
-      const pulse = 1 + 0.12 * Math.sin(now / 260);
-      glowMaterials[i].uniforms.uColour.value.set(colour[0], colour[1], colour[2]);
-      glowMaterials[i].uniforms.uGain.value = glow.gain * 1.1 * pulse;
-    });
-    bloom.strength = damp(bloom.strength, anyLit ? 0.85 : down ? 0.4 : 0.25, 4, dt);
+      item.pool.position.copy(target).addScaledVector(direction, length / 1.5 - length / 1.5);
+      item.pool.scale.set(210, 150, 1);
+      item.poolMat.uniforms.uGain.value = level * floorLevel(progress);
+
+      // A lamp flares as it strikes, then settles.
+      const strike = 1 + 0.8 * Math.exp(-Math.pow((progress - item.lamp.onset - 0.08) * 14, 2));
+      const size = 230 * (0.4 + 0.6 * level) * (0.9 + 0.1 * Math.sin(time * 2 + item.lamp.phase));
+      item.flare.scale.set(size, size, 1);
+      item.flareMat.uniforms.uGain.value = level * strike;
+    }
+    bloom.strength = 0.25 + 0.4 * progress;
     composer.render(dt);
   };
   frame = requestAnimationFrame(tick);
@@ -244,15 +269,19 @@ export async function createStageLights(
       cancelAnimationFrame(frame);
       composer.dispose();
       coneGeometry.dispose();
-      poolGeometry.dispose();
-      beams.forEach((beam) => {
-        beam.material.dispose();
-        beam.poolMat.dispose();
+      unitPlane.dispose();
+      haze.geometry.dispose();
+      haze.material.dispose();
+      floor.geometry.dispose();
+      floor.material.dispose();
+      lamps.forEach((item) => {
+        item.material.dispose();
+        item.poolMat.dispose();
+        item.flareMat.dispose();
       });
-      glows.forEach((glow) => glow.mesh.geometry.dispose());
-      glowMaterials.forEach((material) => material.dispose());
       beamMaterial.dispose();
       poolMaterial.dispose();
+      flareMaterial.dispose();
       renderer.dispose();
     },
   };
