@@ -198,6 +198,8 @@ export type SfxAction =
   | { action: "sting" | "play" | "bed"; cue: string }
   | { action: "resume-bed"; cue?: string }
   | { action: "stop" }
+  // Jumps a playing cue forward to `to` seconds (never back). No-op if it isn't playing.
+  | { action: "seek"; cue: string; to: number }
   // Fades out everything playing, then stops it.
   | { action: "fade"; ms?: number };
 
