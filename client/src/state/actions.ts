@@ -377,7 +377,13 @@ export function setContestant(name: string) {
 
 export function toggleLifeline(lifeline: Lifeline) {
   mutate((draft) => {
-    draft.game.lifelines[lifeline] = !draft.game.lifelines[lifeline];
+    const available = !draft.game.lifelines[lifeline];
+    draft.game.lifelines[lifeline] = available;
+    // Giving a lifeline back mid-question lets it be played again. 50:50 stays
+    // marked, as its eliminated answers are already off the board.
+    if (available && lifeline !== "fifty-fifty") {
+      draft.question.lifelinesUsed = draft.question.lifelinesUsed.filter((used) => used !== lifeline);
+    }
   });
 }
 
