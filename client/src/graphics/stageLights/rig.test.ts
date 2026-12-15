@@ -1,0 +1,345 @@
+import { describe, expect, it } from "vitest";
+import {
+  DURATION_S,
+  FINALE_DURATION_S,
+  FINALE_FADE_S,
+  RING_COUNT,
+  finaleBeamLevel,
+  finaleDirection,
+  finaleSwing,
+  finaleSpread,
+  finaleTarget,
+  initialLights,
+  ringHead,
+  ringLevel,
+  sideFlare,
+  sideProgress,
+  SIDE_LAMPS,
+  stepLights,
+  ease,
+  flareScale,
+  floorLevel,
+  lampDirection,
+  lampLean,
+  lampLevel,
+  lampPitch,
+  LAMPS,
+  LAMP_COUNT,
+  poolLevel,
+  stepProgress,
+  swing,
+  STAGE_HEIGHT,
+  STAGE_WIDTH,
+  STRIKE_TO,
+  SWING_FROM,
+  SWING_TO,
+} from "./rig";
+
+describe("stepProgress", () => {
+  it("takes the full duration to go down, and the same to come back up", () => {
+    let progress = 0;
+    for (let i = 0; i < DURATION_S * 60; i++) progress = stepProgress(progress, true, 1 / 60);
+    expect(progress).toBeCloseTo(1, 5);
+    for (let i = 0; i < DURATION_S * 60; i++) progress = stepProgress(progress, false, 1 / 60);
+    expect(progress).toBeCloseTo(0, 5);
+  });
+
+  it("turns round part-way", () => {
+    const halfway = stepProgress(0, true, DURATION_S / 2);
+    expect(halfway).toBeCloseTo(0.5, 5);
+    expect(stepProgress(halfway, false, DURATION_S / 4)).toBeCloseTo(0.25, 5);
+  });
+
+  it("stays within 0 and 1", () => {
+    expect(stepProgress(1, true, 5)).toBe(1);
+    expect(stepProgress(0, false, 5)).toBe(0);
+  });
+});
+
+describe("the swing", () => {
+  it("is the same for every lamp: one start, one end", () => {
+    // `swing` takes no lamp: all four beams are at the same point in it at once.
+    expect(swing(0)).toBe(0);
+    expect(swing(SWING_FROM)).toBe(0);
+    expect(swing(SWING_TO)).toBe(1);
+    expect(STRIKE_TO).toBeLessThanOrEqual(SWING_FROM);
+  });
+
+  it("is lit, and pointing up, before it starts", () => {
+    expect(lampLevel(0)).toBe(0);
+    expect(lampLevel(SWING_FROM)).toBe(1);
+    expect(swing(SWING_FROM)).toBe(0);
+  });
+
+  it("never speeds up much: at most 1.25× its average speed", () => {
+    let fastest = 0;
+    let last = ease(0);
+    for (let t = 0.001; t <= 1.0001; t += 0.001) {
+      fastest = Math.max(fastest, (ease(t) - last) / 0.001);
+      last = ease(t);
+    }
+    expect(fastest).toBeLessThanOrEqual(1.26);
+    expect(ease(0)).toBe(0);
+    expect(ease(1)).toBeCloseTo(1, 10);
+    // And it never stalls at the ends either.
+    expect((ease(0.01) - ease(0)) / 0.01).toBeGreaterThan(0.4);
+  });
+
+  it("only goes one way, and settles", () => {
+    let last = -1;
+    for (let p = 0; p <= 1; p += 0.01) {
+      expect(swing(p)).toBeGreaterThanOrEqual(last);
+      last = swing(p);
+    }
+    expect(swing(1)).toBe(1);
+  });
+});
+
+describe("lamps", () => {
+  it("are the show's four high lamps: an inner and a corner pair, mirrored", () => {
+    expect(LAMPS).toHaveLength(LAMP_COUNT);
+    expect(LAMP_COUNT).toBe(4);
+    const [cornerLeft, innerLeft, innerRight, cornerRight] = LAMPS;
+    expect(cornerLeft.x + cornerRight.x).toBeCloseTo(STAGE_WIDTH, 0);
+    expect(innerLeft.x + innerRight.x).toBeCloseTo(STAGE_WIDTH, 0);
+    for (const lamp of LAMPS) {
+      expect(lamp.y).toBeGreaterThan(0);
+      expect(lamp.y).toBeLessThan(STAGE_HEIGHT * 0.2);
+    }
+    expect(cornerLeft.y).toBeLessThan(innerLeft.y);
+    expect(cornerLeft.x).toBeLessThan(innerLeft.x);
+  });
+
+  it("flare at different moments because of where they are: inner first, corners last", () => {
+    const peak = (lamp: (typeof LAMPS)[number]) => {
+      let best = 0;
+      let at = 0;
+      for (let p = 0; p <= 1; p += 0.001) {
+        const scale = flareScale(lamp, swing(p));
+        if (scale > best) [best, at] = [scale, p];
+      }
+      return at * DURATION_S;
+    };
+    const [cornerLeft, innerLeft, innerRight, cornerRight] = LAMPS;
+    expect(peak(innerLeft)).toBeCloseTo(peak(innerRight), 1);
+    expect(peak(cornerLeft)).toBeCloseTo(peak(cornerRight), 1);
+    for (const inner of [innerLeft, innerRight]) {
+      expect(peak(inner)).toBeGreaterThan(0.8);
+      expect(peak(inner)).toBeLessThan(1.5);
+    }
+    for (const corner of [cornerLeft, cornerRight]) {
+      expect(peak(corner)).toBeGreaterThan(1.9);
+      expect(peak(corner)).toBeLessThan(2.6);
+    }
+  });
+
+  it("swing from up, through the camera, to the floor, in a straight line", () => {
+    for (const lamp of LAMPS) {
+      const [, upY, upZ] = lampDirection(lamp, 0);
+      expect(upY).toBeGreaterThan(0.9);
+      expect(upZ).toBeGreaterThan(0);
+      const [, floorY, floorZ] = lampDirection(lamp, 1);
+      expect(floorY).toBeLessThan(-0.5);
+      expect(floorZ).toBeLessThan(0);
+      // Pitch only ever goes one way, and so passes the camera on the way.
+      let last = Infinity;
+      let faced = false;
+      const lean = lampLean(lamp);
+      for (let swung = 0; swung <= 1; swung += 0.02) {
+        const pitch = lampPitch(lamp, swung);
+        expect(pitch).toBeLessThanOrEqual(last + 1e-9);
+        last = pitch;
+        if (pitch > 0) faced = true;
+        const direction = lampDirection(lamp, swung);
+        // Never swings sideways, and is always a unit vector.
+        expect(direction[0]).toBeCloseTo(lean, 10);
+        expect(Math.hypot(...direction)).toBeCloseTo(1, 5);
+      }
+      expect(faced).toBe(true);
+      expect(lampPitch(lamp, 1)).toBeLessThan(0);
+    }
+  });
+
+  it("point straight down once settled, not towards the middle", () => {
+    for (const lamp of LAMPS) {
+      expect(Math.abs(lampLean(lamp))).toBeLessThan(0.05);
+      const [x, y] = lampDirection(lamp, 1);
+      expect(Math.abs(x)).toBeLessThan(0.05);
+      expect(y).toBeLessThan(-0.8);
+    }
+  });
+
+  it("rest on the floor, in the lower part of the frame", () => {
+    for (const lamp of LAMPS) {
+      expect(lamp.floor.y).toBeGreaterThan(STAGE_HEIGHT * 0.7);
+      expect(lamp.floor.y).toBeLessThan(STAGE_HEIGHT);
+    }
+  });
+
+  it("show their pool only once on the floor", () => {
+    expect(poolLevel(0.5)).toBe(0);
+    expect(poolLevel(1)).toBe(1);
+    expect(floorLevel(0)).toBe(0);
+    expect(floorLevel(1)).toBe(1);
+  });
+});
+
+describe("the final five questions' lights down", () => {
+  it("has 14 lights in the rig, mirrored left to right", () => {
+    expect(RING_COUNT).toBe(14);
+    const heads = Array.from({ length: RING_COUNT }, (_, k) => ringHead(k));
+    for (const head of heads) {
+      const mirror = heads.find((other) => Math.abs(other.x - (STAGE_WIDTH - head.x)) < 0.01 && Math.abs(other.y - head.y) < 0.01);
+      expect(mirror).toBeDefined();
+    }
+    expect(new Set(heads.map((head) => `${head.x.toFixed(2)},${head.y.toFixed(2)}`)).size).toBe(RING_COUNT);
+  });
+
+  it("brings the beams in radially from the edge of the floor to the centre", () => {
+    for (let k = 0; k < RING_COUNT; k++) {
+      const start = finaleTarget(k, 0);
+      const end = finaleTarget(k, FINALE_DURATION_S);
+      const centre = STAGE_WIDTH / 2;
+      expect(Math.abs(end.x - centre)).toBeLessThan(Math.abs(start.x - centre) * 0.2 + 1);
+      // Moving only inward: never back out.
+      let last = Math.abs(start.x - centre);
+      for (let t = 0; t <= FINALE_DURATION_S; t += 0.05) {
+        const gap = Math.abs(finaleTarget(k, t).x - centre);
+        expect(gap).toBeLessThanOrEqual(last + 1e-6);
+        last = gap;
+      }
+    }
+    expect(finaleSpread(0)).toBe(1);
+    expect(finaleSpread(FINALE_DURATION_S)).toBeLessThan(0.1);
+  });
+
+  it("lands symmetrically", () => {
+    for (let t = 0; t <= FINALE_DURATION_S; t += 0.25) {
+      const xs = Array.from({ length: RING_COUNT }, (_, k) => finaleTarget(k, t).x);
+      for (const x of xs) {
+        expect(xs.some((other) => Math.abs(other - (STAGE_WIDTH - x)) < 0.01)).toBe(true);
+      }
+    }
+  });
+
+  it("fades the beams out, leaving the rig faintly lit", () => {
+    expect(finaleBeamLevel(0)).toBe(0);
+    expect(finaleBeamLevel(1.0)).toBe(1);
+    expect(finaleBeamLevel(FINALE_DURATION_S)).toBe(0);
+  });
+
+  it("takes the ring lights out entirely once the transition is over", () => {
+    expect(ringLevel(0)).toBe(0);
+    expect(ringLevel(1.0)).toBe(1);
+    expect(ringLevel(2.6)).toBe(0);
+    expect(ringLevel(FINALE_DURATION_S)).toBe(0);
+    for (let time = 2.6; time <= FINALE_DURATION_S; time += 0.05) expect(ringLevel(time)).toBe(0);
+  });
+
+  it("starts the beams just above horizontal, the front ones towards the camera", () => {
+    for (let k = 0; k < RING_COUNT; k++) {
+      const [, y, z] = finaleDirection(k, 0);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(0.2);
+      const head = ringHead(k);
+      // In front of the ring's middle (lower on screen) points at the camera; behind, away.
+      if (head.y > 58 + 1) expect(z).toBeGreaterThan(0);
+      if (head.y < 58 - 1) expect(z).toBeLessThan(0);
+    }
+  });
+
+  it("sweeps every beam steadily down to the floor", () => {
+    expect(finaleSwing(0)).toBe(0);
+    expect(finaleSwing(FINALE_DURATION_S)).toBe(1);
+    for (let k = 0; k < RING_COUNT; k++) {
+      let last = Infinity;
+      // Steadily down through the swing (which is over by 1.4s; the beams then
+      // just finish closing in as they fade).
+      for (let time = 0; time <= FINALE_DURATION_S; time += 0.05) {
+        const direction = finaleDirection(k, time);
+        expect(Math.hypot(...direction)).toBeCloseTo(1, 5);
+        // (A beam can ease back a hair as its target closes in; never by much.)
+        if (time <= 1.8) expect(direction[1]).toBeLessThanOrEqual(last + 0.03);
+        last = direction[1];
+      }
+      expect(finaleDirection(k, FINALE_DURATION_S)[1]).toBeLessThan(-0.5);
+    }
+  });
+
+  it("sweeps symmetrically", () => {
+    for (const time of [0, 0.4, 0.9, 1.5]) {
+      const directions = Array.from({ length: RING_COUNT }, (_, k) => finaleDirection(k, time));
+      for (const [x, y, z] of directions) {
+        expect(directions.some(([ox, oy, oz]) => Math.abs(ox + x) < 1e-6 && Math.abs(oy - y) < 1e-6 && Math.abs(oz - z) < 1e-6)).toBe(true);
+      }
+    }
+  });
+
+  it("keeps two blue side lights, the corner lamps, mirrored, which sweep like the ordinary lamps", () => {
+    expect(SIDE_LAMPS).toHaveLength(2);
+    expect(SIDE_LAMPS[0].x + SIDE_LAMPS[1].x).toBeCloseTo(STAGE_WIDTH, 0);
+    // They finish sweeping just as the effect ends, and hold there.
+    expect(sideProgress(0)).toBe(0);
+    expect(sideProgress(FINALE_DURATION_S)).toBe(1);
+    const [left, right] = SIDE_LAMPS;
+    // Pointing up as they strike, then through the camera, then straight down.
+    const start = lampDirection(left, swing(sideProgress(0.1)));
+    expect(start[1]).toBeGreaterThan(0.9);
+    const settled = lampDirection(left, swing(sideProgress(FINALE_DURATION_S)));
+    expect(settled[1]).toBeLessThan(-0.8);
+    expect(Math.abs(settled[0])).toBeLessThan(0.05);
+    let faced = false;
+    for (let time = 0; time <= FINALE_DURATION_S; time += 0.05) {
+      const swung = swing(sideProgress(time));
+      if (lampPitch(left, swung) > 0) faced = true;
+      // The pair mirror each other.
+      expect(lampPitch(left, swung)).toBeCloseTo(lampPitch(right, swung), 10);
+    }
+    expect(faced).toBe(true);
+    expect(sideFlare(0)).toBeGreaterThan(sideFlare(FINALE_DURATION_S));
+    // Modest sources, well short of the ordinary lamps' starbursts.
+    expect(sideFlare(0)).toBeLessThan(0.7);
+  });
+});
+
+describe("stepLights", () => {
+  const run = (state: ReturnType<typeof initialLights>, lights: string, seconds: number) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) state = stepLights(state, lights, 1 / 60);
+    return state;
+  };
+
+  it("plays the ordinary effect for the other rounds, both ways", () => {
+    let state = run(initialLights(), "round-2", DURATION_S + 0.1);
+    expect(state.progress).toBe(1);
+    expect(state.finale).toBeNull();
+    state = run(state, "up", DURATION_S + 0.1);
+    expect(state.progress).toBe(0);
+  });
+
+  it("plays the finale on the way down in round 3, and holds it", () => {
+    let state = run(initialLights(), "round-3", 1);
+    expect(state.finale).toBeCloseTo(1, 1);
+    expect(state.progress).toBe(0);
+    state = run(state, "round-3", 5);
+    expect(state.finale).toBe(FINALE_DURATION_S);
+    expect(state.progress).toBe(0);
+  });
+
+  it("brings the lights up out of it with the ordinary effect, in reverse", () => {
+    let state = run(initialLights(), "round-3", 5);
+    state = stepLights(state, "up", 1 / 60);
+    expect(state.progress).toBeLessThan(1);
+    expect(state.progress).toBeGreaterThan(0.9);
+    expect(state.leaving).toBe(true);
+    state = run(state, "up", FINALE_FADE_S + 0.1);
+    expect(state.finale).toBeNull();
+    expect(state.leaving).toBe(false);
+    state = run(state, "up", DURATION_S + 0.1);
+    expect(state.progress).toBe(0);
+  });
+
+  it("starts the reverse from as far through as the finale had got", () => {
+    const state = stepLights(run(initialLights(), "round-3", 1), "up", 0);
+    expect(state.progress).toBeCloseTo(1 / FINALE_DURATION_S, 1);
+  });
+});
