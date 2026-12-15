@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
@@ -61,6 +61,13 @@ const TILE_CLASSES: Record<TileState, string> = {
   wrong: "border-locked bg-locked/25 text-highlighted",
 };
 
+
+const walkAwayOpen = ref(false);
+
+function confirmWalkAway() {
+  walkAway();
+  walkAwayOpen.value = false;
+}
 
 const anyHidden = computed(() => nextHiddenAnswer.value !== null);
 
@@ -131,7 +138,8 @@ const answerNoteShown = computed(
             icon="i-lucide-footprints"
             :label="t('stage.walkAway')"
             :title="t('stage.walkAwayHint')"
-            @click="walkAway()"
+            data-testid="walk-away"
+            @click="walkAwayOpen = true"
           />
           <UButton
             v-if="current && !question.answerRevealed"
@@ -268,5 +276,24 @@ const answerNoteShown = computed(
         </UButton>
       </div>
     </template>
+
+    <UModal
+      v-model:open="walkAwayOpen"
+      :title="t('stage.walkAwayConfirm')"
+      :description="t('stage.walkAwayConfirmHint')"
+    >
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton color="neutral" variant="ghost" :label="t('common.cancel')" @click="walkAwayOpen = false" />
+          <UButton
+            color="warning"
+            icon="i-lucide-footprints"
+            :label="t('stage.walkAway')"
+            data-testid="confirm-walk-away"
+            @click="confirmWalkAway()"
+          />
+        </div>
+      </template>
+    </UModal>
   </UCard>
 </template>
