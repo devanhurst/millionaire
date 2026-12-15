@@ -4,10 +4,15 @@ import {
   pickSwatch,
   RAIN,
   rainStart,
+  rigColour,
+  rigLevel,
+  RING_COUNT,
   rng,
   STAGE_HEIGHT,
   STAGE_WIDTH,
+  sweepDirection,
 } from "./choreography";
+import { ringHead } from "../stageLights/rig";
 
 export interface Celebration {
   dispose(): void;
@@ -16,7 +21,7 @@ export interface Celebration {
 const CAMERA_DISTANCE = 1800;
 
 // The million-dollar win, in three.js: a ton of confetti dropped from the
-// ceiling. Like the stage lights it is a transparent layer behind the DOM
+// ceiling, under a ring of 14 lights sweeping and changing colour. Like the stage lights it is a transparent layer behind the DOM
 // graphics (no text in WebGL). Every piece is solid paper or foil that tumbles
 // in 3D and catches the light, flying on a path worked out in the shader from
 // the time since the win.
@@ -28,6 +33,14 @@ export async function createCelebration(
   read: () => number,
 ): Promise<Celebration> {
   const THREE = await import("three");
+  const { EffectComposer } =
+    await import("three/examples/jsm/postprocessing/EffectComposer.js");
+  const { RenderPass } =
+    await import("three/examples/jsm/postprocessing/RenderPass.js");
+  const { UnrealBloomPass } =
+    await import("three/examples/jsm/postprocessing/UnrealBloomPass.js");
+  const { ShaderPass } =
+    await import("three/examples/jsm/postprocessing/ShaderPass.js");
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -38,6 +51,7 @@ export async function createCelebration(
   renderer.setPixelRatio(1);
   renderer.setSize(STAGE_WIDTH, STAGE_HEIGHT, false);
   renderer.setClearColor(0x000000, 0);
+  renderer.autoClear = false;
   const camera = new THREE.PerspectiveCamera(
     (2 * Math.atan(STAGE_HEIGHT / 2 / CAMERA_DISTANCE) * 180) / Math.PI,
     STAGE_WIDTH / STAGE_HEIGHT,
@@ -46,12 +60,92 @@ export async function createCelebration(
   );
   camera.position.set(0, 0, CAMERA_DISTANCE);
 
-  const scene = new THREE.Scene();
+  const scene = new THREE.Scene(); // the confetti: solid paper, drawn last
+  const glowScene = new THREE.Scene(); // the lights: additive, with bloom
   const disposables: { dispose(): void }[] = [];
   const track = <T extends { dispose(): void }>(item: T) => {
     disposables.push(item);
     return item;
   };
+
+  // --- The ring rig: 14 lights across the top of the frame, each sweeping
+  // its beam to random directions and shifting through the colours.
+  const flatVertex = /* glsl */ `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+  `;
+  const additive = (
+    uniforms: Record<string, { value: unknown }>,
+    vertexShader: string,
+    fragmentShader: string,
+  ) =>
+    track(
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms,
+        vertexShader,
+        fragmentShader,
+      }),
+    );
+  const coneGeometry = track(new THREE.CylinderGeometry(1, 0, 1, 40, 1, true));
+  coneGeometry.translate(0, 0.5, 0); // apex at the origin, opening along +y
+  const unitPlane = track(new THREE.PlaneGeometry(1, 1));
+  const beamFragment = /* glsl */ `
+    uniform vec3 uColour; uniform float uGain; varying float vAlong; varying vec3 vN; varying vec3 vV;
+    void main() {
+      float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.4);
+      float along = pow(1.0 - vAlong, 1.1) * smoothstep(0.0, 0.015, vAlong);
+      gl_FragColor = vec4(uColour * uGain * edge * along, 1.0);
+    }`;
+  const beamVertex = /* glsl */ `
+    varying float vAlong; varying vec3 vN; varying vec3 vV;
+    void main() {
+      vAlong = position.y;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vN = normalize(normalMatrix * normal);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }`;
+  const sourceFragment = /* glsl */ `
+    uniform vec3 uColour; uniform float uGain; varying vec2 vUv;
+    void main() {
+      float d = length(vUv - 0.5) * 2.0;
+      float a = exp(-d * d * 8.0) + 0.6 * exp(-d * d * 40.0);
+      gl_FragColor = vec4(mix(uColour, vec3(1.0), 0.35 * exp(-d * d * 30.0)) * a * uGain, 1.0);
+    }`;
+  const BEAM_LENGTH = 1800;
+  const rig = Array.from({ length: RING_COUNT }, (_, k) => {
+    const head = ringHead(k);
+    const x = head.x - STAGE_WIDTH / 2;
+    const y = STAGE_HEIGHT / 2 - head.y;
+    const beam = additive(
+      { uColour: { value: new THREE.Color() }, uGain: { value: 0 } },
+      beamVertex,
+      beamFragment,
+    );
+    const cone = new THREE.Mesh(coneGeometry, beam);
+    cone.position.set(x, y, 0);
+    cone.scale.set(BEAM_LENGTH * 0.075, BEAM_LENGTH, BEAM_LENGTH * 0.075);
+    cone.frustumCulled = false;
+    glowScene.add(cone);
+    const source = additive(
+      { uColour: { value: new THREE.Color() }, uGain: { value: 0 } },
+      flatVertex,
+      sourceFragment,
+    );
+    const flare = new THREE.Mesh(unitPlane, source);
+    flare.scale.set(150, 150, 1);
+    flare.position.set(x, y, 5);
+    flare.frustumCulled = false;
+    glowScene.add(flare);
+    return { k, cone, beam, flare, source };
+  });
+  const aim = new THREE.Vector3();
+  const along = new THREE.Vector3(0, 1, 0);
 
   // --- Confetti: pieces of foil and paper, dropped from above the top of the frame.
   // Each flies on drag towards its terminal speed, flutters, and tumbles about
@@ -205,6 +299,31 @@ export async function createCelebration(
   confetti.frustumCulled = false;
   scene.add(confetti);
 
+  // --- Bloom on the light, then brightness into alpha so it adds to what's
+  // behind the layer; the confetti goes over that, solid.
+  const composer = new EffectComposer(renderer);
+  composer.setSize(STAGE_WIDTH, STAGE_HEIGHT);
+  composer.addPass(new RenderPass(glowScene, camera));
+  const bloom = new UnrealBloomPass(
+    new THREE.Vector2(STAGE_WIDTH / 2, STAGE_HEIGHT / 2),
+    0.6,
+    0.65,
+    0.5,
+  );
+  composer.addPass(bloom);
+  composer.addPass(
+    new ShaderPass({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: flatVertex,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse; varying vec2 vUv;
+        void main() {
+          vec3 c = clamp(texture2D(tDiffuse, vUv).rgb, 0.0, 1.0);
+          gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); // premultiplied
+        }`,
+    }),
+  );
+
   const start = read();
   const startedAt = performance.now();
   let frame = 0;
@@ -219,9 +338,23 @@ export async function createCelebration(
       canvas.style.visibility = live ? "visible" : "hidden";
     }
     if (!live) return;
+    const level = rigLevel(t);
+    for (const light of rig) {
+      const [dx, dy, dz] = sweepDirection(light.k, t);
+      aim.set(dx, dy, dz);
+      light.cone.quaternion.setFromUnitVectors(along, aim);
+      const [r, g, b] = rigColour(light.k, t);
+      light.beam.uniforms.uColour.value.setRGB(r, g, b);
+      light.beam.uniforms.uGain.value = 0.3 * level;
+      light.source.uniforms.uColour.value.setRGB(r, g, b);
+      // A light pointing at the camera flares.
+      light.source.uniforms.uGain.value =
+        level * (0.7 + 0.9 * Math.max(0, dz) ** 3);
+    }
     confettiMaterial.uniforms.uTime.value = t;
     confettiMaterial.uniforms.uFade.value = fadeOut(t);
-    renderer.clear();
+    composer.render();
+    renderer.setRenderTarget(null);
     renderer.render(scene, camera);
   };
   frame = requestAnimationFrame(tick);
@@ -229,6 +362,7 @@ export async function createCelebration(
   return {
     dispose() {
       cancelAnimationFrame(frame);
+      composer.dispose();
       disposables.forEach((item) => item.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
