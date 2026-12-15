@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, useFiftyFifty, walkAway } from "@/state/actions";
+import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, toggleLifeline, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
 import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
@@ -296,5 +296,17 @@ describe("the next step through a game", () => {
     state.settings.currencySymbol = "€";
     newGame();
     expect(state.settings.currencySymbol).toBe("€");
+  });
+
+  it("lets a lifeline be reinstated and played again during a question", () => {
+    state.presentation.lights = "round-1";
+    run();
+    useAskTheAudience();
+    expect(state.game.lifelines["ask-the-audience"]).toBe(false);
+    toggleLifeline("ask-the-audience");
+    expect(state.game.lifelines["ask-the-audience"]).toBe(true);
+    expect(state.question.lifelinesUsed).not.toContain("ask-the-audience");
+    useAskTheAudience();
+    expect(state.question.lifelinesUsed).toEqual(["ask-the-audience"]);
   });
 });
