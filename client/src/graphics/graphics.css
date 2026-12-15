@@ -1,6 +1,13 @@
 @font-face {
   font-family: "Conduit";
   src: url("../assets/fonts/conduit.otf") format("opentype");
+  /* Pin the vertical metrics to the font's hhea values (what macOS uses).
+     Windows reads OS/2 winAscent/winDescent (0.917/0.235em) instead, which
+     pushes every line of text about 0.14em low (and OBS's browser source
+     follows Windows). */
+  ascent-override: 63%;
+  descent-override: 22.5%;
+  line-gap-override: 6.4%;
   font-weight: normal;
   font-style: normal;
 }
