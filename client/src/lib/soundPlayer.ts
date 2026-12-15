@@ -183,7 +183,36 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
     }
   }
 
+  // Some browsers (Safari in particular) only let an element play later if
+  // `play()` was called on it during a user gesture. So the click that
+  // dismisses the prompt also plays every warmed element silently and puts it
+  // back, instead of leaving the first real cue to be blocked again.
+  function prime() {
+    for (const [url, list] of idle) {
+      idle.set(url, []);
+      for (const audio of list) {
+        audio.muted = true;
+        const done = () => {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.muted = false;
+          if (disposed || idle.get(url) === undefined) {
+            audio.removeAttribute("src");
+            audio.load();
+            return;
+          }
+          idle.get(url)!.push(audio);
+        };
+        audio.play().then(done, () => {
+          audio.muted = false;
+          idle.get(url)?.push(audio);
+        });
+      }
+    }
+  }
+
   function unblock() {
+    prime();
     for (const audio of blocked) void audio.play();
     blocked.clear();
     onBlockedChange(false);
