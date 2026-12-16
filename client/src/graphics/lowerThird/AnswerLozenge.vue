@@ -25,9 +25,9 @@ const fill = computed(() => {
 // Longer answers are squeezed narrower to fit.
 const squeeze = computed(() => {
   const length = props.answer.length;
-  if (length >= 35) return 0.5;
-  if (length >= 25) return 0.6;
-  if (length >= 15) return 0.8;
+  if (length >= 34) return 0.5;
+  if (length >= 24) return 0.6;
+  if (length >= 14) return 0.8;
   return 0.9;
 });
 </script>
