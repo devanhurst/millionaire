@@ -7,7 +7,6 @@ import { formatMoney } from "@/lib/money";
 import { plainQuestion } from "@/lib/questionText";
 import {
   lockAnswer,
-  showAllAnswers,
   toggleAnswerVisibility,
   unlockAnswer,
   toggleQuestionValue,
@@ -17,7 +16,6 @@ import {
   alternateStep,
   answersLockable,
   lifelineUsedThisQuestion,
-  nextHiddenAnswer,
   nextStep,
   rulesActive,
 } from "./useShowFlow";
@@ -61,7 +59,6 @@ const TILE_CLASSES: Record<TileState, string> = {
   wrong: "border-locked bg-locked/25 text-highlighted",
 };
 
-
 const walkAwayOpen = ref(false);
 const canWalkAway = computed(
   () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway,
@@ -71,8 +68,6 @@ function confirmWalkAway() {
   walkAway();
   walkAwayOpen.value = false;
 }
-
-const anyHidden = computed(() => nextHiddenAnswer.value !== null);
 
 // With the correct answer hidden, the page follows the host screen: nothing
 // marks it until an answer is locked in or the contestant walks away.
@@ -115,14 +110,6 @@ const answerNoteShown = computed(
           </UBadge>
         </div>
         <div class="flex items-center gap-1">
-          <UButton
-            v-if="current && anyHidden"
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-eye"
-            :label="t('stage.showAll')"
-            @click="showAllAnswers()"
-          />
           <UButton
             v-if="current && !question.answerRevealed && !question.walkedAway"
             color="neutral"
