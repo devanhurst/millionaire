@@ -16,7 +16,6 @@ import {
   alternateStep,
   answersLockable,
   lifelineUsedThisQuestion,
-  nextHiddenAnswer,
   nextStep,
   rulesActive,
 } from "./useShowFlow";
@@ -60,7 +59,6 @@ const TILE_CLASSES: Record<TileState, string> = {
   wrong: "border-locked bg-locked/25 text-highlighted",
 };
 
-
 const walkAwayOpen = ref(false);
 const canWalkAway = computed(
   () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway,
@@ -70,7 +68,6 @@ function confirmWalkAway() {
   walkAway();
   walkAwayOpen.value = false;
 }
-
 
 // With the correct answer hidden, the page follows the host screen: nothing
 // marks it until an answer is locked in or the contestant walks away.
