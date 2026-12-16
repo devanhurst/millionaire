@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
+import { plainQuestion } from "@/lib/questionText";
 import {
   lockAnswer,
   showAllAnswers,
@@ -140,7 +141,7 @@ const answerNoteShown = computed(
     <div class="p-4 sm:p-6 space-y-5">
       <template v-if="current">
         <p class="font-show text-2xl sm:text-3xl leading-snug text-center text-highlighted text-balance">
-          {{ current.text }}
+          {{ plainQuestion(current.text) }}
         </p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
