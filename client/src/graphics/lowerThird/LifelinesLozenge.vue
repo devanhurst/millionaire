@@ -10,10 +10,10 @@ defineProps<{ lifelines: Record<Lifeline, boolean>; shown: boolean }>();
 
 const LIFELINES: Lifeline[] = ["fifty-fifty", "phone-a-friend", "ask-the-audience"];
 
-// The join prompt's pace (JoinPrompt.vue): 1000px in 1.2s.
-const PIXELS_PER_MS = 1000 / 1200;
-// From its place to just off either edge of the 1920px frame.
+// From its place to just off either edge of the 1920px frame, and how long that takes.
 const TRAVEL = 1650;
+const TRAVEL_MS = 800;
+const PIXELS_PER_MS = TRAVEL / TRAVEL_MS;
 
 // Animated by hand rather than with a CSS transition, whose fixed duration
 // would change the speed when it is dismissed partway in.
