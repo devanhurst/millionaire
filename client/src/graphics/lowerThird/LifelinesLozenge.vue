@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { Lifeline } from "@/types";
 import Lozenge from "../lozenge/Lozenge.vue";
-import { LOZENGE_FILLS } from "../lozenge/fills";
 import LifelineEmblem from "./LifelineEmblem.vue";
 
 // The lifelines the contestant has left, in a lozenge that covers the answers.
@@ -34,15 +33,9 @@ const leave = (element: Element, done: () => void) =>
 <template>
   <Transition :css="false" @enter="enter" @leave="leave">
     <div v-if="shown" class="lifelines-lozenge" data-testid="lifelines-lozenge">
-      <Lozenge class="shape" :fill="LOZENGE_FILLS.lifelines" :border="3">
+      <Lozenge class="shape" :border="3">
         <template #fill>
-          <svg class="rays" viewBox="0 0 1380 189" aria-hidden="true">
-            <g v-for="side in [1, -1]" :key="side" :transform="side === 1 ? undefined : 'translate(1380 0) scale(-1 1)'">
-              <path d="M268 94.5 L70 34 M268 94.5 L70 155" stroke-opacity="0.85" />
-              <path d="M70 34 L320 8 M70 155 L320 181" stroke-opacity="0.4" />
-              <path d="M330 42 L225 0 M330 147 L225 189" stroke-opacity="0.6" />
-            </g>
-          </svg>
+          <div class="burst" />
         </template>
         <div class="emblems">
           <LifelineEmblem
@@ -74,12 +67,13 @@ const leave = (element: Element, done: () => void) =>
   height: 100%;
 }
 
-.rays {
+/* A slice across the middle of the burst behind the end-of-game straps (see
+   BurstBand), sized so its loops cross either side of the lifelines, as on the
+   show. */
+.burst {
   position: absolute;
   inset: 0;
-  fill: none;
-  stroke: #e6e2f5;
-  stroke-width: 2.5;
+  background: url("../../assets/images/fastest-finger/board-bg.jpg") center / 1600px auto;
 }
 
 .emblems {
