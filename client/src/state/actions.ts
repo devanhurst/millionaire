@@ -72,6 +72,7 @@ export function fireNextQuestion() {
     draft.presentation.rules = defaultRulesState();
     draft.presentation.moneyStrap = false;
     draft.presentation.valueShown = false;
+    draft.presentation.lifelinesShown = false;
     draft.presentation.totalPrize = null;
     draft.presentation.millionaire = false;
   });
@@ -151,6 +152,7 @@ export function killQuestion() {
     draft.askTheAudience = defaultAskTheAudienceState();
     draft.presentation.moneyStrap = false;
     draft.presentation.valueShown = false;
+    draft.presentation.lifelinesShown = false;
     draft.presentation.totalPrize = null;
     draft.presentation.millionaire = false;
   });
@@ -161,6 +163,16 @@ export function toggleQuestionValue() {
   if (!question || answerRevealed || walkedAway) return;
   mutate((draft) => {
     draft.presentation.valueShown = !draft.presentation.valueShown;
+  });
+}
+
+// The lifelines the contestant has left, over the answers. Anything that needs
+// the answers seen (locking one in, a lifeline, the reveal) also dismisses it.
+export function toggleLifelinesShown() {
+  const { question, answerRevealed, lockedAnswer, walkedAway } = state.question;
+  if (!question || answerRevealed || lockedAnswer || walkedAway) return;
+  mutate((draft) => {
+    draft.presentation.lifelinesShown = !draft.presentation.lifelinesShown;
   });
 }
 
@@ -188,6 +200,7 @@ export function lockAnswer(letter: OptionLetter) {
   if (state.question.answerRevealed) return;
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
+    draft.presentation.lifelinesShown = false;
   });
   // After walking away the host can still sample the guess, in silence.
   if (state.question.walkedAway) return;
@@ -218,6 +231,7 @@ export function walkAway() {
   mutate((draft) => {
     draft.question.walkedAway = true;
     draft.presentation.valueShown = false;
+    draft.presentation.lifelinesShown = false;
     draft.presentation.lights = "up";
   });
   sfx({ action: "fade", ms: WALK_AWAY_FADE_MS });
@@ -257,6 +271,7 @@ export function revealCorrectAnswer() {
   mutate((draft) => {
     draft.question.answerRevealed = true;
     draft.presentation.valueShown = false;
+    draft.presentation.lifelinesShown = false;
     // Nothing locked in is a walk-away, even without the Walk away button.
     if (walked) draft.question.walkedAway = true;
     // Round 1's lights go down on question 1 and stay down through its correct
@@ -314,6 +329,7 @@ export function useFiftyFifty() {
     };
     draft.game.lifelines["fifty-fifty"] = false;
     draft.question.lifelinesUsed.push("fifty-fifty");
+    draft.presentation.lifelinesShown = false;
   });
   sfx({ action: "sting", cue: "lifelines:fifty-fifty" });
 }
@@ -323,6 +339,7 @@ export function usePhoneAFriend() {
     draft.game.lifelines["phone-a-friend"] = false;
     draft.question.lifelinesUsed.push("phone-a-friend");
     draft.presentation.valueShown = false;
+    draft.presentation.lifelinesShown = false;
     // A fresh call, even if the lifeline was given back after an earlier one.
     draft.presentation.phoneAFriend = { startedAt: null, endedEarly: false };
   });
@@ -334,6 +351,7 @@ export function useAskTheAudience() {
     draft.game.lifelines["ask-the-audience"] = false;
     draft.question.lifelinesUsed.push("ask-the-audience");
     draft.presentation.valueShown = false;
+    draft.presentation.lifelinesShown = false;
     draft.askTheAudience.roomCodeRevealed = true;
     // The house lights go on: the lights-up animation plays and the dimming
     // lifts, until the results are revealed.

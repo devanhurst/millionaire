@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, revealResults, toggleLifeline, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
+import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
 import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
@@ -41,6 +41,22 @@ describe("the next step through a game", () => {
     expect(nextStep.value.label).toBe("Clear the money strap");
     run();
     expect(nextStep.value.label).toBe("Fire question 2");
+  });
+
+  it("shows the lifelines over the answers until they need to be seen", () => {
+    toggleLifelinesShown();
+    expect(state.presentation.lifelinesShown).toBe(false); // no question up
+    run(); // lights down
+    run(); // fire
+    const dismissals = [toggleLifelinesShown, useFiftyFifty, useAskTheAudience, () => lockAnswer("A")];
+    for (const dismiss of dismissals) {
+      toggleLifelinesShown();
+      expect(state.presentation.lifelinesShown).toBe(true);
+      dismiss();
+      expect(state.presentation.lifelinesShown).toBe(false);
+    }
+    toggleLifelinesShown();
+    expect(state.presentation.lifelinesShown).toBe(false); // an answer is locked in
   });
 
   describe("round 1's lights", () => {
