@@ -81,6 +81,10 @@ The rest is a click away:
   Ask the Audience then open their own controls in place: the clock, and live
   votes with a manual fallback for when the audience room isn't open. The
   clock's controls close once the call is over, ended early or out of time.
+- **Show lifelines** (above the question) slides a lozenge in over the answers
+  on the game graphic, with the lifelines still available and the used ones
+  crossed out. **Hide lifelines** slides it out, as does locking in an answer,
+  playing a lifeline or walking away.
 - **Walk away** fades the music out. The big button then reveals the correct
   answer, with no sound. After that reveal, or a wrong answer's, the next step
   replaces the question with the **TOTAL PRIZE MONEY** strap: everything banked

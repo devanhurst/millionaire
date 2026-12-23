@@ -56,6 +56,7 @@ export const defaultPresentationState = (): PresentationState => ({
   lightsInstant: false,
   moneyStrap: false,
   valueShown: false,
+  lifelinesShown: false,
   totalPrize: null,
   millionaire: false,
   moneyTreeVisible: true,

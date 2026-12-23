@@ -6,6 +6,7 @@ import QuestionStrap from "./QuestionStrap.vue";
 import MoneyStrap from "./MoneyStrap.vue";
 import TotalPrizeStrap from "./TotalPrizeStrap.vue";
 import ValueLozenge from "./ValueLozenge.vue";
+import LifelinesLozenge from "./LifelinesLozenge.vue";
 import MillionaireStrap from "./MillionaireStrap.vue";
 import PhoneAFriend from "../PhoneAFriend.vue";
 import AskTheAudience from "../AskTheAudience.vue";
@@ -47,6 +48,14 @@ const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0
         !!state.question.question &&
         !state.question.answerRevealed &&
         !state.question.walkedAway &&
+        state.fastestFinger.phase === 'idle'
+      "
+    />
+    <LifelinesLozenge
+      :lifelines="state.game.lifelines"
+      :shown="
+        state.presentation.lifelinesShown &&
+        !!state.question.question &&
         state.fastestFinger.phase === 'idle'
       "
     />

@@ -9,6 +9,7 @@ import {
   lockAnswer,
   toggleAnswerVisibility,
   unlockAnswer,
+  toggleLifelinesShown,
   toggleQuestionValue,
   walkAway,
 } from "@/state/actions";
@@ -16,6 +17,7 @@ import {
   alternateStep,
   answersLockable,
   lifelineUsedThisQuestion,
+  lifelinesPlayable,
   nextStep,
   rulesActive,
 } from "./useShowFlow";
@@ -110,6 +112,17 @@ const answerNoteShown = computed(
           </UBadge>
         </div>
         <div class="flex items-center gap-1">
+          <UButton
+            v-if="lifelinesPlayable"
+            color="neutral"
+            :variant="state.presentation.lifelinesShown ? 'soft' : 'ghost'"
+            icon="i-lucide-life-buoy"
+            :label="state.presentation.lifelinesShown ? t('stage.hideLifelines') : t('stage.showLifelines')"
+            :title="t('stage.lifelinesHint')"
+            :aria-pressed="state.presentation.lifelinesShown"
+            data-testid="toggle-lifelines"
+            @click="toggleLifelinesShown()"
+          />
           <UButton
             v-if="current && !question.answerRevealed && !question.walkedAway"
             color="neutral"
