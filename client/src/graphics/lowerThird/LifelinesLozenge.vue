@@ -12,7 +12,7 @@ const LIFELINES: Lifeline[] = ["fifty-fifty", "phone-a-friend", "ask-the-audienc
 
 // From its place to just off either edge of the 1920px frame, and how long that takes.
 const TRAVEL = 1650;
-const TRAVEL_MS = 800;
+const TRAVEL_MS = 500;
 const PIXELS_PER_MS = TRAVEL / TRAVEL_MS;
 
 // Animated by hand rather than with a CSS transition, whose fixed duration
