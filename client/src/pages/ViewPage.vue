@@ -123,7 +123,94 @@ if (!remote) startLocalView();
 }
 
 .stage.studio {
-  background: url("../assets/images/studio/bg.webp") center / cover;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse 68% 72% at 50% 54%,
+    #0925ba 0%,
+    #051888 28%,
+    #020b4a 54%,
+    #01031b 78%,
+    #000000 100%
+  );
+}
+
+.stage.studio::before,
+.stage.studio::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Soft dense starburst rays matching the classic blue studio backdrop */
+.stage.studio::before {
+  background:
+    repeating-conic-gradient(
+      from 2deg at 50% 54%,
+      rgba(34, 82, 255, 0.14) 0deg 2.5deg,
+      transparent 5deg 9.5deg,
+      rgba(20, 62, 240, 0.1) 12deg 14.5deg,
+      transparent 17deg 23deg
+    ),
+    repeating-conic-gradient(
+      from 7deg at 50% 54%,
+      rgba(28, 74, 255, 0.13) 0deg 1.8deg,
+      transparent 4deg 7.8deg,
+      rgba(40, 92, 255, 0.09) 10deg 12deg,
+      transparent 14.5deg 19deg
+    );
+  mask-image: radial-gradient(
+    ellipse 74% 78% at 50% 54%,
+    rgba(0, 0, 0, 0.12) 0%,
+    #000 22%,
+    rgba(0, 0, 0, 0.5) 60%,
+    transparent 94%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 74% 78% at 50% 54%,
+    rgba(0, 0, 0, 0.12) 0%,
+    #000 22%,
+    rgba(0, 0, 0, 0.5) 60%,
+    transparent 94%
+  );
+  mix-blend-mode: screen;
+  filter: blur(4px);
+}
+
+/* Broader uneven rays to break up the repeating pattern */
+.stage.studio::after {
+  background:
+    repeating-conic-gradient(
+      from 13deg at 50% 54%,
+      rgba(30, 78, 255, 0.14) 0deg 4deg,
+      transparent 8deg 21deg,
+      rgba(24, 68, 245, 0.11) 26deg 31deg,
+      transparent 36deg 47deg
+    ),
+    repeating-conic-gradient(
+      from 41deg at 50% 54%,
+      rgba(44, 96, 255, 0.12) 0deg 3deg,
+      transparent 7deg 17deg,
+      rgba(18, 58, 235, 0.1) 21deg 27deg,
+      transparent 32deg 43deg
+    );
+  mask-image: radial-gradient(
+    ellipse 70% 74% at 50% 54%,
+    rgba(0, 0, 0, 0.1) 0%,
+    #000 20%,
+    rgba(0, 0, 0, 0.45) 58%,
+    transparent 92%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 70% 74% at 50% 54%,
+    rgba(0, 0, 0, 0.1) 0%,
+    #000 20%,
+    rgba(0, 0, 0, 0.45) 58%,
+    transparent 92%
+  );
+  mix-blend-mode: screen;
+  filter: blur(10px);
 }
 
 .connecting {
