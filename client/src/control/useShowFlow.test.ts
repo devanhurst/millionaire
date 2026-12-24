@@ -353,11 +353,13 @@ describe("the next step through a game", () => {
     expect(state.settings.currencySymbol).toBe("€");
   });
 
-  it("sanitizes the winning strap title to uppercase alphanumeric and keeps it through a new game", () => {
-    setMillionaireTitle("champ-2026!");
-    expect(state.settings.millionaireTitle).toBe("CHAMP2026");
+  it("sanitizes the winning strap title to uppercase, blocks emoji, caps at 14 characters, and keeps it through a new game", () => {
+    setMillionaireTitle("café🎉 champ!");
+    expect(state.settings.millionaireTitle).toBe("CAFÉ CHAMP!");
+    setMillionaireTitle("über champion 2026!!");
+    expect(state.settings.millionaireTitle).toBe("ÜBER CHAMPION ");
     newGame();
-    expect(state.settings.millionaireTitle).toBe("CHAMP2026");
+    expect(state.settings.millionaireTitle).toBe("ÜBER CHAMPION ");
   });
 
   describe("Ask the Audience and the lights", () => {

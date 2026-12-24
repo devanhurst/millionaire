@@ -190,7 +190,7 @@ export interface FastestFingerState {
 export interface SettingsState {
   // Written before every value, as the host typed it, e.g. "$" or "£".
   currencySymbol: string;
-  // Custom word shown on the top-prize strap (uppercase alphanumeric only; empty uses the default).
+  // Custom word shown on the top-prize strap (uppercase, no emoji, max 14 chars; empty uses the default).
   millionaireTitle: string;
   // Master volume, 0–1, for every screen that plays sound, local or remote.
   volume: number;

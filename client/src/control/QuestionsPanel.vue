@@ -13,7 +13,7 @@ import {
   setMillionaireTitle,
   updateQuestion,
 } from "@/state/actions";
-import { DEFAULT_MILLIONAIRE_TITLE } from "@/state/defaults";
+import { DEFAULT_MILLIONAIRE_TITLE, MAX_MILLIONAIRE_TITLE_LENGTH } from "@/state/defaults";
 import { formatMoney } from "@/lib/money";
 import { questionsFromCsv, questionsToCsv } from "@/lib/loadCsv";
 import { sampleStacks } from "@/lib/questionStacks";
@@ -126,6 +126,7 @@ function onMillionaireTitleInput(event: Event) {
         <UInput
           :model-value="state.settings.millionaireTitle"
           :placeholder="DEFAULT_MILLIONAIRE_TITLE"
+          :maxlength="MAX_MILLIONAIRE_TITLE_LENGTH"
           icon="i-lucide-type"
           class="w-full"
           :ui="{ base: 'uppercase' }"

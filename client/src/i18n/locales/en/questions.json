@@ -11,7 +11,7 @@
     "currencyHint": "Written before every value, exactly as typed. Changing it relabels every value, everywhere, straight away; the values themselves stay as they are.",
     "currencyExample": "e.g. {example}",
     "millionaireTitle": "Winning strap title",
-    "millionaireTitleHint": "Shown beneath the contestant's name on the top-prize strap. Uppercase letters and numbers only; leave blank for MILLIONAIRE.",
+    "millionaireTitleHint": "Shown beneath the contestant's name on the top-prize strap. Up to 14 characters, uppercase, no emoji; leave blank for MILLIONAIRE.",
     "format": "Format",
     "formatHint": "15 questions: safety nets on 5 and 10. 12 questions: safety nets on 2 and 7. Switching starts a new game. Going to 12 removes questions 2–4; going to 15 adds three blank questions after question 1 to fill in.",
     "loadWarning": "Loading a stack starts a new game: progress, lifelines and the current question are reset.",
