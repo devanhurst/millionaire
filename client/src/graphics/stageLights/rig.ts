@@ -25,8 +25,9 @@ export interface Lamp {
   // Where on the swing (0 = pointing up, 1 = on the floor) the beam faces the
   // camera and the lamp's starburst is at its biggest.
   flareAt: number;
-  // Where the beam rests on the floor once the lights are down, in stage
-  // pixels: straight below the lamp.
+  // What the beam aims at once the lights are down, in stage pixels: straight
+  // below the lamp. `y` is the floor's height; the beam tilts back as it falls,
+  // so it lands (and throws its pool) a little further in and up the frame.
   floor: { x: number; y: number };
 }
 
