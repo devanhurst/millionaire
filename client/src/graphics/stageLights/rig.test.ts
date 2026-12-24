@@ -28,6 +28,11 @@ import {
   ease,
   flareScale,
   floorLevel,
+  FORWARD_BLEND_S,
+  FORWARD_FLARE,
+  FORWARD_PROGRESS,
+  forwardFlareScale,
+  forwardSpin,
   lampDirection,
   lampLean,
   lampLevel,
@@ -501,5 +506,85 @@ describe("stepLights", () => {
     expect(state.progress).toBeGreaterThan(0);
     expect(state.progress).toBeLessThan(1);
     expect(state.appear).toBe(1);
+  });
+
+  it("swings up from the floor to forward-spin, rotates, and lifts out to up", () => {
+    // Fastest Finger: down on the floor, then forward-spin for the timer, then up.
+    let state = run(initialLights(), "fastest-finger", DURATION_S + 0.1);
+    expect(state.progress).toBe(1);
+    expect(state.forward).toBe(0);
+    expect(state.spin).toBe(0);
+
+    state = run(state, "forward-spin", DURATION_S);
+    expect(state.progress).toBeCloseTo(FORWARD_PROGRESS, 5);
+    expect(state.forward).toBe(1);
+    expect(state.spin).toBe(1);
+    expect(state.spinAngle).toBeGreaterThan(0);
+
+    state = run(state, "up", DURATION_S);
+    expect(state.progress).toBe(0);
+    expect(state.forward).toBe(0);
+    expect(state.spin).toBe(0);
+    expect(state.spinAngle).toBe(0);
+  });
+
+  it("holds horizontal without spinning on forward, spins on forward-spin, then swings smoothly back to round-2", () => {
+    // Ask the Audience in round-2: floor -> horizontal steady -> spinning -> back down to floor.
+    let state = run(initialLights(), "round-2", DURATION_S + 0.1);
+    expect(state.progress).toBe(1);
+
+    state = run(state, "forward", DURATION_S);
+    expect(state.progress).toBeCloseTo(FORWARD_PROGRESS, 5);
+    expect(state.forward).toBe(1);
+    expect(state.spin).toBe(0);
+    expect(state.spinAngle).toBe(0);
+
+    state = run(state, "forward-spin", 1.5);
+    expect(state.spin).toBe(1);
+    expect(state.spinAngle).toBeGreaterThan(0.8);
+
+    // Returning to round-2 moves the same rig straight down from FORWARD_PROGRESS to 1.
+    const mid = run(state, "round-2", 0.5);
+    expect(mid.progress).toBeGreaterThan(FORWARD_PROGRESS);
+    expect(mid.progress).toBeLessThan(1);
+    expect(mid.appear).toBe(1);
+
+    const settled = run(mid, "round-2", DURATION_S);
+    expect(settled.progress).toBe(1);
+    expect(settled.forward).toBe(0);
+    expect(settled.spin).toBe(0);
+  });
+});
+
+describe("forward mode", () => {
+  it("aims all four lamps horizontally forward at FORWARD_PROGRESS without pivoting", () => {
+    const swung = swing(FORWARD_PROGRESS);
+    for (const lamp of LAMPS) {
+      const [x, y, z] = lampDirection(lamp, swung);
+      expect(Math.abs(x)).toBeLessThan(0.05);
+      expect(Math.abs(y)).toBeLessThan(0.15);
+      expect(z).toBeGreaterThan(0.95);
+    }
+  });
+
+  it("matches the ordinary swing when forward and spin are 0", () => {
+    for (const [index, lamp] of LAMPS.entries()) {
+      expect(forwardSpin(lamp, index, 0)).toBe(0);
+      expect(forwardFlareScale(lamp, 0.7, 0)).toBe(flareScale(lamp, 0.7));
+    }
+  });
+
+  it("spins the beam cones symmetrically and uses a restrained flare across all four lamps", () => {
+    const swung = swing(FORWARD_PROGRESS);
+    expect(forwardSpin(LAMPS[0], 0, 2)).toBeCloseTo(-forwardSpin(LAMPS[3], 3, 2), 6);
+    expect(forwardSpin(LAMPS[1], 1, 2)).toBeCloseTo(-forwardSpin(LAMPS[2], 2, 2), 6);
+    expect(Math.abs(forwardSpin(LAMPS[0], 0, 2))).toBeGreaterThan(1);
+
+    for (const lamp of LAMPS) {
+      expect(forwardFlareScale(lamp, swung, 1)).toBeCloseTo(FORWARD_FLARE, 6);
+    }
+    expect(FORWARD_FLARE).toBeGreaterThan(0.8);
+    expect(FORWARD_FLARE).toBeLessThan(1.1);
+    expect(FORWARD_BLEND_S).toBeGreaterThan(0);
   });
 });

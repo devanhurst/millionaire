@@ -2,6 +2,8 @@ import {
   CAMERA_DISTANCE,
   flareScale,
   floorLevel,
+  forwardFlareScale,
+  forwardSpin,
   hazeLevel,
   lampDirection,
   lampLevel,
@@ -401,7 +403,7 @@ export async function createStageLights(
     last = now;
     const input = read();
     state = stepLights(state, input.lights, dt, !!input.instant);
-    const { progress, finale } = state;
+    const { progress, forward, spinAngle, finale } = state;
     // With the lights up there is nothing to draw, so don't.
     const idle = progress === 0 && finale === null;
     canvas.style.visibility = idle ? "hidden" : "visible";
@@ -411,17 +413,19 @@ export async function createStageLights(
     haze.material.uniforms.uLevel.value = hazeLevel(progress);
     floor.material.uniforms.uLevel.value = floorLevel(progress);
 
-    for (const item of lamps) {
+    for (const [index, item] of lamps.entries()) {
       const level = lampLevel(progress);
       const visible = level > 0;
       item.cone.visible = item.pool.visible = item.flare.visible = visible;
       if (!visible) continue;
       const swung = swing(progress);
       landBeam(item, lampDirection(item.lamp, swung));
-      item.material.uniforms.uGain.value = level;
+      const spin = forwardSpin(item.lamp, index, spinAngle);
+      if (spin !== 0) item.cone.rotateY(spin);
+      item.material.uniforms.uGain.value = level * (1 + 0.15 * forward);
       item.poolMat.uniforms.uGain.value = level * poolLevel(swung) * 1.7;
 
-      const size = 230 * flareScale(item.lamp, swung) * (0.4 + 0.6 * level);
+      const size = 230 * forwardFlareScale(item.lamp, swung, forward) * (0.4 + 0.6 * level);
       item.flare.scale.set(size, size, 1);
       item.flareMat.uniforms.uGain.value = level;
     }

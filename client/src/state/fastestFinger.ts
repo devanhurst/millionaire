@@ -4,7 +4,7 @@ import { OPTION_LETTERS } from "@/types";
 import { newId } from "@/lib/ids";
 import { FASTEST_FINGER_TIMING, outcome, standings, sweepMs } from "@/lib/fastestFinger";
 import { defaultFastestFingerRound } from "./defaults";
-import { emit, mutate, state } from "./store";
+import { mutate, state } from "./store";
 import { sfx } from "./actions";
 
 // Sound cues of the round, mapped to files in lib/soundCues.ts.
@@ -13,7 +13,7 @@ export const FASTEST_FINGER_CUES = {
   rules: "fastest-finger:rules",
   // Plays once as the lights go down and the question goes up.
   question: "fastest-finger:question",
-  // Three stabs, each with a pulse of the lights, before the answers appear.
+  // Three stabs as the lights swing forward, before the answers appear.
   beats: "fastest-finger:three-beats",
   // While the contestants answer. Plays once, ending with the time.
   think: "fastest-finger:think",
@@ -40,8 +40,6 @@ function clearTimers() {
   questionComing = false;
 }
 const later = (ms: number, run: () => void) => timers.push(setTimeout(run, ms));
-
-const pulseLights = () => emit({ type: "lights-pulse" });
 
 // Whether a round is under way, from the rules on.
 export const fastestFingerActive = () => ff().phase !== "idle";
@@ -190,17 +188,18 @@ export function showFastestFingerQuestion() {
   });
 }
 
-// 3. Three beats, a pulse of the lights on each, then the answers appear, the
-// keypads open and the think music starts.
+// 3. Three beats as the lights swing forward towards the viewer, then the
+// answers appear, the keypads open and the think music starts.
 export function startFastestFingerAnswers() {
   if (ff().phase !== "question" || ff().beatsStartedAt) return;
   const roundId = ff().roundId;
   const stillOn = () => ff().roundId === roundId;
   mutate((draft) => {
     draft.fastestFinger.beatsStartedAt = Date.now();
+    draft.presentation.lights = "forward-spin";
+    draft.presentation.lightsInstant = false;
   });
   sfx({ action: "play", cue: FASTEST_FINGER_CUES.beats });
-  for (const at of FASTEST_FINGER_TIMING.beatsMs) later(at, () => stillOn() && pulseLights());
   later(FASTEST_FINGER_TIMING.answersAtMs, () => {
     if (!stillOn()) return;
     mutate((draft) => {
@@ -212,15 +211,21 @@ export function startFastestFingerAnswers() {
   });
 }
 
-// 4. Time's up: the lights pulse once and the question goes. Closing early
+// 4. Time's up: the lights come back up and the question goes. Closing early
 // replaces the think music with its closing sting, which otherwise ends with the time.
 export function closeFastestFingerAnswers({ early = true } = {}) {
   if (ff().phase !== "answering") return;
   clearTimers();
   mutate((draft) => {
     draft.fastestFinger.phase = "closed";
+    if (
+      draft.presentation.lights === "forward" ||
+      draft.presentation.lights === "forward-spin" ||
+      draft.presentation.lights === "fastest-finger"
+    ) {
+      draft.presentation.lights = "up";
+    }
   });
-  pulseLights();
   if (early) sfx({ action: "play", cue: FASTEST_FINGER_CUES.thinkSting });
 }
 
@@ -333,6 +338,12 @@ function endRound(winner: string | null) {
     }
     if (played) round.questionIndex = Math.min(round.questionIndex + 1, round.questions.length);
     Object.assign(round, defaultFastestFingerRound());
-    if (draft.presentation.lights === "fastest-finger") draft.presentation.lights = "up";
+    if (
+      draft.presentation.lights === "fastest-finger" ||
+      draft.presentation.lights === "forward" ||
+      draft.presentation.lights === "forward-spin"
+    ) {
+      draft.presentation.lights = "up";
+    }
   });
 }

@@ -36,7 +36,6 @@ describe("a round of Fastest Finger", () => {
   afterEach(() => vi.useRealTimers());
 
   const cues = () => events.flatMap((event) => (event.type === "sfx" && "cue" in event && event.cue ? [event.cue] : []));
-  const pulses = () => events.filter((event) => event.type === "lights-pulse").length;
 
   it("admits newcomers while auto-admit is on, and only then", () => {
     expect(state.fastestFinger.contestants).toEqual(["ann", "ben", "cal"]);
@@ -68,9 +67,10 @@ describe("a round of Fastest Finger", () => {
 
     run();
     expect(label()).toBe("Here come the answers…");
+    expect(state.presentation.lights).toBe("forward-spin");
     await vi.advanceTimersByTimeAsync(FASTEST_FINGER_TIMING.answersAtMs);
-    expect(pulses()).toBe(3);
     expect(state.fastestFinger.phase).toBe("answering");
+    expect(state.presentation.lights).toBe("forward-spin");
     expect(cues()).toContain("fastest-finger:think");
 
     const { roundId } = state.fastestFinger;
@@ -83,7 +83,7 @@ describe("a round of Fastest Finger", () => {
 
     await vi.advanceTimersByTimeAsync(state.fastestFinger.timeLimit * 1000);
     expect(state.fastestFinger.phase).toBe("closed");
-    expect(pulses()).toBe(4);
+    expect(state.presentation.lights).toBe("up");
 
     expect(label()).toBe("Bring in the order");
     run();
