@@ -18,7 +18,10 @@ import {
   ringFacing,
   ringHead,
   ringLevel,
+  sideDirection,
   sideFlare,
+  SIDE_SLANT,
+  CAMERA_DISTANCE,
   sideProgress,
   SIDE_LAMPS,
   stepLights,
@@ -395,6 +398,33 @@ describe("the final five questions' lights down", () => {
     expect(sideFlare(0)).toBeGreaterThan(sideFlare(FINALE_DURATION_S));
     // Modest sources, well short of the ordinary lamps' starbursts.
     expect(sideFlare(0)).toBeLessThan(0.7);
+  });
+});
+
+describe("the blue side lights' sweep", () => {
+  it("stays on one line down the picture, almost straight, slanting outwards", () => {
+    for (const lamp of SIDE_LAMPS) {
+      const x0 = lamp.x - STAGE_WIDTH / 2;
+      const y0 = STAGE_HEIGHT / 2 - lamp.y;
+      for (let swung = 0; swung <= 1; swung += 0.05) {
+        const [dx, dy, dz] = sideDirection(lamp, swung);
+        expect(Math.hypot(dx, dy, dz)).toBeCloseTo(1, 6);
+        // A point along the beam, as the camera sees it.
+        const along = 600;
+        const scale = CAMERA_DISTANCE / (CAMERA_DISTANCE - along * dz);
+        const across = (x0 + along * dx) * scale - x0;
+        expect(Math.abs(across)).toBeLessThan(80);
+        // Down the picture is outwards.
+        if (swung === 0) expect((y0 + along * dy) * scale).toBeGreaterThan(y0);
+      }
+      const [dx, dy] = sideDirection(lamp, 1);
+      expect(dy).toBeLessThan(-0.8);
+      expect(Math.sign(dx)).toBe(Math.sign(x0));
+    }
+    const [left, right] = SIDE_LAMPS.map((lamp) => sideDirection(lamp, 0.6));
+    expect(left[0]).toBeCloseTo(-right[0], 6);
+    expect(left[1]).toBeCloseTo(right[1], 6);
+    expect(SIDE_SLANT).toBeLessThan(0.2);
   });
 });
 
