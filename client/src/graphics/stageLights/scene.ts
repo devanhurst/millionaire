@@ -299,8 +299,8 @@ export async function createStageLights(
     }
     return { cone, pool, flare, material, poolMat, flareMat };
   };
-  // Where a ring beam lands on the floor: a clearly round disc, a little
-  // diffuse at its edge (not a gobo pool: it has no pattern).
+  // Where a ring beam lands on the floor: a clear-edged spot, a little diffuse
+  // at its edge (not a gobo pool: it has no pattern).
   const discMaterial = additive(
     { uColour: { value: new THREE.Vector3(...WHITE) }, uGain: { value: 0 } },
     flatVertex,
@@ -445,13 +445,14 @@ export async function createStageLights(
       item.cone.scale.set(90, length, 90);
       item.material.uniforms.uGain.value = beamLevel * 0.35;
       if (lands) {
-        // It shows as the beam comes down to the floor, and travels in with it to
-        // the one point they all meet at, where the overlap is kept in check.
+        // It shows as the beam comes down to the floor, and travels in with it,
+        // fading with it as they begin to overlap.
         const arrive = smoothstep(2600, 1500, length);
         item.disc.visible = true;
         item.disc.position.copy(hit);
-        item.disc.scale.set(190, 190, 1);
-        item.disc.material.uniforms.uGain.value = beamLevel * arrive * 0.3 * (0.03 + 0.97 * spread ** 2);
+        // Lying on the floor: foreshortened just as the gobo pools are.
+        item.disc.scale.set(150, 86, 1);
+        item.disc.material.uniforms.uGain.value = beamLevel * arrive * 0.3;
       }
     }
     // The blue side lights sweep like the ordinary lamps, finishing as the
