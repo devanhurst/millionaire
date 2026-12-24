@@ -48,7 +48,7 @@ defineProps<{ value: string; shown: boolean }>();
 .line {
   width: 340px;
   height: 4px;
-  background: #338cd3;
+  background: #4a9bd9;
 }
 
 /* The points reach 0.45 of the height each side; the text sits between. */

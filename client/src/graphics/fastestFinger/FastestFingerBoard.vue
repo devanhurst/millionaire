@@ -121,7 +121,7 @@ const lozengeWidth = computed(() => Math.min(1070, 1700 / layout.value.columns -
 
 /* A line runs the width of the frame through each row, as under every lozenge. */
 .line {
-  background: linear-gradient(#0000 calc(50% - 2.5px), #338cd3 0 calc(50% + 2.5px), #0000 0);
+  background: linear-gradient(#0000 calc(50% - 2.5px), #4a9bd9 0 calc(50% + 2.5px), #0000 0);
 }
 
 /* Every column is as tall as the longest, so its rows sit on the lines. */
