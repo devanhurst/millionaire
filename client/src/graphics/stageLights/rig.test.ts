@@ -158,8 +158,10 @@ describe("lamps", () => {
       expect(floorZ).toBeLessThan(0);
       // Pitch only ever goes one way, and so passes the camera on the way.
       let last = Infinity;
+      let prevX = lampDirection(lamp, 0)[0];
       let faced = false;
       const lean = lampLean(lamp);
+      const side = Math.sign(lamp.x - STAGE_WIDTH / 2);
       for (let swung = 0; swung <= 1; swung += 0.02) {
         const pitch = lampPitch(lamp, swung);
         expect(pitch).toBeLessThanOrEqual(last + 1e-9);
@@ -167,7 +169,12 @@ describe("lamps", () => {
         if (pitch > 0) faced = true;
         const direction = lampDirection(lamp, swung);
         // Upward and forward poses never lean sideways; always a unit vector.
-        if (direction[2] >= 0) expect(direction[0]).toBeCloseTo(lean, 10);
+        if (swung <= 0.45) expect(direction[0]).toBeCloseTo(lean, 10);
+        // Lateral blend to the floor angle is monotonic and free of sudden jerks.
+        const stepX = (direction[0] - prevX) * side;
+        expect(stepX).toBeGreaterThanOrEqual(-1e-6);
+        expect(stepX).toBeLessThan(0.015);
+        prevX = direction[0];
         expect(Math.hypot(...direction)).toBeCloseTo(1, 5);
       }
       expect(faced).toBe(true);
