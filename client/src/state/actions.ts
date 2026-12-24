@@ -353,12 +353,17 @@ export function useAskTheAudience() {
     draft.presentation.valueShown = false;
     draft.presentation.lifelinesShown = false;
     draft.askTheAudience.roomCodeRevealed = true;
-    // The house lights go on: the lights-up animation plays and the dimming
-    // lifts, until the results are revealed.
-    if (draft.presentation.lights !== "up" && draft.presentation.lights !== "forward") {
+    // Swing the lights to horizontal pointing forward (not spinning yet) until
+    // voting opens; remember where they were so revealResults can return them.
+    if (
+      draft.presentation.lights !== "up" &&
+      draft.presentation.lights !== "forward" &&
+      draft.presentation.lights !== "forward-spin"
+    ) {
       draft.askTheAudience.lightsRestore = draft.presentation.lights;
     }
-    draft.presentation.lights = "up";
+    draft.presentation.lights = "forward";
+    draft.presentation.lightsInstant = false;
   });
   sfx({ action: "play", cue: "lifelines:ask-the-audience:prelude" });
 }
@@ -373,7 +378,7 @@ export function startVoting() {
       graphRevealed: true,
       resultsRevealed: false,
     });
-    draft.presentation.lights = "forward";
+    draft.presentation.lights = "forward-spin";
     draft.presentation.lightsInstant = false;
   });
   setTimeout(
@@ -436,13 +441,18 @@ export function revealResults(manualCounts?: Record<OptionLetter, number>) {
     ata.results = voteShares(manualCounts ?? tallyVotes(ata.votes));
     ata.resultsRevealed = true;
     ata.roomCodeRevealed = false;
-    // The lights fade back in where they were, with no animation to get there.
+    // Rounds 1–2 share the same four lamps, so they swing straight back down
+    // into position; round 3 uses the finale rig, so it fades back in at rest.
     if (ata.lightsRestore) {
       draft.presentation.lights = ata.lightsRestore;
-      draft.presentation.lightsInstant = true;
+      draft.presentation.lightsInstant = ata.lightsRestore === "round-3";
       ata.lightsRestore = null;
-    } else if (draft.presentation.lights === "forward") {
+    } else if (
+      draft.presentation.lights === "forward" ||
+      draft.presentation.lights === "forward-spin"
+    ) {
       draft.presentation.lights = "up";
+      draft.presentation.lightsInstant = false;
     }
   });
   sfx({ action: "resume-bed", cue: "lifelines:ask-the-audience:reveal" });

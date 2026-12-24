@@ -196,7 +196,7 @@ export function startFastestFingerAnswers() {
   const stillOn = () => ff().roundId === roundId;
   mutate((draft) => {
     draft.fastestFinger.beatsStartedAt = Date.now();
-    draft.presentation.lights = "forward";
+    draft.presentation.lights = "forward-spin";
     draft.presentation.lightsInstant = false;
   });
   sfx({ action: "play", cue: FASTEST_FINGER_CUES.beats });
@@ -218,7 +218,11 @@ export function closeFastestFingerAnswers({ early = true } = {}) {
   clearTimers();
   mutate((draft) => {
     draft.fastestFinger.phase = "closed";
-    if (draft.presentation.lights === "forward" || draft.presentation.lights === "fastest-finger") {
+    if (
+      draft.presentation.lights === "forward" ||
+      draft.presentation.lights === "forward-spin" ||
+      draft.presentation.lights === "fastest-finger"
+    ) {
       draft.presentation.lights = "up";
     }
   });
@@ -334,7 +338,11 @@ function endRound(winner: string | null) {
     }
     if (played) round.questionIndex = Math.min(round.questionIndex + 1, round.questions.length);
     Object.assign(round, defaultFastestFingerRound());
-    if (draft.presentation.lights === "fastest-finger" || draft.presentation.lights === "forward") {
+    if (
+      draft.presentation.lights === "fastest-finger" ||
+      draft.presentation.lights === "forward" ||
+      draft.presentation.lights === "forward-spin"
+    ) {
       draft.presentation.lights = "up";
     }
   });

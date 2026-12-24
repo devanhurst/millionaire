@@ -67,10 +67,10 @@ describe("a round of Fastest Finger", () => {
 
     run();
     expect(label()).toBe("Here come the answers…");
-    expect(state.presentation.lights).toBe("forward");
+    expect(state.presentation.lights).toBe("forward-spin");
     await vi.advanceTimersByTimeAsync(FASTEST_FINGER_TIMING.answersAtMs);
     expect(state.fastestFinger.phase).toBe("answering");
-    expect(state.presentation.lights).toBe("forward");
+    expect(state.presentation.lights).toBe("forward-spin");
     expect(cues()).toContain("fastest-finger:think");
 
     const { roundId } = state.fastestFinger;

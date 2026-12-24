@@ -63,7 +63,7 @@ export interface RulesState {
   safeHaven: number | null;
 }
 
-export type LightState = "up" | "forward" | "fastest-finger" | "round-1" | "round-2" | "round-3";
+export type LightState = "up" | "forward" | "forward-spin" | "fastest-finger" | "round-1" | "round-2" | "round-3";
 
 // Timestamps here are on the clock of the tab that wrote them; views shift
 // them by the offset measured on each snapshot (see store.ts).

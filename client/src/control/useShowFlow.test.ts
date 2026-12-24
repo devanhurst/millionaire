@@ -354,28 +354,36 @@ describe("the next step through a game", () => {
   });
 
   describe("Ask the Audience and the lights", () => {
-    it("puts the house lights on, then fades them back in where they were once the results are revealed", () => {
+    it("brings the lights horizontal, spins while voting, and moves the same rig back down on reveal", () => {
       state.presentation.lights = "round-2";
       run();
       useAskTheAudience();
-      expect(state.presentation.lights).toBe("up");
+      expect(state.presentation.lights).toBe("forward");
+      expect(state.presentation.lightsInstant).toBe(false);
+      startVoting();
+      expect(state.presentation.lights).toBe("forward-spin");
+      expect(state.presentation.lightsInstant).toBe(false);
       revealResults({ A: 1, B: 2, C: 3, D: 4 });
       expect(state.presentation.lights).toBe("round-2");
-      expect(state.presentation.lightsInstant).toBe(true);
+      expect(state.presentation.lightsInstant).toBe(false);
       expect(state.askTheAudience.lightsRestore).toBeNull();
     });
 
-    it("brings back the final five's lights too", () => {
+    it("brings back the final five's lights at rest with instant fade-in", () => {
       state.presentation.lights = "round-3";
       run();
       useAskTheAudience();
-      expect(state.presentation.lights).toBe("up");
+      expect(state.presentation.lights).toBe("forward");
       revealResults({ A: 1, B: 2, C: 3, D: 4 });
       expect(state.presentation.lights).toBe("round-3");
+      expect(state.presentation.lightsInstant).toBe(true);
     });
 
-    it("leaves the lights up when they were up to begin with", () => {
+    it("brings the lights back up when they were up to begin with", () => {
       useAskTheAudience();
+      expect(state.presentation.lights).toBe("forward");
+      startVoting();
+      expect(state.presentation.lights).toBe("forward-spin");
       revealResults({ A: 1, B: 2, C: 3, D: 4 });
       expect(state.presentation.lights).toBe("up");
       expect(state.presentation.lightsInstant).toBe(false);
@@ -389,27 +397,6 @@ describe("the next step through a game", () => {
       useAskTheAudience();
       revealResults({ A: 1, B: 2, C: 3, D: 4 });
       expect(state.presentation.lights).toBe("round-2");
-    });
-
-    it("swings the lights forward while voting, then restores them on reveal", () => {
-      state.presentation.lights = "round-2";
-      run();
-      useAskTheAudience();
-      expect(state.presentation.lights).toBe("up");
-      startVoting();
-      expect(state.presentation.lights).toBe("forward");
-      expect(state.presentation.lightsInstant).toBe(false);
-      revealResults({ A: 1, B: 2, C: 3, D: 4 });
-      expect(state.presentation.lights).toBe("round-2");
-      expect(state.presentation.lightsInstant).toBe(true);
-    });
-
-    it("brings the lights back up after voting when they started up", () => {
-      useAskTheAudience();
-      startVoting();
-      expect(state.presentation.lights).toBe("forward");
-      revealResults({ A: 1, B: 2, C: 3, D: 4 });
-      expect(state.presentation.lights).toBe("up");
       expect(state.presentation.lightsInstant).toBe(false);
     });
   });

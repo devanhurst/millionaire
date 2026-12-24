@@ -248,91 +248,49 @@ export const sideProgress = (t: number) => clamp01(t / SIDE_DURATION_S);
 export const sideFlare = (t: number) => 0.6 - 0.25 * smoothstep(0.4, 1.4, t);
 
 // ---------------------------------------------------------------------------
-// Forward mode (state "forward", used during Fastest Finger's timer and Ask
-// the Audience voting): the four lamps point roughly 90° forward towards the
-// viewer, flaring brightly while their beams gently sweep and spin around
-// their axes for dynamicity.
+// Forward mode (states "forward" and "forward-spin", used during Ask the
+// Audience and Fastest Finger's timer): the four lamps point roughly 90°
+// forward towards the viewer without pivoting sideways. In "forward-spin"
+// their streaked beam cones rotate around their own axes for dynamicity.
 
 // Where along the ordinary 0–1 sweep the beams point ~90° forward at the viewer.
 export const FORWARD_PROGRESS = 0.48;
-// How quickly the forward sweep/rotation/flare blends in and out.
+// How quickly the forward flare and axial spin ramp in and out.
 export const FORWARD_BLEND_S = 0.6;
+// Balanced starburst scale when pointing forward towards the viewer.
+export const FORWARD_FLARE = 0.95;
 
 const stepTowards = (value: number, target: number, step: number) =>
   value < target ? Math.min(value + step, target) : Math.max(value - step, target);
 
-// Unit vector from a lamp to the camera (x right, y up, z towards the camera).
-const toCameraDirection = (lamp: Lamp): Direction => {
-  const dx = STAGE_WIDTH / 2 - lamp.x;
-  const dy = lamp.y - STAGE_HEIGHT / 2;
-  const dz = CAMERA_DISTANCE;
-  const length = Math.hypot(dx, dy, dz);
-  return [dx / length, dy / length, dz / length];
-};
-
-// Beam direction for lamp `index`, blending the ordinary up/down swing with
-// the forward rotating sweep when `forward` (0–1) is active. Mirrored left to
-// right, with the inner and corner pairs out of phase so the rig feels alive.
-export function forwardDirection(
-  lamp: Lamp,
-  index: number,
-  swung: number,
-  forward: number,
-  time: number,
-): Direction {
-  const base = lampDirection(lamp, swung);
-  if (forward <= 0) return base;
-  const mirror = lamp.x > STAGE_WIDTH / 2 ? -1 : 1;
-  const isCorner = index === 0 || index === LAMP_COUNT - 1;
-  const phase = isCorner ? 0 : Math.PI * 0.65;
-  const fx = mirror * (0.12 + 0.24 * Math.sin(time * 1.25 + phase));
-  const fy = -0.06 + 0.15 * Math.cos(time * 0.9 + phase);
-  const fz = Math.sqrt(Math.max(0.01, 1 - fx * fx - fy * fy));
-  const blend = smoothstep(0, 1, forward);
-  const x = base[0] * (1 - blend) + fx * blend;
-  const y = base[1] * (1 - blend) + fy * blend;
-  const z = base[2] * (1 - blend) + fz * blend;
-  const length = Math.hypot(x, y, z);
-  return [x / length, y / length, z / length];
-}
-
-// Axial rotation (radians) of a lamp's streaked beam cone while in forward
-// mode, mirrored left to right so the shafts spin dynamically.
-export function forwardSpin(lamp: Lamp, index: number, time: number, forward: number): number {
-  if (forward <= 0) return 0;
+// Axial rotation (radians) of a lamp's streaked beam cone while spinning,
+// mirrored left to right so the shafts spin symmetrically without pivoting.
+export function forwardSpin(lamp: Lamp, index: number, spinAngle: number): number {
+  if (spinAngle === 0) return 0;
   const mirror = lamp.x > STAGE_WIDTH / 2 ? -1 : 1;
   const speed = index === 0 || index === LAMP_COUNT - 1 ? 0.9 : 1.15;
-  return mirror * time * speed * smoothstep(0, 1, forward);
+  return mirror * spinAngle * speed;
 }
 
-// Starburst scale for lamp `index`: bright on all four lamps while pointing
-// forward, swelling as each rotating beam sweeps across the viewer.
-export function forwardFlareScale(
-  lamp: Lamp,
-  index: number,
-  swung: number,
-  forward: number,
-  time: number,
-): number {
+// Starburst scale for a lamp: blends to a crisp, moderate flare across all
+// four lamps while pointing forward towards the viewer.
+export function forwardFlareScale(lamp: Lamp, swung: number, forward: number): number {
   const base = flareScale(lamp, swung);
   if (forward <= 0) return base;
-  const dir = forwardDirection(lamp, index, swung, 1, time);
-  const toCam = toCameraDirection(lamp);
-  const facing = dir[0] * toCam[0] + dir[1] * toCam[1] + dir[2] * toCam[2];
-  const target = 1.15 + 0.55 * smoothstep(0.84, 0.995, facing);
   const blend = smoothstep(0, 1, forward);
-  return base * (1 - blend) + target * blend;
+  return base * (1 - blend) + FORWARD_FLARE * blend;
 }
 
 // What the stage lights are doing. `progress` is the ordinary effect (0 = up,
-// 1 = down); `forward` is the 0–1 blend into the forward rotating/flaring mode
-// (`forwardTime` drives its motion); `finale` is how many seconds into the
-// final-five effect (null when it isn't showing), `leaving` once the lights
-// come up out of it.
+// 1 = down); `forward` is the 0–1 blend into the forward pose; `spin` is the
+// 0–1 axial rotation speed and `spinAngle` its integrated angle; `finale` is
+// how many seconds into the final-five effect (null when it isn't showing),
+// `leaving` once the lights come up out of it.
 export interface LightsState {
   progress: number;
   forward: number;
-  forwardTime: number;
+  spin: number;
+  spinAngle: number;
   finale: number | null;
   leaving: boolean;
   fade: number;
@@ -344,7 +302,8 @@ export interface LightsState {
 export const initialLights = (): LightsState => ({
   progress: 0,
   forward: 0,
-  forwardTime: 0,
+  spin: 0,
+  spinAngle: 0,
   finale: null,
   leaving: false,
   fade: 1,
@@ -356,28 +315,32 @@ export const initialLights = (): LightsState => ({
 export const APPEAR_S = 2;
 
 // `instant`: the lights are going down to where they belong with no animation
-// to get there (after Ask the Audience): they are put in place, at rest, and
-// the layer fades in.
+// to get there (after Ask the Audience in round 3): they are put in place, at
+// rest, and the layer fades in.
 export function stepLights(state: LightsState, lights: string, dt: number, instant = false): LightsState {
   const appear = Math.min(1, state.appear + dt / APPEAR_S);
+  const isForward = lights === "forward" || lights === "forward-spin";
+  const isSpinning = lights === "forward-spin";
   if (lights === "round-3") {
     const snap = instant && (state.finale === null || state.leaving);
     return {
       progress: 0,
       forward: 0,
-      forwardTime: 0,
+      spin: 0,
+      spinAngle: 0,
       finale: snap ? FINALE_DURATION_S : Math.min((state.finale ?? 0) + dt, FINALE_DURATION_S),
       leaving: false,
       fade: 1,
       appear: snap ? (state.leaving ? clamp01(state.progress) : 0) : appear,
     };
   }
-  if (instant && lights !== "up" && lights !== "forward" && state.finale === null && (state.progress < 1 || state.forward > 0)) {
+  if (instant && lights !== "up" && !isForward && state.finale === null && (state.progress < 1 || state.forward > 0)) {
     return {
       ...state,
       progress: 1,
       forward: 0,
-      forwardTime: 0,
+      spin: 0,
+      spinAngle: 0,
       appear: state.forward > 0 ? 0 : clamp01(state.progress),
     };
   }
@@ -396,19 +359,27 @@ export function stepLights(state: LightsState, lights: string, dt: number, insta
       next.leaving = false;
     }
   }
-  if (lights === "forward") {
+  if (isForward) {
     next.progress = stepTowards(next.progress, FORWARD_PROGRESS, dt / DURATION_S);
-    if (Math.abs(next.progress - FORWARD_PROGRESS) < 0.15) {
+    const nearForward = Math.abs(next.progress - FORWARD_PROGRESS) < 0.15;
+    if (nearForward) {
       next.forward = Math.min(1, state.forward + dt / FORWARD_BLEND_S);
+      next.spin = isSpinning
+        ? Math.min(1, state.spin + dt / FORWARD_BLEND_S)
+        : Math.max(0, state.spin - dt / FORWARD_BLEND_S);
+    } else {
+      next.spin = Math.max(0, state.spin - dt / FORWARD_BLEND_S);
     }
-    next.forwardTime = next.forward > 0 ? state.forwardTime + dt : 0;
+    next.spinAngle = state.spinAngle + dt * next.spin;
   } else {
     next.forward = Math.max(0, state.forward - dt / FORWARD_BLEND_S);
-    next.forwardTime = next.forward > 0 ? state.forwardTime + dt : 0;
+    next.spin = Math.max(0, state.spin - dt / FORWARD_BLEND_S);
+    next.spinAngle = state.spinAngle + dt * next.spin;
     next.progress = stepProgress(next.progress, lights !== "up", dt);
     if (next.progress === 0 && next.finale === null) {
       next.forward = 0;
-      next.forwardTime = 0;
+      next.spin = 0;
+      next.spinAngle = 0;
     }
   }
   return next;
