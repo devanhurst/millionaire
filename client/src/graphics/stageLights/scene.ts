@@ -154,7 +154,7 @@ export async function createStageLights(
   });
   // `uStreak` splits a beam into a bundle of narrow shafts that fan out from the
   // lamp, each with its own width, brightness and reach: 0 is one smooth beam,
-  // 1 is all shafts. Only the ordinary lamps are streaked.
+  // 1 is all shafts. The ring's beams are left smooth.
   // `uFloor` is where along the beam it meets the floor and stops (in vAlong's
   // terms: 1 at the lamp, 0 at the far end); below 0, it doesn't.
   const beamMaterial = additive(
@@ -253,15 +253,48 @@ export async function createStageLights(
   );
   // Seeds for the patterns, by lamp: corner, inner, inner, corner.
   const LAMP_SEEDS = [1.3, 4.7, 4.7, 1.3];
+  // Beams are built pointing down, and turned to where they point.
+  const up = new THREE.Vector3(0, -1, 0);
+  const direction = new THREE.Vector3();
+  // The seed picks the beam's shafts.
+  const streakBeam = (material: InstanceType<typeof THREE.ShaderMaterial>, seed: number, mirror: number) => {
+    material.uniforms.uStreak.value = 1;
+    material.uniforms.uSeed.value = seed;
+    material.uniforms.uMirror.value = mirror;
+  };
+  // Points a lamp's beam and lands it: the beam stops where it meets the floor,
+  // and throws its pool there, the size of the beam's own spread with a soft
+  // edge. The pool travels in with the beam as it comes down, and they settle
+  // together.
+  const LAMP_SPREAD = 320;
+  type LampBeam = {
+    lamp: (typeof LAMPS)[number];
+    mirror: number;
+    origin: InstanceType<typeof THREE.Vector3>;
+    cone: InstanceType<typeof THREE.Mesh>;
+    pool: InstanceType<typeof THREE.Mesh>;
+    material: InstanceType<typeof THREE.ShaderMaterial>;
+  };
+  const landBeam = ({ lamp, mirror, origin, cone, pool, material }: LampBeam, swung: number) => {
+    const [dx, dy, dz] = lampDirection(lamp, swung);
+    direction.set(dx, dy, dz);
+    cone.position.copy(origin);
+    cone.quaternion.setFromUnitVectors(up, direction);
+    cone.scale.set(LAMP_SPREAD, BEAM_LENGTH, LAMP_SPREAD);
+    const reach = dy < -0.02 ? (toWorld(0, lamp.floor.y).y - origin.y) / dy : Infinity;
+    const lands = reach < BEAM_LENGTH;
+    material.uniforms.uFloor.value = lands ? 1 - reach / BEAM_LENGTH : -1;
+    pool.visible = lands;
+    if (lands) pool.position.copy(origin).addScaledVector(direction, reach);
+    pool.scale.set(290 * mirror, 165, 1);
+  };
   const lamps = LAMPS.map((lamp, index) => {
     const material = beamMaterial.clone();
     const poolMat = goboMaterial.clone();
     poolMat.uniforms.uSeed.value = LAMP_SEEDS[index];
     // The right-hand pair are the left-hand pair mirrored.
     const mirror = lamp.x > STAGE_WIDTH / 2 ? -1 : 1;
-    material.uniforms.uStreak.value = 1;
-    material.uniforms.uSeed.value = LAMP_SEEDS[index];
-    material.uniforms.uMirror.value = mirror;
+    streakBeam(material, LAMP_SEEDS[index], mirror);
     const flareMat = flareMaterial.clone();
     const cone = new THREE.Mesh(coneGeometry, material);
     const pool = new THREE.Mesh(unitPlane, poolMat);
@@ -324,10 +357,14 @@ export async function createStageLights(
   const hit = new THREE.Vector3();
   const sides = SIDE_LAMPS.map((lamp) => {
     const beam = makeBeam(SIDE_COLOUR, 6.1, 0);
-    beam.flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
-    beam.pool!.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
+    const pool = beam.pool!;
+    const poolMat = beam.poolMat!;
     // The pair are mirror images.
-    return { ...beam, lamp, mirror: lamp.x > STAGE_WIDTH / 2 ? -1 : 1, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
+    const mirror = lamp.x > STAGE_WIDTH / 2 ? -1 : 1;
+    // The same shafts as the white corner lamps, whose places they take.
+    streakBeam(beam.material, LAMP_SEEDS[0], mirror);
+    beam.flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
+    return { ...beam, pool, poolMat, lamp, mirror, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
   });
 
   // --- Bloom, then a last pass that turns brightness into alpha so the layer
@@ -355,8 +392,6 @@ export async function createStageLights(
   let state = initialLights();
   let last = performance.now();
   let frame = 0;
-  const up = new THREE.Vector3(0, -1, 0);
-  const direction = new THREE.Vector3();
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
@@ -380,22 +415,8 @@ export async function createStageLights(
       item.cone.visible = item.pool.visible = item.flare.visible = visible;
       if (!visible) continue;
       const swung = swing(progress);
-      const [dx, dy, dz] = lampDirection(item.lamp, swung);
-      direction.set(dx, dy, dz);
-      item.cone.position.copy(item.origin);
-      item.cone.quaternion.setFromUnitVectors(up, direction);
-      item.cone.scale.set(320, BEAM_LENGTH, 320);
+      landBeam(item, swung);
       item.material.uniforms.uGain.value = level;
-
-      // The beam stops where it meets the floor, and throws its pool there: the
-      // pool travels in with the beam as it comes down, and they settle together.
-      const reach = dy < -0.02 ? (toWorld(0, item.lamp.floor.y).y - item.origin.y) / dy : Infinity;
-      const lands = reach < BEAM_LENGTH;
-      item.pool.visible = lands;
-      item.material.uniforms.uFloor.value = lands ? 1 - reach / BEAM_LENGTH : -1;
-      if (lands) item.pool.position.copy(item.origin).addScaledVector(direction, reach);
-      // Its size is the beam's own spread there, with a soft edge.
-      item.pool.scale.set(290 * item.mirror, 165, 1);
       item.poolMat.uniforms.uGain.value = level * poolLevel(swung) * 1.7;
 
       const size = 230 * flareScale(item.lamp, swung) * (0.4 + 0.6 * level);
@@ -461,22 +482,11 @@ export async function createStageLights(
     const sideSwung = swing(sideP);
     const side = shown ? lampLevel(sideP) * state.fade : 0;
     for (const item of sides) {
-      item.cone.visible = item.pool!.visible = item.flare.visible = side > 0.001;
+      item.cone.visible = item.pool.visible = item.flare.visible = side > 0.001;
       if (!item.cone.visible) continue;
-      const [sx, sy, sz] = lampDirection(item.lamp, sideSwung);
-      direction.set(sx, sy, sz);
-      item.cone.position.copy(item.origin);
-      item.cone.quaternion.setFromUnitVectors(up, direction);
-      item.cone.scale.set(220, BEAM_LENGTH, 220);
-      item.material.uniforms.uGain.value = side * 0.3;
-      // The pool sits where the beam meets the floor (so it lines up with the
-      // beam whatever its angle), and shows once the beam has got there.
-      if (sy < -0.02) {
-        const reach = (toWorld(0, item.lamp.floor.y).y - item.origin.y) / sy;
-        item.pool!.position.copy(item.origin).addScaledVector(direction, reach);
-      }
-      item.pool!.scale.set(430 * item.mirror, 280, 1);
-      item.poolMat!.uniforms.uGain.value = side * poolLevel(sideSwung) * 0.7;
+      landBeam(item, sideSwung);
+      item.material.uniforms.uGain.value = side * 0.8;
+      item.poolMat.uniforms.uGain.value = side * poolLevel(sideSwung) * 1.7;
       const size = 230 * sideFlare(t) * flareScale(item.lamp, sideSwung);
       item.flare.scale.set(size, size, 1);
       item.flareMat.uniforms.uGain.value = side * 0.6;
