@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from "vue";
-import { onGameEvent, state, writerNow } from "@/state/store";
+import { state, writerNow } from "@/state/store";
 import WinCelebration from "../celebration/WinCelebration.vue";
 
 // The celebration runs for 36s; a view that loads later shouldn't start a burst.
@@ -9,13 +9,6 @@ const CONFETTI_MS = 40_000;
 const now = ref(writerNow());
 const ticker = setInterval(() => (now.value = writerNow()), 1000);
 onUnmounted(() => clearInterval(ticker));
-
-// A pulse of the lights: a quick flash that fades. Each one restarts it.
-const pulse = ref(0);
-const stopPulses = onGameEvent((event) => {
-  if (event.type === "lights-pulse") pulse.value += 1;
-});
-onUnmounted(stopPulses);
 
 const confetti = computed(() => {
   const startedAt = state.presentation.confettiStartedAt;
@@ -31,7 +24,6 @@ const confetti = computed(() => {
       v-if="confetti"
       :key="state.presentation.confettiStartedAt ?? 0"
     />
-    <div v-if="pulse" :key="pulse" class="pulse"></div>
   </div>
 </template>
 
@@ -66,32 +58,6 @@ const confetti = computed(() => {
 
 .lights.round-2 .brightness {
   opacity: 0.2;
-}
-
-.pulse {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at 50% 40%,
-    #e8f4ff 0%,
-    #8fc3ff 45%,
-    #3b8ad8 100%
-  );
-  mix-blend-mode: screen;
-  opacity: 0;
-  animation: pulse 0.45s ease-out;
-}
-
-@keyframes pulse {
-  0% {
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.45;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 
 .lights.round-3 .brightness {

@@ -355,10 +355,10 @@ export function useAskTheAudience() {
     draft.askTheAudience.roomCodeRevealed = true;
     // The house lights go on: the lights-up animation plays and the dimming
     // lifts, until the results are revealed.
-    if (draft.presentation.lights !== "up") {
+    if (draft.presentation.lights !== "up" && draft.presentation.lights !== "forward") {
       draft.askTheAudience.lightsRestore = draft.presentation.lights;
-      draft.presentation.lights = "up";
     }
+    draft.presentation.lights = "up";
   });
   sfx({ action: "play", cue: "lifelines:ask-the-audience:prelude" });
 }
@@ -373,6 +373,8 @@ export function startVoting() {
       graphRevealed: true,
       resultsRevealed: false,
     });
+    draft.presentation.lights = "forward";
+    draft.presentation.lightsInstant = false;
   });
   setTimeout(
     () => sfx({ action: "play", cue: "lifelines:ask-the-audience:timer" }),
@@ -439,6 +441,8 @@ export function revealResults(manualCounts?: Record<OptionLetter, number>) {
       draft.presentation.lights = ata.lightsRestore;
       draft.presentation.lightsInstant = true;
       ata.lightsRestore = null;
+    } else if (draft.presentation.lights === "forward") {
+      draft.presentation.lights = "up";
     }
   });
   sfx({ action: "resume-bed", cue: "lifelines:ask-the-audience:reveal" });

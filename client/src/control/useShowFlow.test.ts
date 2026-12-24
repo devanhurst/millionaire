@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
+import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
 import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
@@ -389,6 +389,28 @@ describe("the next step through a game", () => {
       useAskTheAudience();
       revealResults({ A: 1, B: 2, C: 3, D: 4 });
       expect(state.presentation.lights).toBe("round-2");
+    });
+
+    it("swings the lights forward while voting, then restores them on reveal", () => {
+      state.presentation.lights = "round-2";
+      run();
+      useAskTheAudience();
+      expect(state.presentation.lights).toBe("up");
+      startVoting();
+      expect(state.presentation.lights).toBe("forward");
+      expect(state.presentation.lightsInstant).toBe(false);
+      revealResults({ A: 1, B: 2, C: 3, D: 4 });
+      expect(state.presentation.lights).toBe("round-2");
+      expect(state.presentation.lightsInstant).toBe(true);
+    });
+
+    it("brings the lights back up after voting when they started up", () => {
+      useAskTheAudience();
+      startVoting();
+      expect(state.presentation.lights).toBe("forward");
+      revealResults({ A: 1, B: 2, C: 3, D: 4 });
+      expect(state.presentation.lights).toBe("up");
+      expect(state.presentation.lightsInstant).toBe(false);
     });
   });
 

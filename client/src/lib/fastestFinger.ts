@@ -10,9 +10,7 @@ import { OPTION_LETTERS } from "@/types";
 export const FASTEST_FINGER_TIMING = {
   // The question goes up this long after the lights go down…
   questionAfterLightsMs: 1000,
-  // …the lights pulse on each stab of the three-stab cue…
-  beatsMs: [350, 720, 1040],
-  // …then, a beat after the last has rung out, the answers appear and the
+  // …then, after the three-stab cue rings out, the answers appear and the
   // think music starts. Its closing hit lands 20 seconds in, on the default
   // time limit.
   answersAtMs: 2500,
