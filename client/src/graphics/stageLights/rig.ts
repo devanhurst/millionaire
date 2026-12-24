@@ -25,8 +25,9 @@ export interface Lamp {
   // Where on the swing (0 = pointing up, 1 = on the floor) the beam faces the
   // camera and the lamp's starburst is at its biggest.
   flareAt: number;
-  // Where the beam rests on the floor once the lights are down, in stage
-  // pixels: straight below the lamp.
+  // What the beam aims at once the lights are down, in stage pixels: straight
+  // below the lamp. `y` is the floor's height; the beam tilts back as it falls,
+  // so it lands (and throws its pool) a little further in and up the frame.
   floor: { x: number; y: number };
 }
 
@@ -114,15 +115,17 @@ export const hazeLevel = (progress: number) => smoothstep(0.05, 0.7, progress);
 // The final five questions' lights-down (state "round-3"): a different, one-way
 // effect, after the show's. A circular rig in the middle of the studio brings
 // 14 lights down radially: their beams start out at the edge of the floor and
-// close in on the centre, then fade out. Two lights at the sides cast blue down
+// close in on the centre, faster and faster, and fade out as they begin to meet
+// there. Two lights at the sides cast blue down
 // to the floor corners, and stay. Lights up is the ordinary effect, in reverse;
 // this one never plays backwards.
 
-// The ring sweeps at this multiple of its original length: slowed to sit with
-// the music, and then two seconds longer again.
-const RING_SLOWDOWN = 2.1;
-export const FINALE_DURATION_S = 2.5 * RING_SLOWDOWN;
-// The blue side lights keep the ordinary sweep's pace and settle first.
+// When the ring's beams would all meet at the centre, if they didn't go out
+// just before.
+export const RING_MEET_S = 2.3;
+// The whole effect, with the blue side lights settled.
+export const FINALE_DURATION_S = 2.5;
+// The blue side lights keep the ordinary sweep's pace.
 const SIDE_DURATION_S = 2.5;
 // How long the finale's side lights take to go out as the lights come up.
 export const FINALE_FADE_S = 0.4;
@@ -133,8 +136,10 @@ export const RING_COUNT = 14;
 // in the frame than its far side (the lights cut off at the top are the ones
 // closest to us). Offset by half a step so the lights mirror left to right.
 export const RING = { x: STAGE_WIDTH / 2, y: 70, rx: 700, ry: 95 };
-// The floor ellipse the beams land on, at full spread.
-export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: 940, rx: 780, ry: 90 };
+// The circle the beams land on, at full spread, lying on the floor the corner
+// lamps' gobo pools are on: `y` is its height, and `z` (towards the camera) and
+// `rz` are its middle and its depth.
+export const FLOOR_RING = { x: STAGE_WIDTH / 2, y: LAMPS[0].floor.y, z: -300, rx: 780, rz: 300 };
 
 const ringAngle = (k: number) => Math.PI / RING_COUNT + (2 * Math.PI * k) / RING_COUNT;
 
@@ -144,30 +149,36 @@ export const ringHead = (k: number) => ({
   y: RING.y + Math.sin(ringAngle(k)) * RING.ry,
 });
 
+// The ring's motion, 0–1 from `from` seconds until the beams meet: it picks up
+// speed all the way, so the beams are at their fastest as they come together.
+const rush = (t: number, from: number) => clamp01((t - from) / (RING_MEET_S - from)) ** 1.4;
+
 // How far out the beams land: 1 at the edge of the floor, 0 once they have
 // all met at the one point at the centre.
-export const finaleSpread = (t: number) => 1 - ease(clamp01((t / RING_SLOWDOWN - 0.3) / 1.1));
+export const finaleSpread = (t: number) => 1 - rush(t, 0.3);
 
 // Where light k's beam lands: straight out from the centre, at the same angle
-// as the light sits in the ring.
+// as the light sits in the ring. The lights at the front (higher in the frame)
+// land nearer the camera.
 export const finaleTarget = (k: number, t: number) => {
   const spread = finaleSpread(t);
   return {
     x: FLOOR_RING.x + Math.cos(ringAngle(k)) * FLOOR_RING.rx * spread,
-    y: FLOOR_RING.y + Math.sin(ringAngle(k)) * FLOOR_RING.ry * spread,
+    y: FLOOR_RING.y,
+    z: FLOOR_RING.z - Math.sin(ringAngle(k)) * FLOOR_RING.rz * spread,
   };
 };
 
-// The beams come on, hold while they close in and meet, and fade out from
-// there.
-export const finaleBeamLevel = (t: number) => smoothstep(0.2, 0.5, t / RING_SLOWDOWN) * (1 - smoothstep(1.55, 2.1, t / RING_SLOWDOWN));
+// The beams come on, hold while they close in, and fade as they begin to meet
+// (their spotlights start to overlap): they are out before they get there.
+export const finaleBeamLevel = (t: number) => smoothstep(0.15, 0.5, t) * smoothstep(0.06, 0.42, finaleSpread(t));
 // The lights themselves go out with them: nothing of the ring is left once the
 // transition is over.
-export const ringLevel = (t: number) => smoothstep(0.15, 0.45, t / RING_SLOWDOWN) * (1 - smoothstep(1.65, 2.2, t / RING_SLOWDOWN));
+export const ringLevel = (t: number) => smoothstep(0.1, 0.4, t) * smoothstep(0, 0.4, finaleSpread(t));
 
 // How far each beam has swung from its starting pitch down to its place on the
 // floor.
-export const finaleSwing = (t: number) => ease(clamp01((t / RING_SLOWDOWN - 0.1) / 1.3));
+export const finaleSwing = (t: number) => rush(t, 0.1);
 
 // Where light k's beam points (x right, y up, z towards the camera). It starts
 // just above horizontal, pointing straight out from the middle of the ring, so
@@ -179,7 +190,7 @@ export function finaleDirection(k: number, t: number): Direction {
   const target = finaleTarget(k, t);
   // Seen from below, the near side of the ring is the one higher in the frame.
   const start = [Math.cos(angle), 0.12, -Math.sin(angle)];
-  const end = [target.x - head.x, -(target.y - head.y), -200];
+  const end = [target.x - head.x, -(target.y - head.y), target.z];
   const endLength = Math.hypot(...end);
   const swung = finaleSwing(t);
   const mixed = start.map((v, i) => v * (1 - swung) + (end[i] / endLength) * swung);

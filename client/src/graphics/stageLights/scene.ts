@@ -155,8 +155,10 @@ export async function createStageLights(
   // `uStreak` splits a beam into a bundle of narrow shafts that fan out from the
   // lamp, each with its own width, brightness and reach: 0 is one smooth beam,
   // 1 is all shafts. Only the ordinary lamps are streaked.
+  // `uFloor` is where along the beam it meets the floor and stops (in vAlong's
+  // terms: 1 at the lamp, 0 at the far end); below 0, it doesn't.
   const beamMaterial = additive(
-    { ...beamUniforms(), uStreak: { value: 0 }, uSeed: { value: 0 }, uMirror: { value: 1 } },
+    { ...beamUniforms(), uStreak: { value: 0 }, uSeed: { value: 0 }, uMirror: { value: 1 }, uFloor: { value: -1 } },
     /* glsl */ `
       varying vec3 vNormal; varying vec3 vView; varying float vAlong; varying vec2 vRim;
       void main() {
@@ -169,7 +171,7 @@ export async function createStageLights(
       }`,
     /* glsl */ `
       uniform vec3 uColour; uniform float uGain; uniform float uEnd;
-      uniform float uStreak; uniform float uSeed; uniform float uMirror;
+      uniform float uStreak; uniform float uSeed; uniform float uMirror; uniform float uFloor;
       varying vec3 vNormal; varying vec3 vView; varying float vAlong; varying vec2 vRim;
       float hash(float n) { return fract(sin(n * 127.1 + uSeed * 311.7) * 43758.5453); }
       // The light at this angle from a number of shafts spread unevenly around the
@@ -180,7 +182,7 @@ export async function createStageLights(
           float id = floor(mod(cell + float(j) + count + 0.5, count)) + count * 7.0;
           float centre = cell + float(j) + 0.5 + (hash(id) - 0.5) * 0.7;
           float width = mix(0.2, 0.45, hash(id + 0.31));
-          float reach = mix(0.45, 0.0, hash(id + 0.57)); // where it has died away
+          float reach = mix(0.2, 0.0, hash(id + 0.57)); // where it has died away
           float d = (x - centre) / width;
           sum += exp(-d * d) * mix(0.35, 1.0, hash(id + 0.83)) * smoothstep(reach - 0.25, reach + 0.35, vAlong);
         }
@@ -189,6 +191,7 @@ export async function createStageLights(
       void main() {
         float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 1.4);
         float fade = mix(smoothstep(0.0, 0.3, vAlong), 1.0, uEnd) * (0.15 + 0.85 * vAlong);
+        fade *= smoothstep(uFloor - 0.04, uFloor + 0.22, vAlong);
         float streak = 1.0;
         if (uStreak > 0.0) {
           float around = atan(vRim.x * uMirror, vRim.y) / 6.2831853 + 0.5;
@@ -264,7 +267,6 @@ export async function createStageLights(
     const pool = new THREE.Mesh(unitPlane, poolMat);
     const flare = new THREE.Mesh(unitPlane, flareMat);
     flare.position.copy(toWorld(lamp.x, lamp.y, LAMP_Z + 5));
-    pool.position.copy(toWorld(lamp.floor.x, lamp.floor.y, LAMP_Z));
     scene.add(cone, pool, flare);
     return { lamp, mirror, cone, pool, flare, material, poolMat, flareMat, origin: toWorld(lamp.x, lamp.y, LAMP_Z) };
   });
@@ -297,8 +299,8 @@ export async function createStageLights(
     }
     return { cone, pool, flare, material, poolMat, flareMat };
   };
-  // Where a ring beam lands on the floor: a clearly round disc, a little
-  // diffuse at its edge (not a gobo pool: it has no pattern).
+  // Where a ring beam lands on the floor: a clear-edged spot, a little diffuse
+  // at its edge (not a gobo pool: it has no pattern).
   const discMaterial = additive(
     { uColour: { value: new THREE.Vector3(...WHITE) }, uGain: { value: 0 } },
     flatVertex,
@@ -385,9 +387,16 @@ export async function createStageLights(
       item.cone.scale.set(320, BEAM_LENGTH, 320);
       item.material.uniforms.uGain.value = level;
 
-      // The pool is where the beam rests on the floor; it never moves.
-      item.pool.scale.set(300 * item.mirror, 200, 1);
-      item.poolMat.uniforms.uGain.value = level * poolLevel(swung) * 0.7;
+      // The beam stops where it meets the floor, and throws its pool there: the
+      // pool travels in with the beam as it comes down, and they settle together.
+      const reach = dy < -0.02 ? (toWorld(0, item.lamp.floor.y).y - item.origin.y) / dy : Infinity;
+      const lands = reach < BEAM_LENGTH;
+      item.pool.visible = lands;
+      item.material.uniforms.uFloor.value = lands ? 1 - reach / BEAM_LENGTH : -1;
+      if (lands) item.pool.position.copy(item.origin).addScaledVector(direction, reach);
+      // Its size is the beam's own spread there, with a soft edge.
+      item.pool.scale.set(290 * item.mirror, 165, 1);
+      item.poolMat.uniforms.uGain.value = level * poolLevel(swung) * 1.7;
 
       const size = 230 * flareScale(item.lamp, swung) * (0.4 + 0.6 * level);
       item.flare.scale.set(size, size, 1);
@@ -436,13 +445,14 @@ export async function createStageLights(
       item.cone.scale.set(90, length, 90);
       item.material.uniforms.uGain.value = beamLevel * 0.35;
       if (lands) {
-        // It shows as the beam comes down to the floor, and travels in with it to
-        // the one point they all meet at, where the overlap is kept in check.
+        // It shows as the beam comes down to the floor, and travels in with it,
+        // fading with it as they begin to overlap.
         const arrive = smoothstep(2600, 1500, length);
         item.disc.visible = true;
         item.disc.position.copy(hit);
-        item.disc.scale.set(190, 190, 1);
-        item.disc.material.uniforms.uGain.value = beamLevel * arrive * 0.3 * (0.03 + 0.97 * spread ** 2);
+        // Lying on the floor: foreshortened just as the gobo pools are.
+        item.disc.scale.set(150, 86, 1);
+        item.disc.material.uniforms.uGain.value = beamLevel * arrive * 0.3;
       }
     }
     // The blue side lights sweep like the ordinary lamps, finishing as the
