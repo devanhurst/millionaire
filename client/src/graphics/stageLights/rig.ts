@@ -16,6 +16,9 @@
 export const STAGE_WIDTH = 1920;
 export const STAGE_HEIGHT = 1080;
 
+// How far the scene's camera stands from the rig, in stage pixels.
+export const CAMERA_DISTANCE = 1800;
+
 // How long the lights take to go all the way down (or up).
 export const DURATION_S = 3;
 
@@ -220,9 +223,25 @@ export const lensGlare = (facing: number) => smoothstep(0, 0.7, facing);
 
 // The two blue side lights are the corner lamps, in blue. They sweep just as
 // the ordinary lamps do (strike pointing up, swing through the camera, settle
-// straight down on the floor corners), timed to finish as the effect ends, and
+// almost straight down on the floor corners), timed to finish as the effect ends, and
 // then they hold.
 export const SIDE_LAMPS: Lamp[] = [LAMPS[0], LAMPS[3]];
+// How far a side light's beam slants outwards on its way down the frame (px
+// across per px down), so its outer shafts run into the edge of the picture.
+export const SIDE_SLANT = 0.08;
+// Where a side light's beam points. It has the ordinary lamps' pitch, but these
+// hang so far out that perspective would fan a beam swung straight at us out
+// sideways and back. So it leans to make up for that, and in the picture it
+// stays on one line, almost straight down, the whole way through.
+export function sideDirection(lamp: Lamp, swung: number): Direction {
+  const pitch = lampPitch(lamp, swung);
+  const y = Math.sin(pitch);
+  const z = Math.cos(pitch);
+  const fromCentre = lamp.x - STAGE_WIDTH / 2;
+  const x = (-fromCentre / CAMERA_DISTANCE) * z - Math.sign(fromCentre) * SIDE_SLANT * y;
+  const length = Math.hypot(x, y, z);
+  return [x / length, y / length, z / length];
+}
 // How far through the ordinary sweep the side lights are, 0–1.
 export const sideProgress = (t: number) => clamp01(t / SIDE_DURATION_S);
 // Their sources are modest: scaled by `flareScale` as the beam passes the camera.

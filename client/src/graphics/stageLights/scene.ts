@@ -1,4 +1,5 @@
 import {
+  CAMERA_DISTANCE,
   flareScale,
   floorLevel,
   hazeLevel,
@@ -19,11 +20,13 @@ import {
   ringHead,
   ringLevel,
   SIDE_LAMPS,
+  sideDirection,
   sideFlare,
   sideProgress,
   stepLights,
   STAGE_HEIGHT,
   STAGE_WIDTH,
+  type Direction,
 } from "./rig";
 
 const smoothstep = (a: number, b: number, x: number) => {
@@ -69,7 +72,7 @@ export async function createStageLights(
   // World units are stage pixels, y up, the frame centred on the origin, so a
   // shape on the z = 0 plane lines up with the DOM above it.
   const scene = new THREE.Scene();
-  const distance = 1800;
+  const distance = CAMERA_DISTANCE;
   const camera = new THREE.PerspectiveCamera(
     (2 * Math.atan(STAGE_HEIGHT / 2 / distance) * 180) / Math.PI,
     STAGE_WIDTH / STAGE_HEIGHT,
@@ -275,8 +278,7 @@ export async function createStageLights(
     pool: InstanceType<typeof THREE.Mesh>;
     material: InstanceType<typeof THREE.ShaderMaterial>;
   };
-  const landBeam = ({ lamp, mirror, origin, cone, pool, material }: LampBeam, swung: number) => {
-    const [dx, dy, dz] = lampDirection(lamp, swung);
+  const landBeam = ({ lamp, mirror, origin, cone, pool, material }: LampBeam, [dx, dy, dz]: Direction) => {
     direction.set(dx, dy, dz);
     cone.position.copy(origin);
     cone.quaternion.setFromUnitVectors(up, direction);
@@ -415,7 +417,7 @@ export async function createStageLights(
       item.cone.visible = item.pool.visible = item.flare.visible = visible;
       if (!visible) continue;
       const swung = swing(progress);
-      landBeam(item, swung);
+      landBeam(item, lampDirection(item.lamp, swung));
       item.material.uniforms.uGain.value = level;
       item.poolMat.uniforms.uGain.value = level * poolLevel(swung) * 1.7;
 
@@ -484,7 +486,7 @@ export async function createStageLights(
     for (const item of sides) {
       item.cone.visible = item.pool.visible = item.flare.visible = side > 0.001;
       if (!item.cone.visible) continue;
-      landBeam(item, sideSwung);
+      landBeam(item, sideDirection(item.lamp, sideSwung));
       item.material.uniforms.uGain.value = side * 0.8;
       item.poolMat.uniforms.uGain.value = side * poolLevel(sideSwung) * 1.7;
       const size = 230 * sideFlare(t) * flareScale(item.lamp, sideSwung);
