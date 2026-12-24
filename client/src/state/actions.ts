@@ -11,6 +11,7 @@ import {
   withFormatSafetyNets,
 } from "@/lib/rounds";
 import {
+  MAX_MILLIONAIRE_TITLE_LENGTH,
   defaultAskTheAudienceState,
   defaultFastestFingerRound,
   defaultGameState,
@@ -540,6 +541,21 @@ export function toggleMoneyTree() {
 export function setCurrencySymbol(symbol: string) {
   mutate((draft) => {
     draft.settings.currencySymbol = symbol;
+  });
+}
+
+const EMOJI_PATTERN =
+  /[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\u20e3\ufe0e\ufe0f]/gu;
+
+export function sanitizeMillionaireTitle(title: string): string {
+  return [...title.replace(EMOJI_PATTERN, "").toUpperCase()]
+    .slice(0, MAX_MILLIONAIRE_TITLE_LENGTH)
+    .join("");
+}
+
+export function setMillionaireTitle(title: string) {
+  mutate((draft) => {
+    draft.settings.millionaireTitle = sanitizeMillionaireTitle(title);
   });
 }
 

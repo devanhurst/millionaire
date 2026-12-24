@@ -14,9 +14,12 @@ import { ogiOgas } from "@/lib/questionStacks";
 import { DEFAULT_TIME_LIMIT, SAMPLE_FASTEST_FINGER_QUESTIONS } from "@/lib/fastestFinger";
 
 export const DEFAULT_CURRENCY_SYMBOL = "$";
+export const DEFAULT_MILLIONAIRE_TITLE = "MILLIONAIRE";
+export const MAX_MILLIONAIRE_TITLE_LENGTH = 14;
 
 export const defaultSettingsState = (): SettingsState => ({
   currencySymbol: DEFAULT_CURRENCY_SYMBOL,
+  millionaireTitle: "",
   volume: 1,
 });
 

@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onGameEvent, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
+import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, setMillionaireTitle, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
 import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
@@ -351,6 +351,15 @@ describe("the next step through a game", () => {
     state.settings.currencySymbol = "€";
     newGame();
     expect(state.settings.currencySymbol).toBe("€");
+  });
+
+  it("sanitizes the winning strap title to uppercase, blocks emoji, caps at 14 characters, and keeps it through a new game", () => {
+    setMillionaireTitle("café🎉 champ!");
+    expect(state.settings.millionaireTitle).toBe("CAFÉ CHAMP!");
+    setMillionaireTitle("über champion 2026!!");
+    expect(state.settings.millionaireTitle).toBe("ÜBER CHAMPION ");
+    newGame();
+    expect(state.settings.millionaireTitle).toBe("ÜBER CHAMPION ");
   });
 
   describe("Ask the Audience and the lights", () => {
