@@ -22,6 +22,6 @@ withDefaults(defineProps<{ line?: number }>(), { line: 5 });
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  background: #338cd3;
+  background: #4a9bd9;
 }
 </style>
