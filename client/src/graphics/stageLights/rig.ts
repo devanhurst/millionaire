@@ -107,15 +107,20 @@ export function lampDirection(lamp: Lamp, swung: number): Direction {
   const pitch = lampPitch(lamp, swung);
   const y = Math.sin(pitch) * rest;
   const z = Math.cos(pitch) * rest;
-  if (z >= 0) return [lean, y, z];
-  // Once tilted back towards the floor (z < 0), cancel perspective drift so
-  // the beams stay nearly straight down the frame instead of angling sharply
-  // inward toward the centre, while leaving upward and forward poses unchanged.
+  // Blend smoothly from straight ahead (up and forward poses) to the final
+  // perspective-compensated downward angle over the whole downward half of the
+  // swing, so there is no sudden lateral jerk as the beam passes straight down.
+  const down = smoothstep(0.45, 1, swung);
+  if (down === 0) return [lean, y, z];
+  const pitchEnd = pitchFloor(lamp);
   const fromCentre = lamp.x - STAGE_WIDTH / 2;
   const edgeOffset = STAGE_WIDTH / 2 - LAMPS[0].x;
   const slant = LAMP_SLANT * (fromCentre / edgeOffset);
-  const blend = smoothstep(0, -0.15, z);
-  const x = lean + (-fromCentre / CAMERA_DISTANCE) * z + slant * Math.max(-y, 0) * blend;
+  const xFloor =
+    lean +
+    (-fromCentre / CAMERA_DISTANCE) * (Math.cos(pitchEnd) * rest) +
+    slant * (-Math.sin(pitchEnd) * rest);
+  const x = lean + (xFloor - lean) * down;
   const length = Math.hypot(x, y, z);
   return [x / length, y / length, z / length];
 }
