@@ -96,11 +96,28 @@ const pitchFloor = (lamp: Lamp) => Math.atan2(-(lamp.floor.y - lamp.y), -300);
 export const lampPitch = (lamp: Lamp, swung: number): number =>
   PITCH_UP + (pitchFloor(lamp) - PITCH_UP) * swung;
 
+// How far a white lamp's beam slants outwards on its way down the frame (px
+// across per px down), scaled by each lamp's distance from the centre so the
+// four beams fan gently like the blue side lights.
+export const LAMP_SLANT = 0.06;
+
 export function lampDirection(lamp: Lamp, swung: number): Direction {
   const lean = lampLean(lamp);
   const rest = Math.sqrt(1 - lean * lean);
   const pitch = lampPitch(lamp, swung);
-  return [lean, Math.sin(pitch) * rest, Math.cos(pitch) * rest];
+  const y = Math.sin(pitch) * rest;
+  const z = Math.cos(pitch) * rest;
+  if (z >= 0) return [lean, y, z];
+  // Once tilted back towards the floor (z < 0), cancel perspective drift so
+  // the beams stay nearly straight down the frame instead of angling sharply
+  // inward toward the centre, while leaving upward and forward poses unchanged.
+  const fromCentre = lamp.x - STAGE_WIDTH / 2;
+  const edgeOffset = STAGE_WIDTH / 2 - LAMPS[0].x;
+  const slant = LAMP_SLANT * (fromCentre / edgeOffset);
+  const blend = smoothstep(0, -0.15, z);
+  const x = lean + (-fromCentre / CAMERA_DISTANCE) * z + slant * Math.max(-y, 0) * blend;
+  const length = Math.hypot(x, y, z);
+  return [x / length, y / length, z / length];
 }
 
 // A lamp's starburst is biggest as its beam faces the camera.
@@ -227,8 +244,9 @@ export const lensGlare = (facing: number) => smoothstep(0, 0.7, facing);
 // then they hold.
 export const SIDE_LAMPS: Lamp[] = [LAMPS[0], LAMPS[3]];
 // How far a side light's beam slants outwards on its way down the frame (px
-// across per px down), so its outer shafts run into the edge of the picture.
-export const SIDE_SLANT = 0.08;
+// across per px down). Kept at 0 so the beams fall straight down the frame
+// with their outer shafts reaching the edge of the picture.
+export const SIDE_SLANT = 0;
 // Where a side light's beam points. It has the ordinary lamps' pitch, but these
 // hang so far out that perspective would fan a beam swung straight at us out
 // sideways and back. So it leans to make up for that, and in the picture it

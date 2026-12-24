@@ -37,6 +37,7 @@ import {
   lampLean,
   lampLevel,
   lampPitch,
+  LAMP_SLANT,
   LAMPS,
   LAMP_COUNT,
   poolLevel,
@@ -165,8 +166,8 @@ describe("lamps", () => {
         last = pitch;
         if (pitch > 0) faced = true;
         const direction = lampDirection(lamp, swung);
-        // Never swings sideways, and is always a unit vector.
-        expect(direction[0]).toBeCloseTo(lean, 10);
+        // Upward and forward poses never lean sideways; always a unit vector.
+        if (direction[2] >= 0) expect(direction[0]).toBeCloseTo(lean, 10);
         expect(Math.hypot(...direction)).toBeCloseTo(1, 5);
       }
       expect(faced).toBe(true);
@@ -174,13 +175,21 @@ describe("lamps", () => {
     }
   });
 
-  it("point straight down once settled, not towards the middle", () => {
+  it("fan slightly outward on screen once settled, rather than angling inward", () => {
     for (const lamp of LAMPS) {
       expect(Math.abs(lampLean(lamp))).toBeLessThan(0.05);
-      const [x, y] = lampDirection(lamp, 1);
-      expect(Math.abs(x)).toBeLessThan(0.05);
-      expect(y).toBeLessThan(-0.8);
+      const [dx, dy, dz] = lampDirection(lamp, 1);
+      const fromCentre = lamp.x - STAGE_WIDTH / 2;
+      expect(Math.sign(dx)).toBe(Math.sign(fromCentre));
+      expect(dy).toBeLessThan(-0.8);
+      // In screen space at the floor, the beam stays close to vertical with a gentle outward slant.
+      const along = 600;
+      const scale = CAMERA_DISTANCE / (CAMERA_DISTANCE - along * dz);
+      const across = (fromCentre + along * dx) * scale - fromCentre;
+      expect(Math.sign(across)).toBe(Math.sign(fromCentre));
+      expect(Math.abs(across)).toBeLessThan(60);
     }
+    expect(LAMP_SLANT).toBeLessThan(0.2);
   });
 
   it("rest on the floor, in the lower part of the frame", () => {
@@ -391,7 +400,7 @@ describe("the final five questions' lights down", () => {
     expect(start[1]).toBeGreaterThan(0.9);
     const settled = lampDirection(left, swing(sideProgress(FINALE_DURATION_S)));
     expect(settled[1]).toBeLessThan(-0.8);
-    expect(Math.abs(settled[0])).toBeLessThan(0.05);
+    expect(settled[0]).toBeLessThan(0);
     let faced = false;
     for (let time = 0; time <= FINALE_DURATION_S; time += 0.05) {
       const swung = swing(sideProgress(time));

@@ -272,6 +272,8 @@ export async function createStageLights(
   // edge. The pool travels in with the beam as it comes down, and they settle
   // together.
   const LAMP_SPREAD = 320;
+  const LAMP_POOL = { x: 355, y: 255 };
+  const SIDE_POOL = { x: 480, y: 290 };
   type LampBeam = {
     lamp: (typeof LAMPS)[number];
     mirror: number;
@@ -280,7 +282,11 @@ export async function createStageLights(
     pool: InstanceType<typeof THREE.Mesh>;
     material: InstanceType<typeof THREE.ShaderMaterial>;
   };
-  const landBeam = ({ lamp, mirror, origin, cone, pool, material }: LampBeam, [dx, dy, dz]: Direction) => {
+  const landBeam = (
+    { lamp, mirror, origin, cone, pool, material }: LampBeam,
+    [dx, dy, dz]: Direction,
+    poolSize = LAMP_POOL,
+  ) => {
     direction.set(dx, dy, dz);
     cone.position.copy(origin);
     cone.quaternion.setFromUnitVectors(up, direction);
@@ -290,7 +296,7 @@ export async function createStageLights(
     material.uniforms.uFloor.value = lands ? 1 - reach / BEAM_LENGTH : -1;
     pool.visible = lands;
     if (lands) pool.position.copy(origin).addScaledVector(direction, reach);
-    pool.scale.set(290 * mirror, 165, 1);
+    pool.scale.set(poolSize.x * mirror, poolSize.y, 1);
   };
   const lamps = LAMPS.map((lamp, index) => {
     const material = beamMaterial.clone();
@@ -425,9 +431,9 @@ export async function createStageLights(
       item.material.uniforms.uGain.value = level * (1 + 0.15 * forward);
       item.poolMat.uniforms.uGain.value = level * poolLevel(swung) * 1.7;
 
-      const size = 230 * forwardFlareScale(item.lamp, swung, forward) * (0.4 + 0.6 * level);
+      const size = 105 * forwardFlareScale(item.lamp, swung, forward) * (0.4 + 0.6 * level);
       item.flare.scale.set(size, size, 1);
-      item.flareMat.uniforms.uGain.value = level;
+      item.flareMat.uniforms.uGain.value = level * 0.75;
     }
 
     // The final five's effect, if it is showing: it plays once, forwards, and
@@ -490,7 +496,7 @@ export async function createStageLights(
     for (const item of sides) {
       item.cone.visible = item.pool.visible = item.flare.visible = side > 0.001;
       if (!item.cone.visible) continue;
-      landBeam(item, sideDirection(item.lamp, sideSwung));
+      landBeam(item, sideDirection(item.lamp, sideSwung), SIDE_POOL);
       item.material.uniforms.uGain.value = side * 0.8;
       item.poolMat.uniforms.uGain.value = side * poolLevel(sideSwung) * 1.7;
       const size = 230 * sideFlare(t) * flareScale(item.lamp, sideSwung);
