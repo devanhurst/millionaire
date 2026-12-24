@@ -152,11 +152,15 @@ export async function createStageLights(
     // 1 to keep the beam bright to its far end (where it lands on the floor).
     uEnd: { value: 0 },
   });
+  // `uStreak` splits a beam into a bundle of narrow shafts that fan out from the
+  // lamp, each with its own width, brightness and reach: 0 is one smooth beam,
+  // 1 is all shafts. Only the ordinary lamps are streaked.
   const beamMaterial = additive(
-    beamUniforms(),
+    { ...beamUniforms(), uStreak: { value: 0 }, uSeed: { value: 0 }, uMirror: { value: 1 } },
     /* glsl */ `
-      varying vec3 vNormal; varying vec3 vView; varying float vAlong;
+      varying vec3 vNormal; varying vec3 vView; varying float vAlong; varying vec2 vRim;
       void main() {
+        vRim = position.xz; // the angle around the cone: uv.x skews on its tapered faces
         vAlong = uv.y; // 1 at the lamp, 0 at the far end
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * normal);
@@ -165,11 +169,35 @@ export async function createStageLights(
       }`,
     /* glsl */ `
       uniform vec3 uColour; uniform float uGain; uniform float uEnd;
-      varying vec3 vNormal; varying vec3 vView; varying float vAlong;
+      uniform float uStreak; uniform float uSeed; uniform float uMirror;
+      varying vec3 vNormal; varying vec3 vView; varying float vAlong; varying vec2 vRim;
+      float hash(float n) { return fract(sin(n * 127.1 + uSeed * 311.7) * 43758.5453); }
+      // The light at this angle from a number of shafts spread unevenly around the
+      // cone. They wrap, so there is no seam.
+      float shafts(float around, float count) {
+        float x = around * count; float cell = floor(x); float sum = 0.0;
+        for (int j = -1; j <= 1; j++) {
+          float id = floor(mod(cell + float(j) + count + 0.5, count)) + count * 7.0;
+          float centre = cell + float(j) + 0.5 + (hash(id) - 0.5) * 0.7;
+          float width = mix(0.2, 0.45, hash(id + 0.31));
+          float reach = mix(0.45, 0.0, hash(id + 0.57)); // where it has died away
+          float d = (x - centre) / width;
+          sum += exp(-d * d) * mix(0.35, 1.0, hash(id + 0.83)) * smoothstep(reach - 0.25, reach + 0.35, vAlong);
+        }
+        return sum;
+      }
       void main() {
         float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 1.4);
         float fade = mix(smoothstep(0.0, 0.3, vAlong), 1.0, uEnd) * (0.15 + 0.85 * vAlong);
-        gl_FragColor = vec4(uColour * edge * fade * uGain * 0.5, 1.0);
+        float streak = 1.0;
+        if (uStreak > 0.0) {
+          float around = atan(vRim.x * uMirror, vRim.y) / 6.2831853 + 0.5;
+          // A few main shafts, finer ones between them, and a little even light.
+          float light = 0.35 + 1.15 * shafts(around, 18.0) + 0.4 * shafts(around, 47.0);
+          // Rolled off, so shafts that cross don't burn out to white.
+          streak = mix(1.0, 1.5 * (1.0 - exp(-light)), uStreak);
+        }
+        gl_FragColor = vec4(uColour * edge * fade * streak * uGain * 0.5, 1.0);
       }`,
   );
   // Apex at the origin, opening towards -y; scaled to length and radius per frame.
@@ -228,6 +256,9 @@ export async function createStageLights(
     poolMat.uniforms.uSeed.value = LAMP_SEEDS[index];
     // The right-hand pair are the left-hand pair mirrored.
     const mirror = lamp.x > STAGE_WIDTH / 2 ? -1 : 1;
+    material.uniforms.uStreak.value = 1;
+    material.uniforms.uSeed.value = LAMP_SEEDS[index];
+    material.uniforms.uMirror.value = mirror;
     const flareMat = flareMaterial.clone();
     const cone = new THREE.Mesh(coneGeometry, material);
     const pool = new THREE.Mesh(unitPlane, poolMat);
