@@ -29,7 +29,7 @@ const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0
   <div class="lower-third">
     <template v-if="state.question.question && state.fastestFinger.phase === 'idle'">
       <div v-if="state.presentation.millionaire" class="strap-frame">
-        <MillionaireStrap :name="state.game.contestant" />
+        <MillionaireStrap :name="state.game.contestant" :title="state.settings.millionaireTitle" />
       </div>
       <div v-else-if="state.presentation.totalPrize !== null" class="strap-frame">
         <TotalPrizeStrap :value="totalPrize" />

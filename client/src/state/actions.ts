@@ -543,6 +543,16 @@ export function setCurrencySymbol(symbol: string) {
   });
 }
 
+export function sanitizeMillionaireTitle(title: string): string {
+  return title.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+export function setMillionaireTitle(title: string) {
+  mutate((draft) => {
+    draft.settings.millionaireTitle = sanitizeMillionaireTitle(title);
+  });
+}
+
 export function setVolume(volume: number) {
   mutate((draft) => {
     draft.settings.volume = Math.min(1, Math.max(0, volume));

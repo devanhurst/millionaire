@@ -51,7 +51,7 @@ const questionState = computed(() =>
         <TotalPrizeStrap :value="totalPrize" />
       </div>
       <div v-if="showMillionaire" class="money-strap">
-        <MillionaireStrap :name="state.game.contestant" />
+        <MillionaireStrap :name="state.game.contestant" :title="state.settings.millionaireTitle" />
       </div>
     </div>
     <div class="lower">

@@ -7,10 +7,13 @@ import { state } from "@/state/store";
 import {
   loadQuestionStack,
   moveQuestion,
+  sanitizeMillionaireTitle,
   setCurrencySymbol,
   setFormat,
+  setMillionaireTitle,
   updateQuestion,
 } from "@/state/actions";
+import { DEFAULT_MILLIONAIRE_TITLE } from "@/state/defaults";
 import { formatMoney } from "@/lib/money";
 import { questionsFromCsv, questionsToCsv } from "@/lib/loadCsv";
 import { sampleStacks } from "@/lib/questionStacks";
@@ -90,6 +93,13 @@ watch(file, async (chosen) => {
     file.value = null;
   }
 });
+function onMillionaireTitleInput(event: Event) {
+  const input = event.target as HTMLInputElement | null;
+  if (!input) return;
+  const cleaned = sanitizeMillionaireTitle(input.value);
+  if (input.value !== cleaned) input.value = cleaned;
+  setMillionaireTitle(cleaned);
+}
 </script>
 
 <template>
@@ -107,6 +117,20 @@ watch(file, async (chosen) => {
           class="w-full"
           data-testid="currency"
           @update:model-value="setCurrencySymbol(String($event))"
+        />
+      </UFormField>
+      <UFormField
+        :label="t('questions.millionaireTitle')"
+        :description="t('questions.millionaireTitleHint')"
+      >
+        <UInput
+          :model-value="state.settings.millionaireTitle"
+          :placeholder="DEFAULT_MILLIONAIRE_TITLE"
+          icon="i-lucide-type"
+          class="w-full"
+          :ui="{ base: 'uppercase' }"
+          data-testid="millionaire-title"
+          @input="onMillionaireTitleInput"
         />
       </UFormField>
       <UFormField
