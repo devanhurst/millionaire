@@ -341,6 +341,15 @@ Level,Value,Safety,Question,Answer A,Answer B,Answer C,Answer D,Correct Answer,F
 `Safety` is `TRUE` for a guaranteed level. `Fifty-Fifty Answer` is the wrong
 answer that survives 50:50; leave it empty to have one picked at random. Notes appear on the host screen. Two sample stacks are built in.
 
+Each CSV loaded is saved in the browser under its file name, and listed in the
+**Replace** menu with the samples, for either set of questions. Edits made in
+the app to a saved stack are saved with it. Loading a different file with the
+same name adds a second, numbered stack. A CSV can be added during a game: it's
+saved even if you cancel starting over with it. **Replace → Delete saved
+questions** removes one. Saved stacks stay in that browser; download any you
+need elsewhere. Changing the format leaves them as they were, so the game's
+questions are then a separate, unsaved copy.
+
 Questions can also be written in the app. Switch the Question's set starts as a
 list of blanks to fill in, all or only some; for the main questions, pick
 **Replace → Start from blank**. **Save and next** goes on to the next question.

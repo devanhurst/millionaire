@@ -22,6 +22,7 @@ import {
   defaultRulesState,
 } from "./defaults";
 import { ogiOgas } from "@/lib/questionStacks";
+import { updateSavedStack } from "@/lib/savedStacks";
 import { abandonFastestFinger } from "./fastestFinger";
 import { emit, mutate, state } from "./store";
 
@@ -909,16 +910,18 @@ function resetGame(draft: GameSnapshot) {
 
 // Starts a new game with the stack, unless none is under way: then whatever
 // has been set up for the coming one, and any music playing, stays.
-export function loadQuestionStack(stack: Question[], name = state.questionStackName) {
+export function loadQuestionStack(stack: Question[], name = state.questionStackName, savedId: string | null = null) {
   const underWay = gameUnderWay();
   if (underWay) clearLifelineTimers();
   mutate((draft) => {
     draft.questionStackName = name;
+    draft.questionStackSavedId = savedId;
     draft.questionStack = renumber(structuredClone(toRaw(stack)));
     // The alternates go by place, so they only fit a stack of the same length.
     if (draft.fallbackStack.length !== stack.length) {
       draft.fallbackStack = [];
       draft.fallbackStackName = "";
+      draft.fallbackStackSavedId = null;
     }
     if (underWay) resetGame(draft);
   });
@@ -927,11 +930,12 @@ export function loadQuestionStack(stack: Question[], name = state.questionStackN
 
 // The stack Switch the Question draws on. It must have a question for each in
 // the main stack; returns whether it was accepted. The game carries on.
-export function setFallbackStack(stack: Question[], name = ""): boolean {
+export function setFallbackStack(stack: Question[], name = "", savedId: string | null = null): boolean {
   if (stack.length !== state.questionStack.length) return false;
   mutate((draft) => {
     draft.fallbackStack = renumber(structuredClone(toRaw(stack)));
     draft.fallbackStackName = name;
+    draft.fallbackStackSavedId = savedId;
   });
   return true;
 }
@@ -940,6 +944,7 @@ export function clearFallbackStack() {
   mutate((draft) => {
     draft.fallbackStack = [];
     draft.fallbackStackName = "";
+    draft.fallbackStackSavedId = null;
   });
 }
 
@@ -949,6 +954,13 @@ export function clearFallbackStack() {
 function renumber(stack: Question[]): Question[] {
   stack.forEach((question, index) => (question.number = index + 1));
   return withFormatSafetyNets(stack);
+}
+
+// Carries an edit through to the saved stack being played, if it is one. When
+// it can't be, the game's copy is no longer the saved one.
+function keepSaved(stack: StackId) {
+  const id = state[`${stack}SavedId`];
+  if (id && !updateSavedStack(id, state[stack])) mutate((draft) => (draft[`${stack}SavedId`] = null));
 }
 
 // Blank questions for the whole ladder, keeping its values, to write a stack in
@@ -977,6 +989,7 @@ export function updateQuestion(index: number, question: Question, stack: StackId
     if (source === stack) draft.question.question = { ...structuredClone(edited), value };
     else onScreen.value = value;
   });
+  keepSaved(stack);
 }
 
 // Changes just a question's value, e.g. from the ladder, without the editor.
@@ -988,6 +1001,7 @@ export function setQuestionValue(index: number, value: number) {
     const onScreen = draft.question.question;
     if (onScreen && onScreen.number === index + 1) onScreen.value = value;
   });
+  keepSaved("questionStack");
 }
 
 export function blankQuestion(value: number): Question {
@@ -1009,6 +1023,7 @@ export function blankQuestion(value: number): Question {
 // question and its safety net; going to 15 adds blank questions after question
 // 1, with values spread between question 1's and the safety net's.
 // The fallback stack is cut or filled out the same way, to stay in step.
+// Saved stacks keep the questions they had: the game's are no longer theirs.
 export function setFormat(length: number) {
   if (
     state.questionStack.length === length ||
@@ -1050,6 +1065,7 @@ export function moveQuestion(index: number, offset: number, id: StackId = "quest
     stack.forEach((each, at) => Object.assign(each, levels[at]));
     renumber(stack);
   });
+  keepSaved(id);
 }
 
 export function newGame() {

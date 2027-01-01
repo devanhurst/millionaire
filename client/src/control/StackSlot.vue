@@ -4,7 +4,8 @@ import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { alternateProblem, blankStack, clearFallbackStack, gameUnderWay, loadQuestionStack, setFallbackStack } from "@/state/actions";
 import { questionsFromCsv, questionsToCsv } from "@/lib/loadCsv";
-import { sampleStacks } from "@/lib/questionStacks";
+import { isSampleName, sampleStacks } from "@/lib/questionStacks";
+import { deleteSavedStack, isSavedStack, savedStacks, saveStack, type SavedStack } from "@/lib/savedStacks";
 import { PLAYABLE_LENGTHS } from "@/lib/rounds";
 import type { Question, StackId } from "@/types";
 import ConfirmModal from "./ConfirmModal.vue";
@@ -19,8 +20,9 @@ const fallback = computed(() => props.stack === "fallbackStack");
 const questions = computed(() => state[props.stack]);
 const loaded = computed(() => questions.value.length > 0);
 const name = computed(() => {
-  const saved = fallback.value ? state.fallbackStackName : state.questionStackName;
-  return saved || t("setup.unnamed");
+  const id = state[`${props.stack}SavedId`];
+  const own = savedStacks.value.find((stack) => stack.id === id)?.name;
+  return own || state[`${props.stack}Name`] || t("setup.unnamed");
 });
 
 // Questions that can't be played: blank, or for the fallback stack, the same
@@ -29,13 +31,14 @@ const unusable = computed(
   () =>
     questions.value.filter((question, index) => (fallback.value ? alternateProblem(index) : !question.text.trim())).length,
 );
-// Written in the app rather than loaded, so this is the only copy.
-const written = (stack: StackId) =>
-  !(stack === "fallbackStack" ? state.fallbackStackName : state.questionStackName) &&
-  state[stack].some((question) => question.text.trim());
+const saved = (stack: StackId) => isSavedStack(state[`${stack}SavedId`]);
+// Neither a saved stack nor a sample, so this is the only copy: written in the
+// app, or a saved stack since deleted or changed to the other format.
+const onlyCopy = (stack: StackId) =>
+  !saved(stack) && !isSampleName(state[`${stack}Name`]) && state[stack].some((question) => question.text.trim());
 // Switch the Question's may be written only where they're wanted.
 const partial = computed(
-  () => fallback.value && written("fallbackStack") && unusable.value > 0 && unusable.value < questions.value.length,
+  () => fallback.value && !state.fallbackStackName && unusable.value > 0 && unusable.value < questions.value.length,
 );
 const ready = computed(() => loaded.value && !unusable.value);
 const status = computed(() => {
@@ -67,33 +70,36 @@ const confirming = computed({
   },
 });
 
-function load(from: string, stack: Question[]) {
-  error.value = null;
+// Why a stack can't be loaded here, if it can't.
+function lengthProblem({ length }: Question[]): string | null {
   if (fallback.value) {
-    if (stack.length !== state.questionStack.length) {
-      error.value = t("setup.fallbackLength", { count: stack.length, expected: state.questionStack.length });
-      return;
-    }
+    return length === state.questionStack.length
+      ? null
+      : t("setup.fallbackLength", { count: length, expected: state.questionStack.length });
+  }
+  return PLAYABLE_LENGTHS.includes(length) ? null : t("questions.wrongLength", { count: length });
+}
+
+function load(from: string, stack: Question[], savedId: string | null = null) {
+  error.value = lengthProblem(stack);
+  if (error.value) return;
+  if (fallback.value) {
     const run = () => {
-      setFallbackStack(stack, from);
+      setFallbackStack(stack, from, savedId);
       emit("loaded");
     };
-    if (written("fallbackStack")) ask(t("setup.confirmLoad"), [t("setup.confirmLoses")], t("setup.replace"), run);
+    if (onlyCopy("fallbackStack")) ask(t("setup.confirmLoad"), [t("setup.confirmLoses")], t("setup.replace"), run);
     else run();
-    return;
-  }
-  if (!PLAYABLE_LENGTHS.includes(stack.length)) {
-    error.value = t("questions.wrongLength", { count: stack.length });
     return;
   }
   const underWay = gameUnderWay();
   const lost = [
     ...(underWay ? [t("setup.confirmLoadHint")] : []),
-    ...(written("questionStack") ? [t("setup.confirmLoses")] : []),
-    ...(written("fallbackStack") && stack.length !== state.fallbackStack.length ? [t("setup.confirmDropsFallback")] : []),
+    ...(onlyCopy("questionStack") ? [t("setup.confirmLoses")] : []),
+    ...(onlyCopy("fallbackStack") && stack.length !== state.fallbackStack.length ? [t("setup.confirmDropsFallback")] : []),
   ];
   const run = () => {
-    loadQuestionStack(stack, from);
+    loadQuestionStack(stack, from, savedId);
     emit("loaded");
   };
   if (lost.length) ask(t("setup.confirmLoad"), lost, t(underWay ? "setup.confirmLoadLabel" : "setup.replace"), run);
@@ -107,20 +113,38 @@ function ask(title: string, lost: string[], label: string, run: () => void, icon
 // Clears the main questions, to write a set in the app.
 function startBlank() {
   error.value = null;
-  const lost = [t("setup.confirmLoses"), ...(gameUnderWay() ? [t("setup.confirmLoadHint")] : [])];
-  ask(t("setup.confirmBlank"), lost, t("setup.confirmBlankLabel"), () => {
+  const lost = [
+    ...(saved("questionStack") ? [] : [t("setup.confirmLoses")]),
+    ...(gameUnderWay() ? [t("setup.confirmLoadHint")] : []),
+  ];
+  const run = () => {
     loadQuestionStack(blankStack(), "");
     emit("loaded");
-  });
+  };
+  if (lost.length) ask(t("setup.confirmBlank"), lost, t("setup.confirmBlankLabel"), run);
+  else run();
 }
 
-const remove = () =>
-  ask(t("setup.confirmRemove"), [t("setup.confirmRemoveHint")], t("setup.remove"), clearFallbackStack, "i-lucide-x");
+function remove() {
+  if (saved("fallbackStack")) clearFallbackStack();
+  else ask(t("setup.confirmRemove"), [t("setup.confirmRemoveHint")], t("setup.remove"), clearFallbackStack, "i-lucide-x");
+}
+
+const askDelete = ({ id, name }: SavedStack) =>
+  ask(t("setup.confirmDelete", { name }), [t("setup.confirmDeleteHint")], t("setup.delete"), () => deleteSavedStack(id), "i-lucide-trash-2");
 
 async function loadFile(file: File | undefined) {
   if (!file) return;
   try {
-    load(file.name.replace(/\.csv$/i, ""), questionsFromCsv(await file.text()));
+    const stack = questionsFromCsv(await file.text());
+    error.value = lengthProblem(stack);
+    if (error.value) return;
+    const from = file.name.replace(/\.csv$/i, "");
+    // Saved before anything is asked, so that one can be added during a game.
+    const id = saveStack(from, stack);
+    // It may have been numbered.
+    load(savedStacks.value.find((own) => own.id === id)?.name ?? from, stack, id);
+    if (!id) error.value = t("setup.notSaved");
   } catch (e) {
     error.value = `${t("common.couldntReadCsv")}: ${e instanceof Error ? e.message : String(e)}`;
   }
@@ -141,6 +165,24 @@ function drop(event: DragEvent) {
 const sources = computed(() => [
   [{ label: t("setup.fromCsv"), icon: "i-lucide-file-spreadsheet", onSelect: () => picker.value?.click() }],
   ...(fallback.value ? [] : [[{ label: t("setup.startBlank"), icon: "i-lucide-pencil", onSelect: startBlank }]]),
+  ...(savedStacks.value.length
+    ? [
+        [
+          { type: "label" as const, label: t("setup.saved") },
+          ...savedStacks.value.map((own) => ({
+            label: own.name,
+            icon: own.id === state[`${props.stack}SavedId`] ? "i-lucide-check" : undefined,
+            disabled: !!lengthProblem(own.questions),
+            onSelect: () => load(own.name, own.questions, own.id),
+          })),
+          {
+            label: t("setup.deleteSaved"),
+            icon: "i-lucide-trash-2",
+            children: savedStacks.value.map((own) => ({ label: own.name, onSelect: () => askDelete(own) })),
+          },
+        ],
+      ]
+    : []),
   [
     { type: "label" as const, label: t("common.samples") },
     ...sampleStacks.map((sample) => ({
@@ -155,7 +197,8 @@ function downloadCsv() {
   const blob = new Blob([questionsToCsv(questions.value)], { type: "text/csv;charset=utf-8" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = t(fallback.value ? "setup.fallbackCsvFile" : "questions.csvFile");
+  // By its own name, so that loading it again keeps the name.
+  link.download = state[`${props.stack}Name`] ? `${name.value}.csv` : t(fallback.value ? "setup.fallbackCsvFile" : "questions.csvFile");
   link.click();
   URL.revokeObjectURL(link.href);
 }

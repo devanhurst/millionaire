@@ -236,10 +236,13 @@ export interface GameSnapshot {
   questionStack: Question[];
   // Where each stack came from, a file or a sample, for the control page.
   questionStackName: string;
+  // Which of the saved stacks it is, if any, so that edits are saved there too.
+  questionStackSavedId: string | null;
   // The alternates Switch the Question brings in, one for each question of the
   // stack. Always as long as the stack, or empty when there is none.
   fallbackStack: Question[];
   fallbackStackName: string;
+  fallbackStackSavedId: string | null;
   game: GameState;
   question: QuestionState;
   askTheAudience: AskTheAudienceState;
