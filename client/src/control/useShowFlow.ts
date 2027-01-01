@@ -4,6 +4,7 @@ import { OPTION_LETTERS, type Lifeline, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
 import { translate } from "@/i18n";
 import { writeQuestion } from "./useGameSetup";
+import { lifelinesInGame } from "@/lib/lifelines";
 import { plainQuestion } from "@/lib/questionText";
 import {
   alternateQuestion,
@@ -13,9 +14,13 @@ import {
   rulesAvailable,
   stackPlayable,
   fireNextQuestion,
+  fiftyFiftyReady,
   hostAskable,
   killQuestion,
   lifelineHolding,
+  lifelineUsedThisQuestion,
+  phoneCallOpen,
+  voteOpen,
   lightsDown,
   lightsDownPending,
   nextQuestion,
@@ -39,9 +44,6 @@ export interface Step {
 }
 
 const lastQuestionNumber = () => state.questionStack.length;
-
-export const lifelineUsedThisQuestion = (lifeline: Lifeline) =>
-  state.question.lifelinesUsed?.includes(lifeline) ?? false;
 
 // The next answer to put on screen, in A–D order. None once 50:50 has picked
 // which answers stay, or once every answer is up.
@@ -68,13 +70,19 @@ export const lifelinesPlayable = computed(
   () => answersLockable.value && !state.question.lockedAnswer && !state.question.walkedAway,
 );
 
-export const lifelinePlayable = (lifeline: Lifeline) =>
-  lifelinesPlayable.value &&
-  state.game.lifelinesEnabled[lifeline] &&
-  state.game.lifelines[lifeline] &&
+const KIND_PLAYABLE: Record<Lifeline, () => boolean> = {
+  "fifty-fifty": fiftyFiftyReady,
+  "phone-a-friend": () => !phoneCallOpen(),
+  "ask-the-audience": () => !voteOpen(),
+  "ask-the-host": hostAskable,
   // One switch to a question: the alternate has no alternate of its own.
-  (lifeline !== "switch-the-question" || (!state.question.switchPhase && !!alternateQuestion())) &&
-  (lifeline !== "ask-the-host" || hostAskable());
+  "switch-the-question": () => !state.question.switchPhase && !!alternateQuestion(),
+};
+
+export const lifelinePlayable = (id: string) => {
+  const lifeline = lifelinesInGame(state).find((each) => each.id === id);
+  return lifelinesPlayable.value && !!lifeline && !lifeline.used && KIND_PLAYABLE[lifeline.kind]();
+};
 
 export const revealedCorrect = computed(
   () =>

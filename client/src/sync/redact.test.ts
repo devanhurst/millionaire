@@ -46,6 +46,27 @@ describe("what each display may see", () => {
     expect(displayState(game, "lower-third").fallbackStack).toEqual([]);
   });
 
+  it("keeps the answer from the host screen once the host is asked, until the reveal", () => {
+    const game = liveGame();
+    game.questionStack[0].answerNote = "Because";
+    game.question.lifelinesUsed = [{ id: "host", kind: "ask-the-host" }];
+    const expectHidden = () => {
+      const shown = displayState(game, "host-screen");
+      for (const question of [shown.question.question!, shown.questionStack[0]]) {
+        expect(question).toMatchObject({ correctAnswer: "", fiftyFifty: "", answerNote: "" });
+      }
+      expect(shown.question.question?.questionNote).toBe("It's C");
+    };
+    expectHidden();
+    game.question.lockedAnswer = "C";
+    expectHidden();
+    game.question.lockedAnswer = null;
+    game.question.walkedAway = true;
+    expectHidden();
+    game.question.answerRevealed = true;
+    expect(displayState(game, "host-screen").question.question).toMatchObject({ correctAnswer: "C", answerNote: "Because" });
+  });
+
   it("gives the host screen everything but the keys and ballots", () => {
     const shown = displayState(liveGame(), "host-screen");
     expect(shown.question.question?.correctAnswer).toBe("C");

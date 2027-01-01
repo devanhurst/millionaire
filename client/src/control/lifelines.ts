@@ -15,24 +15,48 @@ import { translate } from "@/i18n";
 import { useAskTheAudience, useAskTheHost, useFiftyFifty, usePhoneAFriend, useSwitchTheQuestion } from "@/state/actions";
 
 export interface LifelineInfo {
-  id: Lifeline;
-  readonly label: string;
+  id: string;
+  kind: Lifeline;
+  // Numbered when the show has more than one of its kind.
+  label: string;
   image: string;
   usedImage: string;
+  // Its place in the list.
   shortcut: string;
+  held: boolean;
+  inGame: boolean;
+  used: boolean;
   play: () => void;
 }
 
-export const LIFELINES: LifelineInfo[] = [
-  { id: "fifty-fifty", get label() { return translate("lifelines.name.fifty-fifty"); }, image: fiftyFifty, usedImage: fiftyFiftyUsed, shortcut: "1", play: useFiftyFifty },
-  { id: "phone-a-friend", get label() { return translate("lifelines.name.phone-a-friend"); }, image: phoneAFriend, usedImage: phoneAFriendUsed, shortcut: "2", play: usePhoneAFriend },
-  { id: "ask-the-audience", get label() { return translate("lifelines.name.ask-the-audience"); }, image: askTheAudience, usedImage: askTheAudienceUsed, shortcut: "3", play: useAskTheAudience },
-  { id: "ask-the-host", get label() { return translate("lifelines.name.ask-the-host"); }, image: askTheHost, usedImage: askTheHostUsed, shortcut: "4", play: useAskTheHost },
-  { id: "switch-the-question", get label() { return translate("lifelines.name.switch-the-question"); }, image: switchTheQuestion, usedImage: switchTheQuestionUsed, shortcut: "5", play: useSwitchTheQuestion },
-];
+const KINDS: Record<Lifeline, { image: string; usedImage: string; play: (id: string) => void }> = {
+  "fifty-fifty": { image: fiftyFifty, usedImage: fiftyFiftyUsed, play: useFiftyFifty },
+  "phone-a-friend": { image: phoneAFriend, usedImage: phoneAFriendUsed, play: usePhoneAFriend },
+  "ask-the-audience": { image: askTheAudience, usedImage: askTheAudienceUsed, play: useAskTheAudience },
+  "ask-the-host": { image: askTheHost, usedImage: askTheHostUsed, play: useAskTheHost },
+  "switch-the-question": { image: switchTheQuestion, usedImage: switchTheQuestionUsed, play: useSwitchTheQuestion },
+};
 
 // The lifelines this show uses, in the game or not.
-export const availableLifelines = computed(() => LIFELINES.filter(({ id }) => state.settings.lifelinesAvailable[id]));
+export const availableLifelines = computed<LifelineInfo[]>(() => {
+  const slots = state.settings.lifelines;
+  return slots.map(({ id, kind, held }, index) => {
+    const name = translate(`lifelines.name.${kind}`);
+    const same = slots.filter((slot) => slot.kind === kind);
+    return {
+      id,
+      kind,
+      label: same.length > 1 ? `${name} ${same.findIndex((slot) => slot.id === id) + 1}` : name,
+      image: KINDS[kind].image,
+      usedImage: KINDS[kind].usedImage,
+      shortcut: String(index + 1),
+      held,
+      inGame: !state.game.lifelinesOut.includes(id),
+      used: state.game.lifelinesUsed.includes(id),
+      play: () => KINDS[kind].play(id),
+    };
+  });
+});
 
 // The lifelines in this game, used or not.
-export const enabledLifelines = computed(() => LIFELINES.filter(({ id }) => state.game.lifelinesEnabled[id]));
+export const enabledLifelines = computed(() => availableLifelines.value.filter(({ inGame }) => inGame));

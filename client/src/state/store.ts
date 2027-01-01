@@ -1,7 +1,7 @@
 import { withFormatSafetyNets } from "@/lib/rounds";
 import { reactive, ref, toRaw } from "vue";
-import type { GameEvent, GameSnapshot, Lifeline } from "@/types";
-import { LIFELINE_IDS } from "@/types";
+import type { GameEvent, GameSnapshot } from "@/types";
+import { lifelinesFromKinds } from "@/lib/lifelines";
 import { defaultSnapshot } from "./defaults";
 import { listenLocal, postLocal } from "@/sync/localBus";
 
@@ -83,7 +83,7 @@ export function emit(event: GameEvent) {
 
 // A game saved by an older version can lack fields added since, so each
 // section is filled in from the defaults.
-function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
+export function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
   const defaults = defaultSnapshot();
   const section = <K extends keyof GameSnapshot>(key: K) =>
     ({ ...(defaults[key] as object), ...(saved[key] as object) }) as GameSnapshot[K];
@@ -94,20 +94,7 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
     questionStack: withFormatSafetyNets(saved.questionStack ?? defaults.questionStack),
     // Saved before stacks kept their names, it can't say where its own came from.
     questionStackName: saved.questionStackName ?? (saved.questionStack ? "" : defaults.questionStackName),
-    settings: {
-      ...section("settings"),
-      // Saved before shows chose their lifelines, any in the game were in use.
-      lifelinesAvailable: saved.settings?.lifelinesAvailable
-        ? { ...defaults.settings.lifelinesAvailable, ...saved.settings.lifelinesAvailable }
-        : withEnabled(defaults.settings.lifelinesAvailable, saved.game?.lifelinesEnabled),
-    },
-    game: {
-      ...section("game"),
-      // Saved before a lifeline was added, it lacks that lifeline.
-      lifelines: { ...defaults.game.lifelines, ...saved.game?.lifelines },
-      lifelinesEnabled: { ...defaults.game.lifelinesEnabled, ...saved.game?.lifelinesEnabled },
-    },
-    question: section("question"),
+    ...withLifelines(saved, section("settings"), section("game"), section("question")),
     askTheAudience: section("askTheAudience"),
     presentation: section("presentation"),
     room: section("room"),
@@ -116,8 +103,23 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
   };
 }
 
-function withEnabled(available: Record<Lifeline, boolean>, enabled?: Partial<Record<Lifeline, boolean>>) {
-  return Object.fromEntries(LIFELINE_IDS.map((id) => [id, available[id] || !!enabled?.[id]])) as Record<Lifeline, boolean>;
+// A game saved when there was one of each lifeline at most kept them by kind.
+function withLifelines(
+  saved: Partial<GameSnapshot>,
+  settings: GameSnapshot["settings"] & { lifelinesAvailable?: unknown },
+  game: GameSnapshot["game"] & { lifelines?: unknown; lifelinesEnabled?: unknown },
+  question: GameSnapshot["question"],
+): Pick<GameSnapshot, "settings" | "game" | "question"> {
+  if (!saved.game || saved.settings?.lifelines) return { settings, game, question };
+  const old = lifelinesFromKinds(saved as Parameters<typeof lifelinesFromKinds>[0]);
+  delete settings.lifelinesAvailable;
+  delete game.lifelines;
+  delete game.lifelinesEnabled;
+  return {
+    settings: { ...settings, lifelines: old.slots },
+    game: { ...game, lifelinesUsed: old.used, lifelinesOut: old.out },
+    question: { ...question, lifelinesUsed: old.usedThisQuestion },
+  };
 }
 
 function loadPersisted(): GameSnapshot | null {

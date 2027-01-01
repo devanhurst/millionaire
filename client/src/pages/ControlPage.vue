@@ -16,7 +16,8 @@ import DisplaysPanel from "@/control/DisplaysPanel.vue";
 import GameSetupPanel from "@/control/GameSetupPanel.vue";
 import ConfirmModal from "@/control/ConfirmModal.vue";
 import { openSetup, setupOpen, setupWarning } from "@/control/useGameSetup";
-import { availableLifelines, LIFELINES } from "@/control/lifelines";
+import { availableLifelines } from "@/control/lifelines";
+import { MAX_LIFELINES } from "@/lib/lifelines";
 import { answersLockable, lifelinePlayable, nextStep } from "@/control/useShowFlow";
 import { runPrimaryCue } from "@/lib/primaryCue";
 import { toggleHideCorrect } from "@/control/useHideCorrect";
@@ -84,9 +85,12 @@ defineShortcuts({
   },
   ...Object.fromEntries(OPTION_LETTERS.map((letter) => [letter.toLowerCase(), () => answerKey(letter)])),
   ...Object.fromEntries(
-    LIFELINES.map((lifeline) => [
-      lifeline.shortcut,
-      () => !fastestFinger.value && lifelinePlayable(lifeline.id) && lifeline.play(),
+    Array.from({ length: MAX_LIFELINES }, (_, index) => [
+      String(index + 1),
+      () => {
+        const lifeline = availableLifelines.value[index];
+        if (lifeline && !fastestFinger.value && lifelinePlayable(lifeline.id)) lifeline.play();
+      },
     ]),
   ),
   h: () => toggleHideCorrect(),

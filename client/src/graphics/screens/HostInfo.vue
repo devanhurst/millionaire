@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { formatMoney } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
+import { hostAwaitsAnswer } from "@/lib/lifelines";
 import type { GameState, Question, QuestionState } from "@/types";
 
 const props = defineProps<{
@@ -15,8 +16,11 @@ const stats = computed(() => ladderStats(props.questionStack, props.gameState.co
 
 const switching = computed(() => ["placed", "revealed"].includes(props.questionState.switchPhase ?? ""));
 
+const awaitsAnswer = computed(() => hostAwaitsAnswer(props.questionState));
+
 const lockedAnswerInfoClass = computed(() => {
   const { lockedAnswer, question, walkedAway } = props.questionState;
+  if (awaitsAnswer.value) return "";
   // Walking away or switching the question shows the host the correct answer,
   // ready to reveal.
   if (!lockedAnswer) return (walkedAway || switching.value) && question ? "walked" : "";
@@ -51,7 +55,7 @@ const showCorrectLetter = computed(() =>
         {{ questionState.question.questionNote }}
       </div>
       <div
-        v-if="(questionState.lockedAnswer || switching) && questionState.question?.answerNote"
+        v-if="(questionState.lockedAnswer || switching) && !awaitsAnswer && questionState.question?.answerNote"
         class="host-info-panel note"
       >
         <span>{{ $t("graphics.answerNote") }}</span>

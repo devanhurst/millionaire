@@ -2,7 +2,8 @@
 import { computed, onUnmounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
-import { alternateProblem, editableStack, moveQuestion, setLifelineAvailable, updateQuestion } from "@/state/actions";
+import { alternateProblem, editableStack, addLifeline, moveQuestion, updateQuestion } from "@/state/actions";
+import { MAX_LIFELINES } from "@/lib/lifelines";
 import { formatRung } from "@/lib/money";
 import { plainQuestion } from "@/lib/questionText";
 import type { Question } from "@/types";
@@ -18,7 +19,7 @@ import ValueInput from "./ValueInput.vue";
 const { t } = useI18n();
 
 const SWITCH = "switch-the-question";
-const switchUsed = computed(() => state.settings.lifelinesAvailable[SWITCH]);
+const switchUsed = computed(() => state.settings.lifelines.some(({ kind }) => kind === SWITCH));
 watch(
   switchUsed,
   (used) => {
@@ -27,8 +28,10 @@ watch(
   { immediate: true },
 );
 
+const full = computed(() => state.settings.lifelines.length >= MAX_LIFELINES);
+
 function useSwitch() {
-  setLifelineAvailable(SWITCH, true);
+  addLifeline(SWITCH);
   setupStack.value = "fallbackStack";
 }
 
@@ -91,9 +94,9 @@ const rowMenu = (index: number) => [
       <section v-if="!switchUsed" class="rounded-lg border border-dashed border-default p-4 space-y-3 min-w-0" data-testid="switch-unused">
         <div>
           <h3 class="text-xs uppercase tracking-wider text-muted">{{ t("setup.fallback") }}</h3>
-          <p class="text-sm text-muted">{{ t("setup.switchUnused") }}</p>
+          <p class="text-sm text-muted">{{ t(full ? "setup.switchNoRoom" : "setup.switchUnused", { max: MAX_LIFELINES }) }}</p>
         </div>
-        <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-circle-plus" :label="t('setup.useSwitch')" data-testid="use-switch" @click="useSwitch()" />
+        <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-circle-plus" :disabled="full" :label="t('setup.useSwitch')" data-testid="use-switch" @click="useSwitch()" />
       </section>
       <StackSlot v-else stack="fallbackStack" :selected="fallback" @loaded="setupStack = 'fallbackStack'" @write="writeQuestion('fallbackStack')" />
     </div>

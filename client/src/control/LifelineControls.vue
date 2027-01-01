@@ -2,10 +2,10 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
-import { alternateQuestion, openAudience, pingLifeline, setLifelineEnabled, toggleLifeline } from "@/state/actions";
+import { alternateQuestion, lifelineUsedThisQuestion, openAudience, pingLifeline, setLifelineEnabled, toggleLifeline } from "@/state/actions";
 import { availableLifelines, type LifelineInfo } from "./lifelines";
 import { openSetup, switchShort, writeQuestion } from "./useGameSetup";
-import { lifelinePlayable, lifelineUsedThisQuestion } from "./useShowFlow";
+import { lifelinePlayable, lifelinesPlayable } from "./useShowFlow";
 import PhoneAFriendControl from "./PhoneAFriendControl.vue";
 import AudienceControl from "./AudienceControl.vue";
 import HackboxRoom from "./HackboxRoom.vue";
@@ -19,18 +19,19 @@ const { t } = useI18n();
 const SWITCH = "switch-the-question";
 
 function status(lifeline: LifelineInfo) {
-  if (!state.game.lifelinesEnabled[lifeline.id]) return "out";
-  if (lifelineUsedThisQuestion(lifeline.id)) return "this question";
-  if (!state.game.lifelines[lifeline.id]) return "used";
+  if (!lifeline.inGame) return "out";
+  if (lifeline.used) return state.question.lifelinesUsed.some(({ id }) => id === lifeline.id) ? "this question" : "used";
   if (!state.question.question) return "available";
-  if (lifeline.id === SWITCH && live.value && !state.question.switchPhase && !alternateQuestion()) return "no alternate";
-  return lifelinePlayable(lifeline.id) ? "ready" : "unavailable";
+  if (lifeline.kind === SWITCH && live.value && !state.question.switchPhase && !alternateQuestion()) return "no alternate";
+  if (lifelinePlayable(lifeline.id)) return "ready";
+  const answersMissing = lifeline.kind === "fifty-fifty" && lifelinesPlayable.value && !lifelineUsedThisQuestion("fifty-fifty");
+  return answersMissing ? "answers hidden" : "unavailable";
 }
 
 // Use is there only while a question is being played, and greyed out while it
 // can't be pressed, e.g. once an answer is locked in.
 const live = computed(() => !!state.question.question && !state.question.answerRevealed && !state.question.walkedAway);
-const usable = (lifeline: LifelineInfo) => live.value && ["ready", "unavailable"].includes(status(lifeline));
+const usable = (lifeline: LifelineInfo) => live.value && ["ready", "unavailable", "answers hidden"].includes(status(lifeline));
 
 function addAlternate() {
   // With nothing there yet, the panel offers loading a set or writing one.
@@ -40,16 +41,22 @@ function addAlternate() {
 
 // Switch the Question is no use without questions, so joining the game offers
 // to load them there and then.
-const askingForQuestions = ref(false);
+const adding = ref<string | null>(null);
+const askingForQuestions = computed({
+  get: () => adding.value !== null,
+  set: (open) => {
+    if (!open) adding.value = null;
+  },
+});
 
 function add(lifeline: LifelineInfo) {
-  if (lifeline.id === SWITCH && switchShort.value) askingForQuestions.value = true;
+  if (lifeline.kind === SWITCH && switchShort.value) adding.value = lifeline.id;
   else setLifelineEnabled(lifeline.id, true);
 }
 
 function addSwitch() {
-  askingForQuestions.value = false;
-  setLifelineEnabled(SWITCH, true);
+  if (adding.value) setLifelineEnabled(adding.value, true);
+  adding.value = null;
 }
 
 function writeForSwitch() {
@@ -68,7 +75,7 @@ function showRoom() {
 
 function detail(lifeline: LifelineInfo) {
   const now = status(lifeline);
-  if (lifeline.id === AUDIENCE && (now === "available" || now === "ready")) {
+  if (lifeline.kind === AUDIENCE && (now === "available" || now === "ready")) {
     const { online, code, status: connection, members } = state.audience;
     if (connection === "error") return { text: t("audience.card.error"), warn: true };
     if (!online) return { text: t("audience.card.closed"), warn: false };
@@ -79,9 +86,9 @@ function detail(lifeline: LifelineInfo) {
 }
 
 const menu = (lifeline: LifelineInfo) => [
-  ...(lifeline.id === AUDIENCE ? [[{ label: t("audience.room"), icon: "i-lucide-smartphone", onSelect: () => void (roomOpen.value = true) }]] : []),
+  ...(lifeline.kind === AUDIENCE ? [[{ label: t("audience.room"), icon: "i-lucide-smartphone", onSelect: () => void (roomOpen.value = true) }]] : []),
   [
-    state.game.lifelines[lifeline.id]
+    !lifeline.used
       ? { label: t("lifelines.menu.markUsed"), icon: "i-lucide-x", onSelect: () => toggleLifeline(lifeline.id) }
       : { label: t("lifelines.menu.giveBack"), icon: "i-lucide-undo-2", onSelect: () => toggleLifeline(lifeline.id) },
     { label: t("lifelines.menu.remove"), icon: "i-lucide-circle-minus", onSelect: () => setLifelineEnabled(lifeline.id, false) },
@@ -93,7 +100,7 @@ const pafClock = usePhoneAFriendClock();
 const showPhoneAFriend = computed(
   () =>
     lifelineUsedThisQuestion("phone-a-friend") &&
-    !state.presentation.askingHost &&
+    !state.presentation.phoneAFriend.endedEarly &&
     (state.presentation.phoneAFriend.startedAt === null || pafClock.visible.value),
 );
 
@@ -118,7 +125,7 @@ const showAudience = computed(
           'border-primary bg-primary/10': status(lifeline) === 'this question',
           'border-warning/50': status(lifeline) === 'no alternate',
           'border-dashed border-default text-muted hover:border-primary hover:text-default': status(lifeline) === 'out',
-          'border-default': ['available', 'ready', 'used', 'unavailable'].includes(status(lifeline)),
+          'border-default': ['available', 'ready', 'used', 'unavailable', 'answers hidden'].includes(status(lifeline)),
         }"
       >
         <!-- Nothing else is in the card of one that's out, so all of it adds it. -->
@@ -126,13 +133,13 @@ const showAudience = computed(
           :is="status(lifeline) === 'out' ? 'button' : 'div'"
           :type="status(lifeline) === 'out' ? 'button' : undefined"
           class="flex flex-1 min-w-0 items-center gap-3 px-3 py-2 text-left"
-          :class="{ 'opacity-40': ['used', 'unavailable'].includes(status(lifeline)), 'cursor-pointer': status(lifeline) === 'out' }"
+          :class="{ 'opacity-40': ['used', 'unavailable', 'answers hidden'].includes(status(lifeline)), 'cursor-pointer': status(lifeline) === 'out' }"
           :data-lifeline="lifeline.id"
           :data-status="status(lifeline)"
           @click="status(lifeline) === 'out' && add(lifeline)"
         >
           <span v-if="status(lifeline) === 'out'" class="w-14 flex justify-center"><UIcon name="i-lucide-circle-plus" class="size-6" /></span>
-          <img v-else :src="state.game.lifelines[lifeline.id] ? lifeline.image : lifeline.usedImage" alt="" class="h-9 w-auto" />
+          <img v-else :src="lifeline.used ? lifeline.usedImage : lifeline.image" alt="" class="h-9 w-auto" />
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-semibold truncate" :title="lifeline.label">{{ lifeline.label }}</span>
             <span class="block text-xs truncate" :class="detail(lifeline).warn ? 'text-warning' : 'text-muted'">
@@ -164,7 +171,7 @@ const showAudience = computed(
           @click="addAlternate()"
         />
         <UButton
-          v-else-if="lifeline.id === AUDIENCE && status(lifeline) === 'available'"
+          v-else-if="lifeline.kind === AUDIENCE && status(lifeline) === 'available'"
           size="xs"
           color="neutral"
           variant="outline"
@@ -178,7 +185,7 @@ const showAudience = computed(
             color="neutral"
             variant="ghost"
             icon="i-lucide-bell-ring"
-            :disabled="!state.game.lifelines[lifeline.id]"
+            :disabled="lifeline.used"
             :title="t('lifelines.pingHint')"
             :aria-label="t('lifelines.ping', { lifeline: lifeline.label })"
             :data-ping="lifeline.id"

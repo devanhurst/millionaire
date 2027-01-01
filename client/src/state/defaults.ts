@@ -20,36 +20,20 @@ export const MAX_MILLIONAIRE_TITLE_LENGTH = 14;
 export const defaultSettingsState = (): SettingsState => ({
   currencySymbol: DEFAULT_CURRENCY_SYMBOL,
   millionaireTitle: "",
-  // Switch the Question needs questions of its own, and Ask the Host a host
-  // who can play along, so a show opts in to them.
-  lifelinesAvailable: {
-    "fifty-fifty": true,
-    "phone-a-friend": true,
-    "ask-the-audience": true,
-    "ask-the-host": false,
-    "switch-the-question": false,
-  },
+  // The classic three. Their ids only have to differ from each other's.
+  lifelines: [
+    { id: "fifty-fifty", kind: "fifty-fifty", held: false },
+    { id: "phone-a-friend", kind: "phone-a-friend", held: false },
+    { id: "ask-the-audience", kind: "ask-the-audience", held: false },
+  ],
   volume: 1,
 });
 
 export const defaultGameState = (): GameState => ({
   correctAnswers: 0,
   contestant: "",
-  lifelines: {
-    "fifty-fifty": true,
-    "phone-a-friend": true,
-    "ask-the-audience": true,
-    "ask-the-host": true,
-    "switch-the-question": true,
-  },
-  // What a show with the default settings starts with; see startingLifelines.
-  lifelinesEnabled: {
-    "fifty-fifty": true,
-    "phone-a-friend": true,
-    "ask-the-audience": true,
-    "ask-the-host": false,
-    "switch-the-question": false,
-  },
+  lifelinesUsed: [],
+  lifelinesOut: [],
   over: false,
 });
 

@@ -97,20 +97,26 @@ The rest is a click away:
   the ring of lights at the top of the studio on them in bright white. It holds
   the game until they give their answer: **Host's final answer**, on the big
   button, plays the dismissal, fades the ring out and brings the think music
-  back. The bed loops for as long as they talk. It can't be played while the
+  back. The bed loops for as long as they talk. From then until the reveal, the
+  host screen shows neither the correct answer nor the answer note, even with an
+  answer locked in, so the host finds out when the contestant does. Nor does the
+  control page, if it's set to hide the correct answer. It can't be played while the
   audience is voting.
-- **Lifelines in the show**: **Game setup → Settings** chooses which lifelines
-  the show uses, and the controls leave out the rest. Switch the Question is off
-  until you turn it on, there or beside the main questions, and so is Ask the
-  Host. The choice is kept
-  from game to game.
+- **Lifelines in the show**: **Game setup → Settings** lists the lifelines the
+  show uses, in the order they appear everywhere: up to five, and the same one as
+  often as you like, e.g. three Phone-a-Friends. Each is used on its own. Keys
+  **1**–**5** play them by their place in the list. The list is kept from game to
+  game.
+- **50:50** needs all four answers showing, and can be played once on a question.
+  A question Switch the Question brings in can have another.
 - **Lifelines in the game**: each lifeline's card also pings it on the money tree
   (the bell), each at a higher pitch than the one before it there, and, in its menu, marks it used, gives it back or takes it out of
   the game. One the show uses that isn't in the game shows a plus: click it to add it, at any
   point, and it joins the others on the money tree with a flash. Every game
-  starts with every lifeline the show uses but Switch the Question; add that one when the
+  starts with all of the show's, but for any with **From the start** unticked in
+  **Game setup** and any put there while the game is on; add those when the
   contestant earns it, as the syndicated show did at the second safe haven. The
-  **Game setup** button warns while it is in the game short of questions: any
+  **Game setup** button warns while Switch the Question is in the game short of questions: any
   missing from a loaded set, or none left to use in one you wrote yourself.
 - **Show lifelines** (above the question) slides a lozenge in over the answers
   on the game graphic, with the lifelines still available and the used ones

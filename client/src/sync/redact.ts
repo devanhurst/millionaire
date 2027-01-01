@@ -1,4 +1,5 @@
 import type { FastestFingerState, GameSnapshot, OptionLetter, Question } from "@/types";
+import { hostAwaitsAnswer } from "@/lib/lifelines";
 import { HOST_GRAPHIC } from "@/lib/graphicLinks";
 
 const BLANK_ANSWERS: Record<OptionLetter, string> = { A: "", B: "", C: "", D: "" };
@@ -18,7 +19,17 @@ export function displayState(game: GameSnapshot, graphic: string): GameSnapshot 
   copy.fallbackStackName = "";
   const host = graphic === HOST_GRAPHIC;
   copy.fastestFinger = fastestFingerForDisplay(copy.fastestFinger, host);
-  if (host) return copy;
+  if (host) {
+    // Nor does the host screen get the answer once the host has been asked.
+    if (copy.question.question && hostAwaitsAnswer(copy.question)) {
+      const { number } = copy.question.question;
+      copy.question.question = withoutAnswer(copy.question.question);
+      for (const stack of [copy.questionStack, copy.fallbackStack]) {
+        if (stack[number - 1]) stack[number - 1] = withoutAnswer(stack[number - 1]);
+      }
+    }
+    return copy;
+  }
 
   // The ladder needs only each question's value.
   copy.questionStack = copy.questionStack.map((question) => blankQuestion(question));
@@ -34,6 +45,14 @@ export function displayState(game: GameSnapshot, graphic: string): GameSnapshot 
   }
   return copy;
 }
+
+const withoutAnswer = (question: Question): Question => ({
+  ...question,
+  // Not a letter, so it matches no answer.
+  correctAnswer: "" as OptionLetter,
+  fiftyFifty: "",
+  answerNote: "",
+});
 
 function blankQuestion({ number, value, safety }: Question): Question {
   return {

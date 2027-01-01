@@ -2,14 +2,22 @@ export type OptionLetter = "A" | "B" | "C" | "D";
 export const OPTION_LETTERS: readonly OptionLetter[] = ["A", "B", "C", "D"];
 
 export type Lifeline = "fifty-fifty" | "phone-a-friend" | "ask-the-audience" | "ask-the-host" | "switch-the-question";
-// In the order the money tree shows them.
-export const LIFELINE_IDS: readonly Lifeline[] = [
+// In the order the host is offered them.
+export const LIFELINE_KINDS: readonly Lifeline[] = [
   "fifty-fifty",
   "phone-a-friend",
   "ask-the-audience",
   "ask-the-host",
   "switch-the-question",
 ];
+
+// One of the show's lifelines. There can be several of a kind, so each has an id.
+export interface LifelineSlot {
+  id: string;
+  kind: Lifeline;
+  // Games start without it, until the host adds it, e.g. once it is earned.
+  held: boolean;
+}
 
 export interface Question {
   number: number;
@@ -29,10 +37,10 @@ export interface GameState {
   // Who is in the hot seat, for the millionaire strap. Set from the Fastest
   // Finger winner, and editable on the control page.
   contestant: string;
-  // Which lifelines are unused. Only those enabled are in the game at all: the
-  // rest show nowhere and can't be played.
-  lifelines: Record<Lifeline, boolean>;
-  lifelinesEnabled: Record<Lifeline, boolean>;
+  // Of the show's lifelines (SettingsState.lifelines), by id: those that have
+  // been used, and those not in the game, which show nowhere and can't be played.
+  lifelinesUsed: string[];
+  lifelinesOut: string[];
   // Set when the contestant answers wrong, walks away or wins the top prize.
   over: boolean;
 }
@@ -48,7 +56,7 @@ export interface QuestionState {
   answerRevealed: boolean;
   answerVisibility: Record<OptionLetter, boolean>;
   // Lifelines played on this question, in order.
-  lifelinesUsed: Lifeline[];
+  lifelinesUsed: { id: string; kind: Lifeline }[];
   // The contestant has walked away: the music has faded and the answer is
   // still to be revealed, silently.
   walkedAway: boolean;
@@ -212,9 +220,9 @@ export interface SettingsState {
   currencySymbol: string;
   // Custom word shown on the top-prize strap (uppercase, no emoji, max 14 chars; empty uses the default).
   millionaireTitle: string;
-  // The lifelines this show uses. Only these can be put in the game, and the
-  // host's controls leave the rest out; see GameState.lifelinesEnabled.
-  lifelinesAvailable: Record<Lifeline, boolean>;
+  // The lifelines this show uses, in the order they appear; at most
+  // MAX_LIFELINES, and any kind more than once.
+  lifelines: LifelineSlot[];
   // Master volume, 0–1, for every screen that plays sound, local or remote.
   volume: number;
 }
@@ -252,4 +260,4 @@ export type SfxAction =
 
 export type GameEvent =
   | ({ type: "sfx" } & SfxAction)
-  | { type: "ping-lifeline"; lifeline: Lifeline };
+  | { type: "ping-lifeline"; id: string };
