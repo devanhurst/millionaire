@@ -20,6 +20,13 @@ export const MAX_MILLIONAIRE_TITLE_LENGTH = 14;
 export const defaultSettingsState = (): SettingsState => ({
   currencySymbol: DEFAULT_CURRENCY_SYMBOL,
   millionaireTitle: "",
+  // Switch the Question needs questions of its own, so a show opts in to it.
+  lifelinesAvailable: {
+    "fifty-fifty": true,
+    "phone-a-friend": true,
+    "ask-the-audience": true,
+    "switch-the-question": false,
+  },
   volume: 1,
 });
 
@@ -133,7 +140,9 @@ export const defaultSnapshot = (): GameSnapshot => ({
   rev: 0,
   settings: defaultSettingsState(),
   questionStack: structuredClone(ogiOgas),
+  questionStackName: "Ogi Ogas",
   fallbackStack: [],
+  fallbackStackName: "",
   game: defaultGameState(),
   question: defaultQuestionState(),
   askTheAudience: defaultAskTheAudienceState(),

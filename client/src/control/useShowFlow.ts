@@ -3,6 +3,7 @@ import { state } from "@/state/store";
 import { OPTION_LETTERS, type Lifeline, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
 import { translate } from "@/i18n";
+import { writeQuestion } from "./useGameSetup";
 import { plainQuestion } from "@/lib/questionText";
 import {
   alternateQuestion,
@@ -163,6 +164,15 @@ export const nextStep = computed<Step>(() => {
         detail: translate("flow.noQuestionsDetail"),
         icon: "i-lucide-file-question",
         color: "neutral",
+      };
+    }
+    if (!next.text.trim()) {
+      return {
+        label: translate("flow.write", { number: next.number }),
+        detail: translate("flow.writeDetail"),
+        icon: "i-lucide-pencil",
+        color: "neutral",
+        run: () => writeQuestion("questionStack"),
       };
     }
     if (lightsDownPending()) return lightsDownStep();

@@ -7,6 +7,8 @@
     "ambience": "Ambience",
     "rules": "Explain the rules",
     "totalPrize": "Total prize money",
-    "timesUp": "Time's up"
+    "timesUp": "Time's up",
+    "stop": "Stop sound",
+    "stopHint": "Stop all sound (X)"
   }
 }

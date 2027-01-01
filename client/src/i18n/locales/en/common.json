@@ -28,7 +28,7 @@
     "answerLetter": "Answer {letter}",
     "answersEmpty": "Answer {letters} is empty. | Answer {letters} are empty.",
     "correctOrderInvalid": "The correct order must list A, B, C and D once each, like DBAC.",
-    "sampleName": "Sample: {name}",
-    "samples": "Samples"
+    "samples": "Samples",
+    "help": "Help"
   }
 }

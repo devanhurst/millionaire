@@ -1,5 +1,6 @@
 {
   "editor": {
+    "saveNext": "Save and next",
     "value": "Value ({symbol})",
     "valueBare": "Value",
     "randomWrong": "Random wrong answer",

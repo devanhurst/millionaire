@@ -208,17 +208,25 @@ export interface SettingsState {
   currencySymbol: string;
   // Custom word shown on the top-prize strap (uppercase, no emoji, max 14 chars; empty uses the default).
   millionaireTitle: string;
+  // The lifelines this show uses. Only these can be put in the game, and the
+  // host's controls leave the rest out; see GameState.lifelinesEnabled.
+  lifelinesAvailable: Record<Lifeline, boolean>;
   // Master volume, 0–1, for every screen that plays sound, local or remote.
   volume: number;
 }
+
+export type StackId = "questionStack" | "fallbackStack";
 
 export interface GameSnapshot {
   rev: number;
   settings: SettingsState;
   questionStack: Question[];
+  // Where each stack came from, a file or a sample, for the control page.
+  questionStackName: string;
   // The alternates Switch the Question brings in, one for each question of the
   // stack. Always as long as the stack, or empty when there is none.
   fallbackStack: Question[];
+  fallbackStackName: string;
   game: GameState;
   question: QuestionState;
   askTheAudience: AskTheAudienceState;

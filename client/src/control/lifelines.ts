@@ -28,5 +28,8 @@ export const LIFELINES: LifelineInfo[] = [
   { id: "switch-the-question", get label() { return translate("lifelines.name.switch-the-question"); }, image: switchTheQuestion, usedImage: switchTheQuestionUsed, shortcut: "4", play: useSwitchTheQuestion },
 ];
 
+// The lifelines this show uses, in the game or not.
+export const availableLifelines = computed(() => LIFELINES.filter(({ id }) => state.settings.lifelinesAvailable[id]));
+
 // The lifelines in this game, used or not.
 export const enabledLifelines = computed(() => LIFELINES.filter(({ id }) => state.game.lifelinesEnabled[id]));

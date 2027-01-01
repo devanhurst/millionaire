@@ -1,7 +1,5 @@
 {
   "questions": {
-    "loaded": "Questions loaded",
-    "loadedDescription": "{name}: {count} questions",
     "wrongLength": "It has {count} questions; a stack needs 15 or 12.",
     "csvFile": "questions.csv",
     "formatItem": "{count} questions",
@@ -13,22 +11,7 @@
     "millionaireTitle": "Winning strap title",
     "millionaireTitleHint": "Shown beneath the contestant's name on the top-prize strap. Up to 14 characters, uppercase, no emoji; leave blank for MILLIONAIRE.",
     "format": "Format",
-    "formatHint": "15 questions: safety nets on 5 and 10. 12 questions: safety nets on 2 and 7. Switching starts a new game. Going to 12 removes questions 2–4; going to 15 adds three blank questions after question 1 to fill in.",
-    "loadWarning": "Loading a stack starts a new game: progress, lifelines and the current question are reset.",
-    "uploadLabel": "Drop a question CSV here, or one you downloaded",
-    "uploadHint": "Level, Value, Safety, Question, Answer A–D, Correct Answer, Fifty-Fifty Answer, Question Notes, Answer Notes",
-    "loadSample": "Load a sample stack",
-    "current": "Current stack",
-    "editsHint": "Edits apply straight away, without resetting the game. Moving a question keeps the ladder's values and safety nets in place.",
     "blank": "Blank question: edit to fill in",
-    "fallback": "Fallback stack",
-    "fallbackHint": "The alternates for Switch the Question. Each replaces the question at the same place in the current stack, for the current stack's value, so both need the same number of questions. Choosing one doesn't reset the game; loading a current stack of another length removes it.",
-    "fallbackNone": "None: Switch the Question can't be played.",
-    "fallbackLoaded": "Fallback stack loaded",
-    "fallbackLength": "It has {count} questions; the current stack has {expected}.",
-    "fallbackUpload": "Load a CSV",
-    "fallbackSample": "Use a sample stack",
-    "fallbackRemove": "Remove",
     "questionTitle": "Question {number}"
   }
 }

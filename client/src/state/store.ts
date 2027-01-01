@@ -1,6 +1,7 @@
 import { withFormatSafetyNets } from "@/lib/rounds";
 import { reactive, ref, toRaw } from "vue";
-import type { GameEvent, GameSnapshot } from "@/types";
+import type { GameEvent, GameSnapshot, Lifeline } from "@/types";
+import { LIFELINE_IDS } from "@/types";
 import { defaultSnapshot } from "./defaults";
 import { listenLocal, postLocal } from "@/sync/localBus";
 
@@ -91,7 +92,15 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
     ...saved,
     // Saved before the safety nets were fixed by the format, it may have its own.
     questionStack: withFormatSafetyNets(saved.questionStack ?? defaults.questionStack),
-    settings: section("settings"),
+    // Saved before stacks kept their names, it can't say where its own came from.
+    questionStackName: saved.questionStackName ?? (saved.questionStack ? "" : defaults.questionStackName),
+    settings: {
+      ...section("settings"),
+      // Saved before shows chose their lifelines, any in the game were in use.
+      lifelinesAvailable: saved.settings?.lifelinesAvailable
+        ? { ...defaults.settings.lifelinesAvailable, ...saved.settings.lifelinesAvailable }
+        : withEnabled(defaults.settings.lifelinesAvailable, saved.game?.lifelinesEnabled),
+    },
     game: {
       ...section("game"),
       // Saved before a lifeline was added, it lacks that lifeline.
@@ -105,6 +114,10 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
     audience: section("audience"),
     fastestFinger: section("fastestFinger"),
   };
+}
+
+function withEnabled(available: Record<Lifeline, boolean>, enabled?: Partial<Record<Lifeline, boolean>>) {
+  return Object.fromEntries(LIFELINE_IDS.map((id) => [id, available[id] || !!enabled?.[id]])) as Record<Lifeline, boolean>;
 }
 
 function loadPersisted(): GameSnapshot | null {

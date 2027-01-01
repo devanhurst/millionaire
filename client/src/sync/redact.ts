@@ -14,6 +14,8 @@ export function displayState(game: GameSnapshot, graphic: string): GameSnapshot 
   copy.room.hostKey = null;
   copy.askTheAudience.votes = {};
   copy.audience.roster = [];
+  copy.questionStackName = "";
+  copy.fallbackStackName = "";
   const host = graphic === HOST_GRAPHIC;
   copy.fastestFinger = fastestFingerForDisplay(copy.fastestFinger, host);
   if (host) return copy;

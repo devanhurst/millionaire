@@ -6,19 +6,20 @@ import { startControl, state } from "@/state/store";
 import { useRelayHost } from "@/sync/relayHost";
 import { useHackboxHost } from "@/sync/hackboxHost";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
-import { lockAnswer, newGame, sfx, toggleAnswerVisibility, toggleMoneyTree, unlockAnswer } from "@/state/actions";
+import { lockAnswer, newGame, setContestant, sfx, toggleAnswerVisibility, toggleMoneyTree, unlockAnswer } from "@/state/actions";
 import StageCard from "@/control/StageCard.vue";
 import FastestFingerCard from "@/control/FastestFingerCard.vue";
 import LadderCard from "@/control/LadderCard.vue";
 import PreviewCard from "@/control/PreviewCard.vue";
 import SoundboardCard from "@/control/SoundboardCard.vue";
 import DisplaysPanel from "@/control/DisplaysPanel.vue";
-import AudiencePanel from "@/control/AudiencePanel.vue";
-import QuestionsPanel from "@/control/QuestionsPanel.vue";
-import { LIFELINES } from "@/control/lifelines";
+import GameSetupPanel from "@/control/GameSetupPanel.vue";
+import ConfirmModal from "@/control/ConfirmModal.vue";
+import { openSetup, setupOpen, setupWarning } from "@/control/useGameSetup";
+import { availableLifelines, LIFELINES } from "@/control/lifelines";
 import { answersLockable, lifelinePlayable, nextStep } from "@/control/useShowFlow";
 import { runPrimaryCue } from "@/lib/primaryCue";
-import { hideCorrect, toggleHideCorrect } from "@/control/useHideCorrect";
+import { toggleHideCorrect } from "@/control/useHideCorrect";
 import { controlMode } from "@/control/useControlMode";
 import { fastestFingerStep } from "@/control/useFastestFingerFlow";
 import "@/control/control.css";
@@ -34,30 +35,8 @@ useHackboxHost();
 onMounted(() => document.documentElement.classList.add("dark"));
 
 const displaysOpen = ref(false);
-const questionsOpen = ref(false);
 const shortcutsOpen = ref(false);
 const newGameOpen = ref(false);
-
-function confirmNewGame() {
-  newGame();
-  newGameOpen.value = false;
-}
-
-const audienceBadge = computed(() => {
-  const audience = state.audience;
-  if (audience.status === "error") {
-    return { color: "error" as const, label: t("audience.badge.error"), icon: "i-lucide-triangle-alert" };
-  }
-  if (!audience.online) return { color: "neutral" as const, label: t("audience.badge.closed"), icon: "i-lucide-users" };
-  if (audience.status === "online") {
-    return {
-      color: "success" as const,
-      label: t("audience.badge.online", { code: audience.code, members: audience.members }),
-      icon: "i-lucide-users",
-    };
-  }
-  return { color: "warning" as const, label: t("common.status.connecting"), icon: "i-lucide-loader" };
-});
 
 // A round of Fastest Finger under way takes the control page with it, here
 // and in every other control tab.
@@ -84,7 +63,7 @@ function answerKey(letter: OptionLetter) {
 const SHORTCUTS = computed(() => [
   { keys: [t("page.space")], label: t("page.shortcut.space") },
   { keys: ["A", "B", "C", "D"], label: t("page.shortcut.answers") },
-  ...LIFELINES.map((lifeline) => ({ keys: [lifeline.shortcut], label: t("page.shortcut.play", { lifeline: lifeline.label }) })),
+  ...availableLifelines.value.map((lifeline) => ({ keys: [lifeline.shortcut], label: t("page.shortcut.play", { lifeline: lifeline.label }) })),
   { keys: ["H"], label: t("page.shortcut.hide") },
   { keys: ["M"], label: t("page.shortcut.moneyTree") },
   { keys: ["X"], label: t("page.shortcut.stop") },
@@ -132,49 +111,36 @@ defineShortcuts({
             <UBadge color="error" variant="subtle" icon="i-lucide-flag" :label="t('common.gameOver')" class="hidden md:inline-flex" />
           </template>
           <div class="flex-1" />
-          <UPopover>
-            <UButton
-              :color="audienceBadge.color"
-              variant="subtle"
-              size="sm"
-              :icon="audienceBadge.icon"
-              :label="audienceBadge.label"
-              data-testid="audience-badge"
-            />
-            <template #content><AudiencePanel /></template>
-          </UPopover>
-          <UTooltip
-            :text="hideCorrect ? t('page.hideHintOn') : t('page.hideHintOff')"
-            :kbds="['H']"
-          >
-            <UButton
-              :color="hideCorrect ? 'primary' : 'neutral'"
-              :variant="hideCorrect ? 'soft' : 'ghost'"
-              :icon="hideCorrect ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-              :label="hideCorrect ? t('page.hidden') : t('page.shown')"
-              :aria-pressed="hideCorrect"
-              data-testid="hide-correct"
-              @click="toggleHideCorrect()"
-            />
-          </UTooltip>
           <UButton color="neutral" variant="ghost" icon="i-lucide-monitor-play" :label="t('common.displays')" @click="displaysOpen = true" />
-          <UButton color="neutral" variant="ghost" icon="i-lucide-list-ordered" :label="t('common.questions')" @click="questionsOpen = true" />
+          <UButton
+            :color="setupWarning ? 'warning' : 'neutral'"
+            :variant="setupWarning ? 'subtle' : 'ghost'"
+            :icon="setupWarning ? 'i-lucide-triangle-alert' : 'i-lucide-settings-2'"
+            :label="t('setup.title')"
+            :title="setupWarning?.text"
+            data-testid="open-setup"
+            @click="openSetup(setupWarning?.stack)"
+          />
           <UDropdownMenu :items="menuItems">
             <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis-vertical" :aria-label="t('page.menu')" />
           </UDropdownMenu>
-          <UButton
-            color="error"
-            icon="i-lucide-volume-x"
-            :label="t('page.stopSound')"
-            :title="t('page.stopSoundHint')"
-            @click="sfx({ action: 'stop' })"
-          />
         </div>
       </header>
 
       <main class="mx-auto max-w-[1600px] p-4 grid gap-4 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] items-start">
         <div class="space-y-3 min-w-0">
-          <UTabs v-model="controlMode" :items="modes" :content="false" variant="pill" class="w-fit" data-testid="control-mode" />
+          <div class="flex items-center justify-between gap-3">
+            <UTabs v-model="controlMode" :items="modes" :content="false" variant="pill" class="w-fit" data-testid="control-mode" />
+            <UInput
+              class="w-64"
+              icon="i-lucide-user-round"
+              :placeholder="t('page.contestantPlaceholder')"
+              :title="t('page.contestantHint')"
+              :model-value="state.game.contestant"
+              data-testid="contestant"
+              @update:model-value="setContestant(String($event))"
+            />
+          </div>
           <FastestFingerCard v-if="fastestFinger" />
           <StageCard v-else />
         </div>
@@ -186,12 +152,12 @@ defineShortcuts({
       </main>
     </div>
 
-    <USlideover v-model:open="displaysOpen" :title="t('common.displays')" :ui="{ content: 'max-w-xl' }">
+    <USlideover v-model:open="displaysOpen" :title="t('common.displays')" :ui="{ content: 'sm:max-w-xl' }">
       <template #body><DisplaysPanel /></template>
     </USlideover>
 
-    <USlideover v-model:open="questionsOpen" :title="t('common.questions')" :ui="{ content: 'max-w-3xl' }">
-      <template #body><QuestionsPanel /></template>
+    <USlideover v-model:open="setupOpen" :title="t('setup.title')" :ui="{ content: 'sm:max-w-3xl' }">
+      <template #body><GameSetupPanel /></template>
     </USlideover>
 
     <UModal v-model:open="shortcutsOpen" :title="t('page.shortcuts')">
@@ -205,17 +171,13 @@ defineShortcuts({
       </template>
     </UModal>
 
-    <UModal
+    <ConfirmModal
       v-model:open="newGameOpen"
       :title="t('page.newGameConfirm')"
       :description="t('page.newGameHint')"
-    >
-      <template #footer>
-        <div class="flex justify-end gap-2 w-full">
-          <UButton color="neutral" variant="ghost" :label="t('common.cancel')" @click="newGameOpen = false" />
-          <UButton color="error" icon="i-lucide-rotate-ccw" :label="t('common.newGame')" data-testid="confirm-new-game" @click="confirmNewGame()" />
-        </div>
-      </template>
-    </UModal>
+      :label="t('common.newGame')"
+      icon="i-lucide-rotate-ccw"
+      @confirm="newGame()"
+    />
   </UApp>
 </template>

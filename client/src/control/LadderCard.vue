@@ -1,14 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { state } from "@/state/store";
 import { formatMoney, formatRung } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
-import { pingLifeline, setContestant, setCorrectAnswers, setLifelineEnabled, toggleLifeline, toggleMoneyTree } from "@/state/actions";
-import { LIFELINES } from "./lifelines";
-import ValueInput from "./ValueInput.vue";
-
-// Swaps each rung's value for a box, so values can be set right on the ladder.
-const editingValues = ref(false);
+import { setCorrectAnswers, toggleMoneyTree } from "@/state/actions";
 
 // Top of the ladder first, as on screen.
 const rungs = computed(() =>
@@ -28,31 +23,16 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
           <UIcon name="i-lucide-trophy" class="size-5" /> {{ $t("ladder.title") }}
         </h2>
         <UButton
-          size="xs"
           color="neutral"
-          :variant="editingValues ? 'solid' : 'ghost'"
-          icon="i-lucide-pencil"
-          :label="$t('ladder.values')"
-          data-testid="edit-values"
-          @click="editingValues = !editingValues"
-        />
-        <USwitch
-          :model-value="state.presentation.moneyTreeVisible"
-          :label="$t('ladder.onScreen')"
-          size="sm"
-          @update:model-value="toggleMoneyTree()"
+          :variant="state.presentation.moneyTreeVisible ? 'soft' : 'ghost'"
+          icon="i-lucide-list-ordered"
+          :label="state.presentation.moneyTreeVisible ? $t('ladder.hide') : $t('ladder.show')"
+          :title="$t('ladder.toggleHint')"
+          :aria-pressed="state.presentation.moneyTreeVisible"
+          data-testid="toggle-money-tree"
+          @click="toggleMoneyTree()"
         />
       </div>
-      <UInput
-        class="mt-3 w-full"
-        size="sm"
-        icon="i-lucide-user-round"
-        :placeholder="$t('ladder.contestantPlaceholder')"
-        :title="$t('ladder.contestantHint')"
-        :model-value="state.game.contestant"
-        data-testid="contestant"
-        @update:model-value="setContestant(String($event))"
-      />
       <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div class="rounded-md bg-elevated px-2 py-1.5">
           <div class="text-muted flex items-center gap-1"><UIcon name="i-lucide-wallet" /> {{ $t("ladder.banked") }}</div>
@@ -111,12 +91,6 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
           :class="number <= won ? 'text-correct' : question.safety ? 'text-secondary' : 'text-dimmed'"
         />
         <span class="flex-1">{{ formatRung(question.value, number === state.questionStack.length) }}</span>
-        <ValueInput
-          v-if="editingValues"
-          :index="number - 1"
-          :value="question.value"
-          class="!w-28 text-black"
-        />
         <UBadge
           v-if="question.safety && number <= won"
           size="sm"
@@ -137,47 +111,5 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
       </li>
     </ol>
 
-    <template #footer>
-      <div class="space-y-2">
-        <div v-for="lifeline in LIFELINES" :key="lifeline.id" class="flex items-center gap-2">
-          <UButton
-            size="xs"
-            :color="state.game.lifelinesEnabled[lifeline.id] ? 'neutral' : 'primary'"
-            variant="ghost"
-            :icon="state.game.lifelinesEnabled[lifeline.id] ? 'i-lucide-circle-minus' : 'i-lucide-circle-plus'"
-            :title="$t(state.game.lifelinesEnabled[lifeline.id] ? 'ladder.disable' : 'ladder.enable', { lifeline: lifeline.label })"
-            :aria-label="$t(state.game.lifelinesEnabled[lifeline.id] ? 'ladder.disable' : 'ladder.enable', { lifeline: lifeline.label })"
-            :data-enable="lifeline.id"
-            @click="setLifelineEnabled(lifeline.id, !state.game.lifelinesEnabled[lifeline.id])"
-          />
-          <img
-            :src="state.game.lifelines[lifeline.id] ? lifeline.image : lifeline.usedImage"
-            alt=""
-            class="h-6 w-auto"
-            :class="{ 'opacity-40': !state.game.lifelinesEnabled[lifeline.id] }"
-          />
-          <span class="flex-1 text-sm" :class="{ 'text-muted': !state.game.lifelinesEnabled[lifeline.id] }">{{ lifeline.label }}</span>
-          <span v-if="!state.game.lifelinesEnabled[lifeline.id]" class="text-xs text-muted">{{ $t("ladder.notInGame") }}</span>
-          <UButton
-            v-if="state.game.lifelinesEnabled[lifeline.id]"
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-bell-ring"
-            :disabled="!state.game.lifelines[lifeline.id]"
-            :title="$t('ladder.pingHint')"
-            :aria-label="$t('ladder.ping')"
-            @click="pingLifeline(lifeline.id)"
-          />
-          <USwitch
-            v-if="state.game.lifelinesEnabled[lifeline.id]"
-            :model-value="state.game.lifelines[lifeline.id]"
-            size="sm"
-            :aria-label="$t('ladder.available', { lifeline: lifeline.label })"
-            @update:model-value="toggleLifeline(lifeline.id)"
-          />
-        </div>
-      </div>
-    </template>
   </UCard>
 </template>

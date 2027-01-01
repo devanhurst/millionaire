@@ -1,6 +1,6 @@
 import { toRaw } from "vue";
-import type { GameSnapshot, Lifeline, OptionLetter, Question, SfxAction } from "@/types";
-import { OPTION_LETTERS } from "@/types";
+import type { GameSnapshot, Lifeline, OptionLetter, Question, SfxAction, StackId } from "@/types";
+import { LIFELINE_IDS, OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
 import { MAX_HOST_KEY_LENGTH, newHostKey } from "@/lib/graphicLinks";
 import { ladderStats } from "@/lib/ladderStats";
@@ -19,6 +19,7 @@ import {
   defaultQuestionState,
   defaultRulesState,
 } from "./defaults";
+import { ogiOgas } from "@/lib/questionStacks";
 import { emit, mutate, state } from "./store";
 
 export function sfx(sound: SfxAction) {
@@ -157,6 +158,26 @@ export function killQuestion() {
     draft.presentation.totalPrize = null;
     draft.presentation.millionaire = false;
   });
+}
+
+// Takes an unanswered question off screen, as though it had never been fired;
+// it is the next to fire again. Lifelines played on it stay used. Music it
+// left behind (a final answer, a lifeline) gives way to the think music.
+export const questionPullable = () =>
+  !!state.question.question && !state.question.answerRevealed && !state.question.walkedAway;
+
+export function pullQuestion() {
+  if (!questionPullable()) return;
+  const disturbed = !!state.question.lockedAnswer || state.question.lifelinesUsed.length > 0;
+  clearLifelineTimers();
+  mutate((draft) => {
+    restoreLights(draft);
+    draft.presentation.phoneAFriend = { startedAt: null, endedEarly: false };
+  });
+  killQuestion();
+  if (!disturbed) return;
+  sfx({ action: "stop" });
+  sfx({ action: "resume-bed" });
 }
 
 export function toggleQuestionValue() {
@@ -371,12 +392,23 @@ export function useAskTheAudience() {
 
 // Switch the Question: the alternate at the same place in the fallback stack
 // replaces the question on screen. None when there is no fallback stack, or
-// its question there is blank.
+// its question there is no use.
 export function alternateQuestion(): Question | undefined {
   const number = state.question.question?.number;
-  const alternate = number ? state.fallbackStack[number - 1] : undefined;
-  return alternate?.text.trim() ? alternate : undefined;
+  if (!number || alternateProblem(number - 1)) return undefined;
+  return state.fallbackStack[number - 1];
 }
+
+// Why a place in the fallback stack couldn't be switched to, if it couldn't.
+export function alternateProblem(index: number): "blank" | "same" | null {
+  const text = state.fallbackStack[index]?.text.trim();
+  if (!text) return "blank";
+  return text === state.questionStack[index]?.text.trim() ? "same" : null;
+}
+
+// The places still to be played that Switch the Question couldn't use.
+export const alternatesMissing = (): number =>
+  state.questionStack.filter((_, index) => index >= state.game.correctAnswers && alternateProblem(index)).length;
 
 // The lifeline has been played and the old question is still up: nothing can
 // be locked in, and no other lifeline played, until the new one is in.
@@ -386,8 +418,7 @@ export const switchingQuestion = () =>
 export function useSwitchTheQuestion() {
   if (!alternateQuestion() || state.question.switchPhase) return;
   // A call or a vote still under way goes with the old question.
-  phoneAFriendTimers.forEach(clearTimeout);
-  clearTimeout(votingTimer);
+  clearLifelineTimers();
   mutate((draft) => {
     draft.game.lifelines["switch-the-question"] = false;
     draft.question.lifelinesUsed.push("switch-the-question");
@@ -434,6 +465,12 @@ export function switchQuestion() {
 
 // The voting timer's music starts a little after the vote opens.
 let votingTimer: ReturnType<typeof setTimeout> | undefined;
+
+function clearLifelineTimers() {
+  phoneAFriendTimers.forEach(clearTimeout);
+  phoneAFriendTimers = [];
+  clearTimeout(votingTimer);
+}
 
 export function startVoting() {
   mutate((draft) => {
@@ -611,6 +648,25 @@ function cancelSwitch() {
   sfx({ action: "resume-bed" });
 }
 
+// The lifelines a new game starts with, of those the show uses.
+function startingLifelines(available: Record<Lifeline, boolean>): Record<Lifeline, boolean> {
+  const starting = defaultGameState().lifelinesEnabled;
+  return Object.fromEntries(LIFELINE_IDS.map((id) => [id, starting[id] && available[id]])) as Record<Lifeline, boolean>;
+}
+
+// Chooses whether the show uses a lifeline at all. One it stops using leaves
+// the game too. One it starts using is in from the start of a game if it
+// usually is, but joins a game under way only when the host adds it.
+export function setLifelineAvailable(lifeline: Lifeline, available: boolean) {
+  if (state.settings.lifelinesAvailable[lifeline] === available) return;
+  mutate((draft) => {
+    draft.settings.lifelinesAvailable[lifeline] = available;
+    if (available && !gameUnderWay())
+      draft.game.lifelinesEnabled[lifeline] = startingLifelines(draft.settings.lifelinesAvailable)[lifeline];
+  });
+  if (!available) setLifelineEnabled(lifeline, false);
+}
+
 // Puts a lifeline in the game or takes it out, at any point. One that joins
 // flashes on the money tree once it has settled in beside the others.
 const LIFELINE_JOIN_MS = 1000;
@@ -668,22 +724,56 @@ export function setVolume(volume: number) {
   });
 }
 
-export function loadQuestionStack(stack: Question[]) {
+// Whether starting over would lose anything: loading a stack or changing the
+// format does, so the control page asks first.
+export const gameUnderWay = () =>
+  state.game.over ||
+  state.game.correctAnswers > 0 ||
+  !!state.question.question ||
+  state.presentation.lights !== "up" ||
+  state.presentation.rules.active;
+
+function resetGame(draft: GameSnapshot) {
+  // The contestant stays: a new game is usually theirs until the next
+  // Fastest Finger winner takes the seat.
+  draft.game = {
+    ...defaultGameState(),
+    lifelinesEnabled: startingLifelines(draft.settings.lifelinesAvailable),
+    contestant: draft.game.contestant,
+  };
+  draft.question = defaultQuestionState();
+  draft.askTheAudience = defaultAskTheAudienceState();
+  draft.presentation = {
+    ...defaultPresentationState(),
+    moneyTreeVisible: draft.presentation.moneyTreeVisible,
+  };
+}
+
+// Starts a new game with the stack, unless none is under way: then whatever
+// has been set up for the coming one, and any music playing, stays.
+export function loadQuestionStack(stack: Question[], name = state.questionStackName) {
+  const underWay = gameUnderWay();
+  if (underWay) clearLifelineTimers();
   mutate((draft) => {
+    draft.questionStackName = name;
     draft.questionStack = renumber(structuredClone(toRaw(stack)));
     // The alternates go by place, so they only fit a stack of the same length.
-    if (draft.fallbackStack.length !== stack.length) draft.fallbackStack = [];
-    draft.game = { ...defaultGameState(), contestant: draft.game.contestant };
-    draft.question = defaultQuestionState();
+    if (draft.fallbackStack.length !== stack.length) {
+      draft.fallbackStack = [];
+      draft.fallbackStackName = "";
+    }
+    if (underWay) resetGame(draft);
   });
+  if (underWay) sfx({ action: "stop" });
 }
 
 // The stack Switch the Question draws on. It must have a question for each in
 // the main stack; returns whether it was accepted. The game carries on.
-export function setFallbackStack(stack: Question[]): boolean {
+export function setFallbackStack(stack: Question[], name = ""): boolean {
   if (stack.length !== state.questionStack.length) return false;
   mutate((draft) => {
     draft.fallbackStack = renumber(structuredClone(toRaw(stack)));
+    draft.fallbackStackName = name;
   });
   return true;
 }
@@ -691,6 +781,7 @@ export function setFallbackStack(stack: Question[]): boolean {
 export function clearFallbackStack() {
   mutate((draft) => {
     draft.fallbackStack = [];
+    draft.fallbackStackName = "";
   });
 }
 
@@ -702,17 +793,31 @@ function renumber(stack: Question[]): Question[] {
   return withFormatSafetyNets(stack);
 }
 
-export function updateQuestion(index: number, question: Question) {
+// Blank questions for the whole ladder, keeping its values, to write a stack in
+// the app. The classic ladder's values when there is none to go by.
+export const blankStack = (): Question[] =>
+  renumber((stackPlayable() ? state.questionStack : ogiOgas).map(({ value }) => blankQuestion(value)));
+
+// What there is to edit in a stack: when nothing is loaded, blank questions,
+// which only become its own once one is written.
+export const editableStack = (stack: StackId): Question[] => (state[stack].length ? state[stack] : blankStack());
+
+export function updateQuestion(index: number, question: Question, stack: StackId = "questionStack") {
+  const blanks = state[stack].length ? null : blankStack();
   mutate((draft) => {
+    if (blanks) draft[stack] = blanks;
     const edited = { ...structuredClone(toRaw(question)), number: index + 1 };
-    draft.questionStack[index] = edited;
-    renumber(draft.questionStack);
+    draft[stack][index] = edited;
+    renumber(draft[stack]);
     // A fix to the question on screen shows straight away.
     const onScreen = draft.question.question;
     if (onScreen?.number !== edited.number) return;
-    // After a switch the question on screen is the alternate: only the value is shared.
-    if (draft.question.switchPhase === "switched") onScreen.value = edited.value;
-    else draft.question.question = structuredClone(edited);
+    // After a switch the question on screen is the alternate, which has the
+    // current stack's value.
+    const source = draft.question.switchPhase === "switched" ? "fallbackStack" : "questionStack";
+    const value = draft.questionStack[index].value;
+    if (source === stack) draft.question.question = { ...structuredClone(edited), value };
+    else onScreen.value = value;
   });
 }
 
@@ -735,7 +840,7 @@ export function blankQuestion(value: number): Question {
     text: "",
     answers: { A: "", B: "", C: "", D: "" },
     correctAnswer: "A",
-    fiftyFifty: "B",
+    fiftyFifty: "",
     questionNote: "",
     answerNote: "",
   };
@@ -745,13 +850,21 @@ export function blankQuestion(value: number): Question {
 // Round 1 is what changes: going to 12 removes questions 2–4, keeping its first
 // question and its safety net; going to 15 adds blank questions after question
 // 1, with values spread between question 1's and the safety net's.
+// The fallback stack is cut or filled out the same way, to stay in step.
 export function setFormat(length: number) {
   if (
     state.questionStack.length === length ||
     !FORMATS.some((format) => format.length === length)
   )
     return;
-  const stack = structuredClone(toRaw(state.questionStack));
+  const fallback = state.fallbackStack.length ? resized(state.fallbackStack, length) : [];
+  const fallbackName = state.fallbackStackName;
+  loadQuestionStack(resized(state.questionStack, length));
+  if (fallback.length) setFallbackStack(fallback, fallbackName);
+}
+
+function resized(from: Question[], length: number): Question[] {
+  const stack = structuredClone(toRaw(from));
   if (stack.length > length) stack.splice(1, stack.length - length);
   const missing = length - stack.length;
   if (missing > 0) {
@@ -763,16 +876,16 @@ export function setFormat(length: number) {
     );
     stack.splice(Math.min(1, stack.length), 0, ...blanks);
   }
-  loadQuestionStack(stack);
+  return stack;
 }
 
 // Moves a question up or down the ladder. The ladder's values and safe
 // havens stay where they are; only the questions trade places.
-export function moveQuestion(index: number, offset: number) {
+export function moveQuestion(index: number, offset: number, id: StackId = "questionStack") {
   const target = index + offset;
-  if (target < 0 || target >= state.questionStack.length) return;
+  if (target < 0 || target >= state[id].length) return;
   mutate((draft) => {
-    const stack = draft.questionStack;
+    const stack = draft[id];
     const levels = stack.map(({ value, safety }) => ({ value, safety }));
     const [question] = stack.splice(index, 1);
     stack.splice(target, 0, question);
@@ -782,17 +895,9 @@ export function moveQuestion(index: number, offset: number) {
 }
 
 export function newGame() {
-  phoneAFriendTimers.forEach(clearTimeout);
+  clearLifelineTimers();
   mutate((draft) => {
-    // The contestant stays: a new game is usually theirs until the next
-    // Fastest Finger winner takes the seat.
-    draft.game = { ...defaultGameState(), contestant: draft.game.contestant };
-    draft.question = defaultQuestionState();
-    draft.askTheAudience = defaultAskTheAudienceState();
-    draft.presentation = {
-      ...defaultPresentationState(),
-      moneyTreeVisible: draft.presentation.moneyTreeVisible,
-    };
+    resetGame(draft);
     Object.assign(draft.fastestFinger, defaultFastestFingerRound());
   });
   sfx({ action: "stop" });

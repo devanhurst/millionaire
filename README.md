@@ -13,8 +13,8 @@ There is no server to run for a local show: everything is a static site.
 - **`/`**: the operator's page (the control page). It owns the game state, persists it to
   `localStorage`, and is the only page that changes it.
 - **`/view/<graphic>`**: graphics. They render whatever state they're sent.
-- **Audience voting** runs on [Hackbox](https://hackbox.ca). Open the audience
-  in the control page's **Displays** panel and it hosts a Hackbox room; the Ask
+- **Audience voting** runs on [Hackbox](https://hackbox.ca). **Open room**, on the
+  Ask the Audience card or in Fastest Finger, hosts one room for both; the Ask
   the Audience graphic shows `hackbox.ca`, the room code and a QR code that
   opens the room with the code filled in. The control page sends each phone its
   screen and counts the votes. Every screen says where the game is and what
@@ -70,29 +70,41 @@ The rest is a click away:
 
 - **Answers**: click a hidden answer to show it, and a shown one to lock it in.
   The correct answer has a check mark that only the control page shows.
-- **Correct answer hidden** (in the header, or **H**) is for a host running the
-  game alone: the control page then behaves like the host screen, marking no
+- **Show correct answer to game operator while question is in play** (in **Game
+  setup → Settings**, or **H**) can be turned off for a host running the game
+  alone: the control page then behaves like the host screen, marking no
   answer as correct until one is locked in. Once it is, the check mark and the
   answer note show, so the host can lead up to the reveal. It also leaves the
-  correct answers out of the Questions panel and turns off the host-screen
+  correct answers out of Game setup and turns off the host-screen
   preview. The answers and question notes always show, to help the host read.
   It's a setting of that browser; the graphics don't change.
-- **Lifelines**: play one from its card under the answers. Phone-a-Friend and
+- **Lifelines**: play one with **Use** on its card under the answers, there only while a
+  question is being played. Phone-a-Friend and
   Ask the Audience then open their own controls in place: the clock, and live
-  votes with a manual fallback for when the audience room isn't open. The
+  votes with a manual fallback for when no room is open. Before a question is
+  up, the Ask the Audience card opens the room and says how many have joined. The
   clock's controls close once the call is over, ended early or out of time.
 - **Switch the Question** swaps the question for the one at the same place in
-  the **fallback stack**, chosen in the Questions panel; the value stays the
-  current stack's. The fallback stack must have as many questions as the current
-  one. Playing it puts the Q logo up between the answers; the big button then
-  reveals the old answer, which no longer counts, and brings in the new question.
-  The logo stays until that question is over. Anything 50:50 removed or the
-  audience voted goes with the old question.
-- **Lifelines in the game**: the plus and minus beside each lifeline in the money
-  tree card add it to the game or take it out, at any point. On the money tree
-  the others shift to make room, and the new one flashes. Every game starts with
-  the three classic lifelines; add Switch the Question when the contestant earns
-  it, as the syndicated show did at the second safe haven.
+  its own set of questions, chosen in **Game setup**, for the same money. Load
+  a whole set, or write just the ones you need: it can be played wherever there
+  is one. Playing it puts the Q logo up
+  between the answers; the big button then reveals the old answer, which no
+  longer counts, and brings in the new question. The logo stays until that
+  question is over. Anything 50:50 removed or the audience voted goes with the
+  old question. **Give it back** in its menu cancels it until the new question
+  is in.
+- **Lifelines in the show**: **Game setup → Settings** chooses which lifelines
+  the show uses, and the controls leave out the rest. Switch the Question is off
+  until you turn it on, there or beside the main questions. The choice is kept
+  from game to game.
+- **Lifelines in the game**: each lifeline's card also pings it on the money tree
+  (the bell) and, in its menu, marks it used, gives it back or takes it out of
+  the game. One the show uses that isn't in the game shows a plus: click it to add it, at any
+  point, and it joins the others on the money tree with a flash. Every game
+  starts with whichever of the three classic lifelines the show uses; add Switch the Question when the
+  contestant earns it, as the syndicated show did at the second safe haven. The
+  **Game setup** button warns while it is in the game short of questions: any
+  missing from a loaded set, or none left to use in one you wrote yourself.
 - **Show lifelines** (above the question) slides a lozenge in over the answers
   on the game graphic, with the lifelines still available and the used ones
   crossed out. **Hide lifelines** slides it out, as does locking in an answer,
@@ -101,20 +113,22 @@ The rest is a click away:
   answer, with no sound. After that reveal, or a wrong answer's, the next step
   replaces the question with the **TOTAL PRIZE MONEY** strap: everything banked
   after a walk-away, the last safe haven after a wrong answer. Either ends the
-  game. **Pull** takes a question off screen.
+  game. **Pull** takes an unanswered question off screen, to fire it again.
 - **Winning the top prize** flashes the answer green like any other, then puts
   the **MILLIONAIRE** strap up with the contestant's name, in place of the
   money strap.
-  The name is in the money tree card; the Fastest Finger winner fills it in.
+  The name is above the stage; the Fastest Finger winner fills it in.
 - The **preview** shows the program, host screen or player screen as they are on
-  air. The **money tree** card banks progress, jumps to any question, toggles
-  lifelines and pings them on screen.
-- **Questions** loads, edits and downloads the question stack. The
-  **Audience** button in the header opens the Hackbox room; **Displays** has
+  air. The **money tree** card shows what's at stake and jumps to any question.
+- **Game setup** has the main questions and Switch the Question's side by side,
+  each saying whether it's ready, over a list to edit and reorder them. Its
+  **Settings** tab has the format, lifelines, currency, winning strap title, Fastest
+  Finger's seconds and whether the correct answer shows here. Anything that would start a game over, or
+  lose questions written there, asks first. **Displays** has
   every graphic's link. **New game** is in the menu.
 
-**Formats.** A game is 15 or 12 questions, picked under **Format** in the
-Questions panel; the stack always has exactly that many, and questions can be
+**Formats.** A game is 15 or 12 questions, picked under **Format** in
+**Game setup**; each set of questions always has exactly that many, and questions can be
 edited and moved but not added or deleted. The safety nets are fixed by the
 format, whatever the stack or its CSV says:
 
@@ -148,7 +162,7 @@ qualifying round. The big button and **Space** step through it as on the show:
    appear, the think music starts and the contestants' phones get a keypad. They
    tap the answers in order and press **Submit**.
 4. **Time's up** comes by itself when the clock runs out (set the seconds in
-   the card), or early from the button: the lights come back up and the question goes.
+   **Game setup**), or early from the button: the lights come back up and the question goes.
 5. **Bring in the order**: a drawer slides in from the right with the
    question and music that plays on until the times are revealed. Each press
    brings in the next answer, in order, with its own sting over the music.
@@ -300,7 +314,7 @@ Every user-facing string is in a key-referenced dictionary. See
 
 ## Question stacks
 
-The **Questions** panel loads a CSV with a header row:
+**Game setup** loads a CSV with a header row:
 
 ```
 Level,Value,Safety,Question,Answer A,Answer B,Answer C,Answer D,Correct Answer,Fifty-Fifty Answer,Question Notes,Answer Notes
@@ -309,13 +323,18 @@ Level,Value,Safety,Question,Answer A,Answer B,Answer C,Answer D,Correct Answer,F
 `Safety` is `TRUE` for a guaranteed level. `Fifty-Fifty Answer` is the wrong
 answer that survives 50:50; leave it empty to have one picked at random. Notes appear on the host screen. Two sample stacks are built in.
 
-Questions can also be edited, added, reordered and deleted in the panel, mid-game
-if need be; a fix to the question on screen shows on the graphics straight away.
+Questions can also be written in the app. Switch the Question's set starts as a
+list of blanks to fill in, all or only some; for the main questions, pick
+**Replace → Start from blank**. **Save and next** goes on to the next question.
+A blank main question can't go on air: the big button opens it to be written
+instead. An unfinished set can be downloaded and loaded again.
+
+Questions can also be edited and reordered in the panel, mid-game if need be; a fix to the question on screen shows on the graphics straight away.
 Reordering moves the questions and leaves the ladder's values where they are.
 **Download CSV** saves the stack in the same format, ready to edit in a
 spreadsheet and load again.
 
-**Currency**, at the top of the panel, is the text written before every value,
+**Currency**, in the **Settings** tab, is the text written before every value,
 exactly as typed: `$`, `£`, `€`, `CA$`, or anything else (the show fonts may
 not have every symbol). It relabels every value on every page at once and is
 kept through new games; the values themselves don't change. On the money

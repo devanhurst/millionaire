@@ -6,8 +6,8 @@ import { state } from "@/state/store";
 
 // The form for one question. It edits a copy and hands it back on save.
 const { t } = useI18n();
-const props = defineProps<{ question: Question; title: string }>();
-const emit = defineEmits<{ save: [question: Question]; cancel: [] }>();
+const props = defineProps<{ question: Question; title: string; hideValue?: boolean; hasNext?: boolean }>();
+const emit = defineEmits<{ save: [question: Question, next: boolean]; cancel: [] }>();
 
 const draft = ref<Question>(structuredClone(toRaw(props.question)));
 // The value is typed as a plain number; the label says what it's in.
@@ -48,22 +48,23 @@ const problems = computed(() => {
 const letterItems = (letters: readonly OptionLetter[]) =>
   letters.map((letter) => ({ label: `${letter}: ${draft.value.answers[letter] || "…"}`, value: letter }));
 
-function save() {
+function save(next = false) {
   if (problems.value.length) return;
   const question = draft.value;
   emit("save", {
     ...question,
     text: question.text.trim(),
     answers: Object.fromEntries(OPTION_LETTERS.map((letter) => [letter, question.answers[letter].trim()])) as Question["answers"],
-  });
+  }, next);
 }
 </script>
 
 <template>
-  <UModal :open="true" :title="title" :ui="{ content: 'max-w-2xl' }" @update:open="(open) => !open && emit('cancel')">
+  <!-- A stray click outside mustn't lose what has been written. -->
+  <UModal :open="true" :dismissible="false" :title="title" :ui="{ content: 'max-w-2xl' }" @update:open="(open) => !open && emit('cancel')">
     <template #body>
-      <form class="space-y-4" data-testid="question-editor" @submit.prevent="save">
-        <div class="flex items-end gap-4">
+      <form class="space-y-4" data-testid="question-editor" @submit.prevent="save()">
+        <div v-if="!hideValue" class="flex items-end gap-4">
           <UFormField :label="valueLabel" class="w-48">
             <UInputNumber
               v-model="draft.value"
@@ -106,6 +107,16 @@ function save() {
 
         <div class="flex justify-end gap-2">
           <UButton color="neutral" variant="ghost" :label="t('common.cancel')" @click="emit('cancel')" />
+          <UButton
+            v-if="hasNext"
+            color="neutral"
+            variant="outline"
+            trailing-icon="i-lucide-arrow-right"
+            :label="t('editor.saveNext')"
+            :disabled="problems.length > 0"
+            data-testid="edit-save-next"
+            @click="save(true)"
+          />
           <UButton type="submit" icon="i-lucide-check" :label="t('common.save')" :disabled="problems.length > 0" data-testid="edit-save" />
         </div>
       </form>

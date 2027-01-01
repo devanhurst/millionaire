@@ -11,7 +11,7 @@ import {
   tallyVotes,
   voteShares,
 } from "@/state/actions";
-import { hackboxHost } from "@/lib/hackbox";
+import HackboxRoom from "./HackboxRoom.vue";
 
 const { t } = useI18n();
 const ata = computed(() => state.askTheAudience);
@@ -43,7 +43,7 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
         <p class="text-xs text-muted">
           <template v-if="phase === 'ready'">
             <template v-if="audienceReady">
-              {{ t("audience.control.readyOnline", { code: state.audience.code, host: hackboxHost }) }}
+              {{ t("audience.control.readyOnline", { code: state.audience.code }) }}
             </template>
             <template v-else>{{ t("audience.control.readyOffline") }}</template>
           </template>
@@ -71,10 +71,9 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
           </template>
         </UPopover>
         <UButton
-          v-if="phase === 'ready'"
+          v-if="phase === 'ready' && audienceReady"
           icon="i-lucide-vote"
           :label="t('audience.control.openVoting')"
-          :disabled="!audienceReady"
           @click="startVoting()"
         />
         <UButton
@@ -92,7 +91,7 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
           @click="hideAudienceGraphics()"
         />
         <UButton
-          v-else
+          v-else-if="phase === 'hidden'"
           color="neutral"
           variant="outline"
           icon="i-lucide-eye"
@@ -101,6 +100,11 @@ const manual = reactive<Record<OptionLetter, number>>({ A: 0, B: 0, C: 0, D: 0 }
         />
       </div>
     </div>
+
+    <HackboxRoom
+      v-if="phase === 'ready' || (phase === 'voting' && !audienceReady)"
+      :intro="t('audience.introVote')"
+    />
 
     <div v-if="phase !== 'ready'" class="grid grid-cols-4 gap-3 h-32 items-end">
       <div v-for="letter in OPTION_LETTERS" :key="letter" class="flex flex-col items-center gap-1 h-full justify-end">

@@ -42,6 +42,12 @@ describe("questionsFromCsv", () => {
     expect(() => questionsFromCsv(csv)).toThrow("Row 2: Correct Answer must be A, B, C or D");
   });
 
+  it("reads back an unfinished set, blanks and all", () => {
+    const blank = { ...ogiOgas[1], text: "", answers: { A: "", B: "", C: "", D: "" }, correctAnswer: "A" as const, fiftyFifty: "" as const };
+    const stack = [ogiOgas[0], blank];
+    expect(questionsFromCsv(questionsToCsv(stack))).toEqual(stack);
+  });
+
   it("reads back what it writes", () => {
     const tricky = {
       ...ogiOgas[0],
