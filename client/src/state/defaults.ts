@@ -20,6 +20,13 @@ export const MAX_MILLIONAIRE_TITLE_LENGTH = 14;
 export const defaultSettingsState = (): SettingsState => ({
   currencySymbol: DEFAULT_CURRENCY_SYMBOL,
   millionaireTitle: "",
+  // Switch the Question needs questions of its own, so a show opts in to it.
+  lifelinesAvailable: {
+    "fifty-fifty": true,
+    "phone-a-friend": true,
+    "ask-the-audience": true,
+    "switch-the-question": false,
+  },
   volume: 1,
 });
 
@@ -30,6 +37,14 @@ export const defaultGameState = (): GameState => ({
     "fifty-fifty": true,
     "phone-a-friend": true,
     "ask-the-audience": true,
+    "switch-the-question": true,
+  },
+  // Switch the Question is earned partway up the ladder, so it starts out of play.
+  lifelinesEnabled: {
+    "fifty-fifty": true,
+    "phone-a-friend": true,
+    "ask-the-audience": true,
+    "switch-the-question": false,
   },
   over: false,
 });
@@ -41,6 +56,7 @@ export const defaultQuestionState = (): QuestionState => ({
   answerVisibility: { A: false, B: false, C: false, D: false },
   lifelinesUsed: [],
   walkedAway: false,
+  switchPhase: null,
 });
 
 export const defaultAskTheAudienceState = (): AskTheAudienceState => ({
@@ -124,6 +140,9 @@ export const defaultSnapshot = (): GameSnapshot => ({
   rev: 0,
   settings: defaultSettingsState(),
   questionStack: structuredClone(ogiOgas),
+  questionStackName: "Ogi Ogas",
+  fallbackStack: [],
+  fallbackStackName: "",
   game: defaultGameState(),
   question: defaultQuestionState(),
   askTheAudience: defaultAskTheAudienceState(),

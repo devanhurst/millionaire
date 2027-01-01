@@ -1,10 +1,9 @@
 {
   "ladder": {
     "title": "Money tree",
-    "values": "Values",
-    "onScreen": "On screen",
-    "contestantPlaceholder": "Contestant's name",
-    "contestantHint": "Shown on the millionaire strap. The Fastest Finger winner fills it in.",
+    "show": "Show money tree",
+    "hide": "Hide money tree",
+    "toggleHint": "Slide the money tree in at the right of the screen, or back out (M)",
     "banked": "Banked",
     "toGo": "To go",
     "questionsAway": "{count} question | {count} questions",
@@ -12,9 +11,6 @@
     "ifWrong": "If wrong",
     "atRisk": "At risk",
     "secured": "Secured",
-    "playFromHere": "Play from here",
-    "pingHint": "Flash it on the money tree",
-    "ping": "Ping",
-    "available": "{lifeline} available"
+    "playFromHere": "Play from here"
   }
 }

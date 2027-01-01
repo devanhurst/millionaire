@@ -9,6 +9,7 @@ import {
   removeEveryone,
   setAutoAdmit,
 } from "@/state/fastestFinger";
+import HackboxRoom from "./HackboxRoom.vue";
 
 // Who plays Fastest Finger. Everyone in the audience room votes in Ask the
 // Audience; only contestants get a keypad.
@@ -20,7 +21,6 @@ const contestants = computed(() =>
 );
 const others = computed(() => state.audience.roster.filter((member) => !round.value.contestants.includes(member.id)));
 const onlineContestants = computed(() => contestants.value.filter((member) => member.online).length);
-const audienceOpen = computed(() => state.audience.online);
 </script>
 
 <template>
@@ -41,13 +41,7 @@ const audienceOpen = computed(() => state.audience.online);
       />
     </div>
 
-    <UAlert
-      v-if="!audienceOpen"
-      color="neutral"
-      variant="soft"
-      icon="i-lucide-users"
-      :description="t('fastestFinger.contestants.openAudience')"
-    />
+    <HackboxRoom :intro="t('audience.introFastestFinger')" />
 
     <div class="grid gap-4 md:grid-cols-2">
       <div class="space-y-2">

@@ -60,6 +60,7 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
 
   function release(audio: HTMLAudioElement) {
     audio.onended = null;
+    audio.ontimeupdate = null;
     audio.pause();
     playing.delete(audio);
     leaving.delete(audio);
@@ -78,7 +79,7 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
   }
 
   // Starts a cue and resolves once it is audibly playing (or has been blocked).
-  function start(cue: string, loop: boolean): Promise<void> {
+  function start(cue: string, loop: boolean, { from = 0, loopFrom }: { from?: number; loopFrom?: number } = {}): Promise<void> {
     const url = cueUrl(cue);
     if (!url) {
       console.warn(`Unknown sound cue: ${cue}`);
@@ -88,13 +89,27 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
     audio.dataset.url = url;
     audio.loop = loop;
     audio.volume = level();
-    audio.currentTime = 0;
+    audio.currentTime = from;
     playing.add(audio);
     audio.onended = () => release(audio);
+    if (loopFrom !== undefined) audio.ontimeupdate = () => loopBack(audio, cue, loopFrom);
     return audio.play().catch((error: DOMException) => {
       if (error.name !== "NotAllowedError" || !playing.has(audio)) return;
       blocked.add(audio);
       onBlockedChange(true);
+    });
+  }
+
+  // As a sound with a `loopFrom` nears its end, a second copy takes over from
+  // that point and the first fades out under it.
+  const LOOP_OVERLAP_S = 1;
+  function loopBack(audio: HTMLAudioElement, cue: string, loopFrom: number) {
+    if (fadeTimer || !(audio.duration - audio.currentTime < LOOP_OVERLAP_S)) return;
+    audio.ontimeupdate = null;
+    playing.delete(audio);
+    leaving.add(audio);
+    void start(cue, false, { from: loopFrom, loopFrom }).then(() => {
+      if (leaving.has(audio)) ramp([audio], 500, 20, () => {});
     });
   }
 
@@ -144,14 +159,14 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
   // starts first, and the old ones fade out over a few milliseconds only once
   // it is audible, so the two overlap instead of leaving silence between them.
   const HANDOFF_MS = 40;
-  function replace(cue: string, loop: boolean) {
+  function replace(cue: string, loop: boolean, loopFrom?: number) {
     cancelFade();
     const old = [...playing];
     for (const audio of old) {
       playing.delete(audio);
       leaving.add(audio);
     }
-    const started = start(cue, loop);
+    const started = start(cue, loop, { loopFrom });
     void started.then(() => {
       const still = old.filter((audio) => leaving.has(audio));
       if (still.length) ramp(still, HANDOFF_MS, 5, () => {});
@@ -164,7 +179,7 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
         void start(sfx.cue, false);
         return;
       case "play":
-        replace(sfx.cue, false);
+        replace(sfx.cue, false, sfx.loopFrom);
         return;
       case "bed":
         replace(sfx.cue, true);

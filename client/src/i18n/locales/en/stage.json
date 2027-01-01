@@ -2,6 +2,8 @@
   "stage": {
     "noQuestion": "No question on screen",
     "walkedAway": "Walked away",
+    "switching": "Switching the question",
+    "switched": "Switched question",
     "safeHaven": "Safe haven",
     "showValue": "Show value",
     "hideValue": "Hide value",
@@ -25,6 +27,9 @@
     "hideAnswer": "Hide this answer",
     "gameOver": "The game is over.",
     "clear": "The stage is clear.",
-    "header": "Q{number} · {value}"
+    "header": "Q{number} · {value}",
+    "pullHint": "Take the question off screen, to fire it again",
+    "pullConfirm": "Pull this question?",
+    "pullConfirmHint": "It comes off screen and is the next to fire again. Any lifelines used on it stay used."
   }
 }

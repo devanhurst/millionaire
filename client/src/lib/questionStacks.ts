@@ -1967,7 +1967,7 @@ export const tomHoobler: Question[] = [
   },
 ];
 
-// The sample stacks offered on the Questions panel, in order of air date.
+// The sample stacks offered in Game setup, in order of air date.
 export const sampleStacks: { name: string; stack: Question[] }[] = [
   { name: "Bob House", stack: bobHouse },
   { name: "Kevin Olmstead", stack: kevinOlmstead },

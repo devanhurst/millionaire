@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from "vue";
+import { computed, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import type { OptionLetter, QuestionState } from "@/types";
 import AnswerLozenge from "./AnswerLozenge.vue";
 import { hasBreaks, questionLines } from "@/lib/questionText";
 import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
+import SwitchLogo from "./SwitchLogo.vue";
 
 // With no question the lozenges stay up, empty, as they do on the studio
 // screens. `previewHidden` dims rather than hides unrevealed answers, for the
@@ -18,7 +19,68 @@ const FLASH_PHASE_MS = 1000 / 6;
 const flashTimer = setInterval(() => (flash.value = !flash.value), FLASH_PHASE_MS);
 onUnmounted(() => clearInterval(flashTimer));
 
-const rawText = computed(() => props.questionState.question?.text ?? "");
+// Switch the Question's reveal flashes, then holds steady green until the new
+// question comes in.
+const SWITCH_FLASH_MS = 1000;
+const steady = ref(false);
+watch(
+  () => props.questionState.switchPhase,
+  (phase, _, onCleanup) => {
+    steady.value = false;
+    if (phase !== "revealed") return;
+    const timer = setTimeout(() => (steady.value = true), SWITCH_FLASH_MS);
+    onCleanup(() => clearTimeout(timer));
+  },
+  { immediate: true },
+);
+
+// The new question then flips in: the answers go at once, and a moment later
+// the question's lozenge turns edge-on with the old text and back with the new.
+const FLIP_HOLD_MS = 330;
+const FLIP_HALF_MS = 200;
+const questionLozenge = useTemplateRef<InstanceType<typeof Lozenge>>("questionLozenge");
+const text = computed(() => props.questionState.question?.text ?? "");
+const rawText = ref(text.value);
+let flip: Animation | null = null;
+
+const turn = (from: number, to: number, delay: number, easing: string) => {
+  const element = questionLozenge.value?.$el as HTMLElement | undefined;
+  flip =
+    element?.animate(
+      [from, to].map((angle) => ({ transform: `perspective(1600px) rotateX(${angle}deg)` })),
+      { duration: FLIP_HALF_MS, delay, easing, fill: "forwards" },
+    ) ?? null;
+  return flip;
+};
+
+function stopFlip() {
+  const running = flip;
+  flip = null;
+  running?.cancel();
+}
+
+watch([text, () => props.questionState.switchPhase], ([next, phase], [, before]) => {
+  if (flip && phase === "switched" && before === "switched") return;
+  stopFlip();
+  const away = phase === "switched" && before === "revealed" ? turn(0, 90, FLIP_HOLD_MS, "ease-in") : null;
+  if (!away) {
+    rawText.value = next;
+    return;
+  }
+  away.onfinish = () => {
+    rawText.value = text.value;
+    const back = turn(-90, 0, 0, "ease-out");
+    // Held edge-on until the turn back takes over, so no frame shows it flat.
+    away.cancel();
+    if (back)
+      back.onfinish = () => {
+        stopFlip();
+        rawText.value = text.value;
+      };
+  };
+});
+onUnmounted(stopFlip);
+
 const explicitBreaks = computed(() => hasBreaks(rawText.value));
 const questionText = computed(() => questionLines(rawText.value).join(" "));
 
@@ -48,14 +110,14 @@ const rows: OptionLetter[][] = [
 
 const isCorrect = (letter: OptionLetter) =>
   props.questionState.question?.correctAnswer === letter &&
-  props.questionState.answerRevealed &&
-  flash.value;
+  (props.questionState.answerRevealed || props.questionState.switchPhase === "revealed") &&
+  (flash.value || steady.value);
 </script>
 
 <template>
   <div class="question-strap">
     <LozengeRow class="question-row">
-      <Lozenge class="question--lozenge">
+      <Lozenge ref="questionLozenge" class="question--lozenge">
         <div class="question-text" :class="textWeight">
           <div v-for="(row, index) in questionRows" :key="index" class="question-row-text">
             {{ row }}
@@ -83,6 +145,9 @@ const isCorrect = (letter: OptionLetter) =>
           :locked="questionState.lockedAnswer === row[1]"
         />
       </LozengeRow>
+      <Transition name="logo">
+        <SwitchLogo v-if="questionState.switchPhase" />
+      </Transition>
     </div>
   </div>
 </template>
@@ -136,6 +201,7 @@ const isCorrect = (letter: OptionLetter) =>
 }
 
 .answers {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -144,6 +210,16 @@ const isCorrect = (letter: OptionLetter) =>
 
 .answers-row {
   height: 88px;
+}
+
+.logo-enter-active,
+.logo-leave-active {
+  transition: opacity 0.2s;
+}
+
+.logo-enter-from,
+.logo-leave-to {
+  opacity: 0;
 }
 
 .joint {

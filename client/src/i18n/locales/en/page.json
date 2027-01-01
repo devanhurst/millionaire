@@ -3,13 +3,7 @@
     "control": "Control",
     "modeGame": "Game",
     "modeFastestFinger": "Fastest Finger",
-    "hideHintOn": "Nothing here marks the correct answer until the reveal",
-    "hideHintOff": "Hide the correct answer on this page, for a host running the game alone",
-    "hidden": "Correct answer hidden",
-    "shown": "Correct answer shown",
     "menu": "Menu",
-    "stopSound": "Stop sound",
-    "stopSoundHint": "Stop all sound (X)",
     "shortcuts": "Keyboard shortcuts",
     "shortcut": {
       "space": "Do the next step (of the game, or of Fastest Finger)",
@@ -21,8 +15,10 @@
       "help": "Show these shortcuts"
     },
     "newGameConfirm": "Start a new game?",
-    "newGameHint": "Progress, lifelines and the current question are reset. The question stack stays loaded.",
+    "newGameHint": "Progress, lifelines and the current question are reset. The questions stay loaded.",
     "space": "Space",
-    "newGameMenu": "New game…"
+    "newGameMenu": "New game…",
+    "contestantPlaceholder": "Contestant's name",
+    "contestantHint": "Shown on the millionaire strap. The Fastest Finger winner fills it in."
   }
 }

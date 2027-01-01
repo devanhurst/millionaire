@@ -5,11 +5,12 @@ import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
 import { OPTION_LETTERS, type OptionLetter } from "@/types";
 import { formatOrder, formatTime, outcome, rankedStandings, standings } from "@/lib/fastestFinger";
-import { nextFastestFingerQuestion, pullFastestFinger, setTimeLimit } from "@/state/fastestFinger";
+import { nextFastestFingerQuestion, pullFastestFinger } from "@/state/fastestFinger";
 import { fastestFingerStep, secondsLeft } from "./useFastestFingerFlow";
 import { runPrimaryCue } from "@/lib/primaryCue";
 import { hideCorrect } from "./useHideCorrect";
 import FastestFingerContestants from "./FastestFingerContestants.vue";
+import HackboxRoom from "./HackboxRoom.vue";
 import FastestFingerQuestionsPanel from "./FastestFingerQuestionsPanel.vue";
 
 const { t } = useI18n();
@@ -62,17 +63,6 @@ const fastestFirst = computed(() =>
           <UBadge :color="active ? 'warning' : 'neutral'" variant="outline">{{ t(`fastestFinger.phase.${round.phase}`) }}</UBadge>
         </div>
         <div class="flex items-center gap-2">
-          <UFormField :label="t('fastestFinger.seconds')" orientation="horizontal" class="items-center">
-            <UInputNumber
-              :model-value="round.timeLimit"
-              :min="1"
-              :max="120"
-              size="sm"
-              class="w-28"
-              :disabled="active"
-              @update:model-value="(value: number | null) => value && setTimeLimit(value)"
-            />
-          </UFormField>
           <UButton color="neutral" variant="ghost" icon="i-lucide-list-ordered" :label="t('common.questions')" @click="questionsOpen = true" />
           <UButton
             v-if="active"
@@ -119,6 +109,8 @@ const fastestFirst = computed(() =>
         <p class="text-muted">{{ t("fastestFinger.none") }}</p>
       </div>
 
+      <!-- Mid-round the room is out of the way, unless it has dropped. -->
+      <HackboxRoom v-if="inRound && state.audience.status !== 'online'" :intro="t('audience.introFastestFinger')" />
       <div v-if="inRound" class="rounded-lg border border-default p-4 space-y-3" data-testid="ff-players">
         <div class="flex items-center justify-between">
           <p class="text-sm font-semibold">{{ t("fastestFinger.players") }}</p>
@@ -180,7 +172,7 @@ const fastestFirst = computed(() =>
       </UButton>
     </template>
 
-    <USlideover v-model:open="questionsOpen" :title="t('fastestFinger.questionsTitle')" :ui="{ content: 'max-w-xl' }">
+    <USlideover v-model:open="questionsOpen" :title="t('fastestFinger.questionsTitle')" :ui="{ content: 'sm:max-w-xl' }">
       <template #body><FastestFingerQuestionsPanel /></template>
     </USlideover>
   </UCard>

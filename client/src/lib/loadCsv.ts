@@ -14,6 +14,8 @@ const REQUIRED_COLUMNS = [
   "Correct Answer",
 ];
 
+const WRITTEN_COLUMNS = ["Question", "Answer A", "Answer B", "Answer C", "Answer D"];
+
 // The columns a question CSV has, in the order questionsToCsv writes them.
 export const CSV_COLUMNS = [
   "Level",
@@ -42,21 +44,23 @@ export function questionsFromCsv(text: string): Question[] {
   return records
     .map((record, index) => {
       const row = index + 2;
-      for (const column of REQUIRED_COLUMNS) {
+      // A question still to be written, as in a download of an unfinished set.
+      const blank = WRITTEN_COLUMNS.every((column) => !record[column]?.trim());
+      for (const column of blank ? ["Value"] : REQUIRED_COLUMNS) {
         if (!record[column]) throw new Error(translate("errors.csvMissing", { row, column }));
       }
       return {
-        text: record.Question,
+        text: record.Question ?? "",
         number: parseInt(record.Level, 10) || index + 1,
         value: parseFloat(record.Value),
         safety: record.Safety?.toUpperCase() === "TRUE",
         answers: {
-          A: record["Answer A"],
-          B: record["Answer B"],
-          C: record["Answer C"],
-          D: record["Answer D"],
+          A: record["Answer A"] ?? "",
+          B: record["Answer B"] ?? "",
+          C: record["Answer C"] ?? "",
+          D: record["Answer D"] ?? "",
         },
-        correctAnswer: letter(record["Correct Answer"], "Correct Answer", row),
+        correctAnswer: blank ? ("A" as const) : letter(record["Correct Answer"], "Correct Answer", row),
         fiftyFifty: record["Fifty-Fifty Answer"]?.trim() ? letter(record["Fifty-Fifty Answer"], "Fifty-Fifty Answer", row) : ("" as const),
         questionNote: record["Question Notes"] ?? "",
         answerNote: record["Answer Notes"] ?? "",

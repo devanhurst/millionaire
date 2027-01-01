@@ -1,7 +1,6 @@
 {
   "fastestFinger": {
     "title": "Fastest Finger First",
-    "seconds": "Seconds",
     "pullHint": "End the round now, with no winner",
     "phase": {
       "idle": "Ready",
@@ -29,7 +28,6 @@
       "summary": "{online} online of {total}. The contestants online when the question goes up play the round.",
       "autoAdmit": "Auto-admit",
       "autoAdmitHint": "Everyone who joins the audience",
-      "openAudience": "Open the audience room (the Audience button in the header). Contestants play on their phones.",
       "playing": "Playing",
       "removeAll": "Remove all",
       "nobodyYet": "Nobody yet.",

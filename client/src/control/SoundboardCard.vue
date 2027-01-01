@@ -18,9 +18,19 @@ const SOUNDS = computed(() => [
 <template>
   <UCard :ui="{ body: 'p-3 sm:p-3' }">
     <template #header>
-      <h2 class="text-sm font-semibold flex items-center gap-2">
-        <UIcon name="i-lucide-audio-lines" class="size-5" /> {{ t("soundboard.title") }}
-      </h2>
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold flex items-center gap-2">
+          <UIcon name="i-lucide-audio-lines" class="size-5" /> {{ t("soundboard.title") }}
+        </h2>
+        <UButton
+          color="error"
+          icon="i-lucide-volume-x"
+          :label="t('soundboard.stop')"
+          :title="t('soundboard.stopHint')"
+          data-testid="stop-sound"
+          @click="sfx({ action: 'stop' })"
+        />
+      </div>
     </template>
     <div class="grid grid-cols-2 gap-2">
       <UButton

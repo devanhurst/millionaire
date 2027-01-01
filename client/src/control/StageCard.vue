@@ -7,6 +7,9 @@ import { formatMoney } from "@/lib/money";
 import { plainQuestion } from "@/lib/questionText";
 import {
   lockAnswer,
+  pullQuestion,
+  questionPullable,
+  switchingQuestion,
   toggleAnswerVisibility,
   unlockAnswer,
   toggleLifelinesShown,
@@ -21,8 +24,10 @@ import {
   nextStep,
   rulesActive,
 } from "./useShowFlow";
+import ConfirmModal from "./ConfirmModal.vue";
 import LifelineControls from "./LifelineControls.vue";
 import RulesControls from "./RulesControls.vue";
+import { enabledLifelines } from "./lifelines";
 import { hideCorrect } from "./useHideCorrect";
 import { runPrimaryCue } from "@/lib/primaryCue";
 
@@ -38,6 +43,8 @@ function tileState(letter: OptionLetter): TileState {
   if (q.answerRevealed) {
     if (isCorrect) return "correct";
     if (q.lockedAnswer === letter) return "wrong";
+  } else if (q.switchPhase === "revealed" && isCorrect) {
+    return "correct";
   } else if (q.lockedAnswer === letter) {
     return "locked";
   }
@@ -63,24 +70,22 @@ const TILE_CLASSES: Record<TileState, string> = {
 
 const walkAwayOpen = ref(false);
 const canWalkAway = computed(
-  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway,
+  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway && !switchingQuestion(),
 );
 
-function confirmWalkAway() {
-  walkAway();
-  walkAwayOpen.value = false;
-}
+const pullOpen = ref(false);
 
 // With the correct answer hidden, the page follows the host screen: nothing
 // marks it until an answer is locked in or the contestant walks away.
 const markCorrect = computed(
   () =>
     !question.value.answerRevealed &&
-    (!hideCorrect.value || question.value.lockedAnswer !== null || question.value.walkedAway),
+    question.value.switchPhase !== "revealed" &&
+    (!hideCorrect.value || question.value.lockedAnswer !== null || question.value.walkedAway || switchingQuestion()),
 );
 // Like the host screen, the answer note shows once an answer is locked in.
 const answerNoteShown = computed(
-  () => !!current.value?.answerNote && (question.value.answerRevealed || question.value.lockedAnswer !== null),
+  () => !!current.value?.answerNote && (question.value.answerRevealed || question.value.lockedAnswer !== null || switchingQuestion()),
 );
 </script>
 
@@ -107,13 +112,16 @@ const answerNoteShown = computed(
           >
             {{ t("stage.walkedAway") }}
           </UBadge>
+          <UBadge v-if="question.switchPhase" color="primary" variant="subtle" icon="i-lucide-refresh-cw">
+            {{ t(question.switchPhase === "switched" ? "stage.switched" : "stage.switching") }}
+          </UBadge>
           <UBadge v-if="current?.safety" color="secondary" variant="outline" icon="i-lucide-shield-check">
             {{ t("stage.safeHaven") }}
           </UBadge>
         </div>
         <div class="flex items-center gap-1">
           <UButton
-            v-if="lifelinesPlayable"
+            v-if="lifelinesPlayable && enabledLifelines.length"
             color="neutral"
             :variant="state.presentation.lifelinesShown ? 'soft' : 'ghost'"
             icon="i-lucide-life-buoy"
@@ -133,6 +141,16 @@ const answerNoteShown = computed(
             :aria-pressed="state.presentation.valueShown"
             data-testid="toggle-value"
             @click="toggleQuestionValue()"
+          />
+          <UButton
+            v-if="questionPullable()"
+            color="error"
+            variant="ghost"
+            icon="i-lucide-trash-2"
+            :label="t('common.pull')"
+            :title="t('stage.pullHint')"
+            data-testid="pull"
+            @click="pullOpen = true"
           />
         </div>
       </div>
@@ -210,17 +228,18 @@ const answerNoteShown = computed(
           />
         </div>
 
-        <LifelineControls />
       </template>
 
       <RulesControls v-else-if="rulesActive" />
 
-      <div v-else class="py-10 flex flex-col items-center gap-2">
+      <div v-else class="py-6 flex flex-col items-center gap-2">
         <UIcon name="i-lucide-tv-minimal" class="size-10 text-dimmed" />
         <p class="text-muted">
           {{ state.game.over ? t("stage.gameOver") : t("stage.clear") }}
         </p>
       </div>
+
+      <LifelineControls v-if="!rulesActive" />
     </div>
 
     <template #footer>
@@ -274,23 +293,22 @@ const answerNoteShown = computed(
       </div>
     </template>
 
-    <UModal
+    <ConfirmModal
       v-model:open="walkAwayOpen"
       :title="t('stage.walkAwayConfirm')"
       :description="t('stage.walkAwayConfirmHint')"
-    >
-      <template #footer>
-        <div class="flex justify-end gap-2 w-full">
-          <UButton color="neutral" variant="ghost" :label="t('common.cancel')" @click="walkAwayOpen = false" />
-          <UButton
-            color="warning"
-            icon="i-lucide-footprints"
-            :label="t('stage.walkAway')"
-            data-testid="confirm-walk-away"
-            @click="confirmWalkAway()"
-          />
-        </div>
-      </template>
-    </UModal>
+      :label="t('stage.walkAway')"
+      icon="i-lucide-footprints"
+      color="warning"
+      @confirm="walkAway()"
+    />
+    <ConfirmModal
+      v-model:open="pullOpen"
+      :title="t('stage.pullConfirm')"
+      :description="t('stage.pullConfirmHint')"
+      :label="t('common.pull')"
+      icon="i-lucide-trash-2"
+      @confirm="pullQuestion()"
+    />
   </UCard>
 </template>
