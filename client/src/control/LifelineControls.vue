@@ -2,7 +2,8 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
-import { LIFELINES, type LifelineInfo } from "./lifelines";
+import { enabledLifelines, type LifelineInfo } from "./lifelines";
+import { alternateQuestion } from "@/state/actions";
 import { lifelinePlayable, lifelineUsedThisQuestion } from "./useShowFlow";
 import PhoneAFriendControl from "./PhoneAFriendControl.vue";
 import AudienceControl from "./AudienceControl.vue";
@@ -13,6 +14,7 @@ const { t } = useI18n();
 function status(lifeline: LifelineInfo) {
   if (lifelineUsedThisQuestion(lifeline.id)) return "this question";
   if (!state.game.lifelines[lifeline.id]) return "used";
+  if (lifeline.id === "switch-the-question" && !alternateQuestion()) return "no alternate";
   return lifelinePlayable(lifeline.id) ? "ready" : "unavailable";
 }
 
@@ -36,23 +38,23 @@ const showAudience = computed(
 
 <template>
   <div class="space-y-3">
-    <div class="grid grid-cols-3 gap-3">
+    <div class="grid gap-3" :class="enabledLifelines.length > 3 ? 'grid-cols-2' : 'grid-cols-3'">
       <button
-        v-for="lifeline in LIFELINES"
+        v-for="lifeline in enabledLifelines"
         :key="lifeline.id"
         type="button"
         class="flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors"
         :class="{
           'border-default hover:border-primary hover:bg-elevated': status(lifeline) === 'ready',
           'border-primary bg-primary/10': status(lifeline) === 'this question',
-          'border-default opacity-40 cursor-default': ['used', 'unavailable'].includes(status(lifeline)),
+          'border-default opacity-40 cursor-default': ['used', 'unavailable', 'no alternate'].includes(status(lifeline)),
         }"
         :disabled="status(lifeline) !== 'ready'"
         :data-lifeline="lifeline.id"
         @click="lifeline.play()"
       >
         <img
-          :src="status(lifeline) === 'ready' || status(lifeline) === 'unavailable' ? lifeline.image : lifeline.usedImage"
+          :src="state.game.lifelines[lifeline.id] ? lifeline.image : lifeline.usedImage"
           alt=""
           class="h-9 w-auto"
         />

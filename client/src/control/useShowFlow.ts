@@ -3,7 +3,9 @@ import { state } from "@/state/store";
 import { OPTION_LETTERS, type Lifeline, type OptionLetter } from "@/types";
 import { formatMoney } from "@/lib/money";
 import { translate } from "@/i18n";
+import { plainQuestion } from "@/lib/questionText";
 import {
+  alternateQuestion,
   explainTheRules,
   finishRules,
   rulesAvailable,
@@ -15,8 +17,11 @@ import {
   nextQuestion,
   prizeMoney,
   revealCorrectAnswer,
+  revealSwitchedAnswer,
   showAnswer,
   showTotalPrize,
+  switchQuestion,
+  switchingQuestion,
 } from "@/state/actions";
 
 export type StepColor = "primary" | "secondary" | "success" | "error" | "neutral";
@@ -42,6 +47,7 @@ export const nextHiddenAnswer = computed<OptionLetter | null>(() => {
     !question.question ||
     question.answerRevealed ||
     question.walkedAway ||
+    switchingQuestion() ||
     lifelineUsedThisQuestion("fifty-fifty")
   ) {
     return null;
@@ -51,7 +57,7 @@ export const nextHiddenAnswer = computed<OptionLetter | null>(() => {
 
 // Still lockable after walking away, so the host can sample the guess.
 export const answersLockable = computed(
-  () => !!state.question.question && !state.question.answerRevealed,
+  () => !!state.question.question && !state.question.answerRevealed && !switchingQuestion(),
 );
 
 export const lifelinesPlayable = computed(
@@ -59,7 +65,11 @@ export const lifelinesPlayable = computed(
 );
 
 export const lifelinePlayable = (lifeline: Lifeline) =>
-  lifelinesPlayable.value && state.game.lifelines[lifeline];
+  lifelinesPlayable.value &&
+  state.game.lifelinesEnabled[lifeline] &&
+  state.game.lifelines[lifeline] &&
+  // One switch to a question: the alternate has no alternate of its own.
+  (lifeline !== "switch-the-question" || (!state.question.switchPhase && !!alternateQuestion()));
 
 export const revealedCorrect = computed(
   () =>
@@ -162,6 +172,26 @@ export const nextStep = computed<Step>(() => {
       icon: "i-lucide-play",
       color: "primary",
       run: fireNextQuestion,
+    };
+  }
+
+  if (state.question.switchPhase === "placed") {
+    return {
+      label: translate("flow.revealSwitched"),
+      detail: translate("flow.revealSwitchedDetail"),
+      icon: "i-lucide-sparkles",
+      color: "primary",
+      run: revealSwitchedAnswer,
+    };
+  }
+  if (state.question.switchPhase === "revealed") {
+    const alternate = alternateQuestion();
+    return {
+      label: translate("flow.switchQuestion"),
+      detail: alternate ? plainQuestion(alternate.text) : translate("lifelines.status.no alternate"),
+      icon: "i-lucide-refresh-cw",
+      color: "primary",
+      run: alternate ? switchQuestion : undefined,
     };
   }
 

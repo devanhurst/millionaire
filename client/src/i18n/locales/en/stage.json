@@ -2,6 +2,8 @@
   "stage": {
     "noQuestion": "No question on screen",
     "walkedAway": "Walked away",
+    "switching": "Switching the question",
+    "switched": "Switched question",
     "safeHaven": "Safe haven",
     "showValue": "Show value",
     "hideValue": "Hide value",

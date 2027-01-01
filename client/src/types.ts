@@ -1,7 +1,14 @@
 export type OptionLetter = "A" | "B" | "C" | "D";
 export const OPTION_LETTERS: readonly OptionLetter[] = ["A", "B", "C", "D"];
 
-export type Lifeline = "fifty-fifty" | "phone-a-friend" | "ask-the-audience";
+export type Lifeline = "fifty-fifty" | "phone-a-friend" | "ask-the-audience" | "switch-the-question";
+// In the order the money tree shows them.
+export const LIFELINE_IDS: readonly Lifeline[] = [
+  "fifty-fifty",
+  "phone-a-friend",
+  "ask-the-audience",
+  "switch-the-question",
+];
 
 export interface Question {
   number: number;
@@ -21,10 +28,18 @@ export interface GameState {
   // Who is in the hot seat, for the millionaire strap. Set from the Fastest
   // Finger winner, and editable on the control page.
   contestant: string;
+  // Which lifelines are unused. Only those enabled are in the game at all: the
+  // rest show nowhere and can't be played.
   lifelines: Record<Lifeline, boolean>;
+  lifelinesEnabled: Record<Lifeline, boolean>;
   // Set when the contestant answers wrong, walks away or wins the top prize.
   over: boolean;
 }
+
+// Switch the Question, step by step: its logo goes up over the answers, the
+// old question's answer is revealed, then the alternate takes its place. The
+// logo stays up until the question is over.
+export type SwitchPhase = "placed" | "revealed" | "switched";
 
 export interface QuestionState {
   question: Question | null;
@@ -36,6 +51,7 @@ export interface QuestionState {
   // The contestant has walked away: the music has faded and the answer is
   // still to be revealed, silently.
   walkedAway: boolean;
+  switchPhase: SwitchPhase | null;
 }
 
 export interface AskTheAudienceState {
@@ -200,6 +216,9 @@ export interface GameSnapshot {
   rev: number;
   settings: SettingsState;
   questionStack: Question[];
+  // The alternates Switch the Question brings in, one for each question of the
+  // stack. Always as long as the stack, or empty when there is none.
+  fallbackStack: Question[];
   game: GameState;
   question: QuestionState;
   askTheAudience: AskTheAudienceState;
@@ -210,7 +229,10 @@ export interface GameSnapshot {
 }
 
 export type SfxAction =
-  | { action: "sting" | "play" | "bed"; cue: string }
+  | { action: "sting" | "bed"; cue: string }
+  // With `loopFrom`, it carries on from that many seconds in each time it runs
+  // out, without becoming the bed that `resume-bed` brings back.
+  | { action: "play"; cue: string; loopFrom?: number }
   | { action: "resume-bed"; cue?: string }
   | { action: "stop" }
   // Fades out everything playing, then stops it.

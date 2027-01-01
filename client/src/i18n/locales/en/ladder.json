@@ -15,6 +15,9 @@
     "playFromHere": "Play from here",
     "pingHint": "Flash it on the money tree",
     "ping": "Ping",
-    "available": "{lifeline} available"
+    "available": "{lifeline} available",
+    "enable": "Add {lifeline} to the game",
+    "disable": "Take {lifeline} out of the game",
+    "notInGame": "Not in the game"
   }
 }

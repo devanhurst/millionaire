@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/money";
 import { plainQuestion } from "@/lib/questionText";
 import {
   lockAnswer,
+  switchingQuestion,
   toggleAnswerVisibility,
   unlockAnswer,
   toggleLifelinesShown,
@@ -23,6 +24,7 @@ import {
 } from "./useShowFlow";
 import LifelineControls from "./LifelineControls.vue";
 import RulesControls from "./RulesControls.vue";
+import { enabledLifelines } from "./lifelines";
 import { hideCorrect } from "./useHideCorrect";
 import { runPrimaryCue } from "@/lib/primaryCue";
 
@@ -38,6 +40,8 @@ function tileState(letter: OptionLetter): TileState {
   if (q.answerRevealed) {
     if (isCorrect) return "correct";
     if (q.lockedAnswer === letter) return "wrong";
+  } else if (q.switchPhase === "revealed" && isCorrect) {
+    return "correct";
   } else if (q.lockedAnswer === letter) {
     return "locked";
   }
@@ -63,7 +67,7 @@ const TILE_CLASSES: Record<TileState, string> = {
 
 const walkAwayOpen = ref(false);
 const canWalkAway = computed(
-  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway,
+  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway && !switchingQuestion(),
 );
 
 function confirmWalkAway() {
@@ -76,11 +80,12 @@ function confirmWalkAway() {
 const markCorrect = computed(
   () =>
     !question.value.answerRevealed &&
-    (!hideCorrect.value || question.value.lockedAnswer !== null || question.value.walkedAway),
+    question.value.switchPhase !== "revealed" &&
+    (!hideCorrect.value || question.value.lockedAnswer !== null || question.value.walkedAway || switchingQuestion()),
 );
 // Like the host screen, the answer note shows once an answer is locked in.
 const answerNoteShown = computed(
-  () => !!current.value?.answerNote && (question.value.answerRevealed || question.value.lockedAnswer !== null),
+  () => !!current.value?.answerNote && (question.value.answerRevealed || question.value.lockedAnswer !== null || switchingQuestion()),
 );
 </script>
 
@@ -107,13 +112,16 @@ const answerNoteShown = computed(
           >
             {{ t("stage.walkedAway") }}
           </UBadge>
+          <UBadge v-if="question.switchPhase" color="primary" variant="subtle" icon="i-lucide-refresh-cw">
+            {{ t(question.switchPhase === "switched" ? "stage.switched" : "stage.switching") }}
+          </UBadge>
           <UBadge v-if="current?.safety" color="secondary" variant="outline" icon="i-lucide-shield-check">
             {{ t("stage.safeHaven") }}
           </UBadge>
         </div>
         <div class="flex items-center gap-1">
           <UButton
-            v-if="lifelinesPlayable"
+            v-if="lifelinesPlayable && enabledLifelines.length"
             color="neutral"
             :variant="state.presentation.lifelinesShown ? 'soft' : 'ghost'"
             icon="i-lucide-life-buoy"

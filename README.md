@@ -81,6 +81,18 @@ The rest is a click away:
   Ask the Audience then open their own controls in place: the clock, and live
   votes with a manual fallback for when the audience room isn't open. The
   clock's controls close once the call is over, ended early or out of time.
+- **Switch the Question** swaps the question for the one at the same place in
+  the **fallback stack**, chosen in the Questions panel; the value stays the
+  current stack's. The fallback stack must have as many questions as the current
+  one. Playing it puts the Q logo up between the answers; the big button then
+  reveals the old answer, which no longer counts, and brings in the new question.
+  The logo stays until that question is over. Anything 50:50 removed or the
+  audience voted goes with the old question.
+- **Lifelines in the game**: the plus and minus beside each lifeline in the money
+  tree card add it to the game or take it out, at any point. On the money tree
+  the others shift to make room, and the new one flashes. Every game starts with
+  the three classic lifelines; add Switch the Question when the contestant earns
+  it, as the syndicated show did at the second safe haven.
 - **Show lifelines** (above the question) slides a lozenge in over the answers
   on the game graphic, with the lifelines still available and the used ones
   crossed out. **Hide lifelines** slides it out, as does locking in an answer,

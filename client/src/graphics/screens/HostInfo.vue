@@ -13,10 +13,13 @@ const props = defineProps<{
 const money = (value: number) => formatMoney(value);
 const stats = computed(() => ladderStats(props.questionStack, props.gameState.correctAnswers));
 
+const switching = computed(() => ["placed", "revealed"].includes(props.questionState.switchPhase ?? ""));
+
 const lockedAnswerInfoClass = computed(() => {
   const { lockedAnswer, question, walkedAway } = props.questionState;
-  // Walking away shows the host the correct answer, ready to reveal.
-  if (!lockedAnswer) return walkedAway && question ? "walked" : "";
+  // Walking away or switching the question shows the host the correct answer,
+  // ready to reveal.
+  if (!lockedAnswer) return (walkedAway || switching.value) && question ? "walked" : "";
   return lockedAnswer === question?.correctAnswer ? "correct" : "incorrect";
 });
 
@@ -48,7 +51,7 @@ const showCorrectLetter = computed(() =>
         {{ questionState.question.questionNote }}
       </div>
       <div
-        v-if="questionState.lockedAnswer && questionState.question?.answerNote"
+        v-if="(questionState.lockedAnswer || switching) && questionState.question?.answerNote"
         class="host-info-panel note"
       >
         <span>{{ $t("graphics.answerNote") }}</span>

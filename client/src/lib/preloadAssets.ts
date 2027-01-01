@@ -3,7 +3,7 @@
 // case: it is not used until the top prize is won). They total about 2.5 MB, so
 // they are fetched and decoded once, up front.
 const images = Object.values(
-  import.meta.glob("../assets/images/**/*.{png,jpg,webp}", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob("../assets/images/**/*.{png,jpg,webp,svg}", { eager: true, query: "?url", import: "default" }),
 ) as string[];
 
 const FONTS = ['1em "Conduit"', '1em "Copperplate"'];

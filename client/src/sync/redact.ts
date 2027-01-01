@@ -20,13 +20,14 @@ export function displayState(game: GameSnapshot, graphic: string): GameSnapshot 
 
   // The ladder needs only each question's value.
   copy.questionStack = copy.questionStack.map((question) => blankQuestion(question));
+  copy.fallbackStack = [];
   const current = copy.question.question;
   if (current) {
     copy.question.question = {
       ...blankQuestion(current),
       text: current.text,
       answers: current.answers,
-      ...(copy.question.answerRevealed ? { correctAnswer: current.correctAnswer } : {}),
+      ...(copy.question.answerRevealed || copy.question.switchPhase === "revealed" ? { correctAnswer: current.correctAnswer } : {}),
     };
   }
   return copy;

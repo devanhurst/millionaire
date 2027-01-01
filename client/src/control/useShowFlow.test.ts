@@ -1,8 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { onGameEvent, startControl, state } from "@/state/store";
+import { onGameEvent, snapshot, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
-import { clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, setMillionaireTitle, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
-import { alternateStep, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
+import { revealCorrectAnswer, setFallbackStack, setLifelineEnabled, startPhoneAFriendCountdown, updateQuestion, usePhoneAFriend, useSwitchTheQuestion, clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, setMillionaireTitle, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
+import { bobHouse } from "@/lib/questionStacks";
+import { alternateStep, answersLockable, lifelinePlayable, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
 const run = () => nextStep.value.run?.();
 
@@ -407,6 +408,132 @@ describe("the next step through a game", () => {
       revealResults({ A: 1, B: 2, C: 3, D: 4 });
       expect(state.presentation.lights).toBe("round-2");
       expect(state.presentation.lightsInstant).toBe(false);
+    });
+  });
+
+  describe("Switch the Question", () => {
+    const LIFELINE = "switch-the-question";
+    // Question 8 on screen with its answers up, and the lifeline in play.
+    const ready = () => {
+      setFallbackStack(bobHouse);
+      state.game.lifelinesEnabled[LIFELINE] = true;
+      state.game.correctAnswers = 7;
+      state.presentation.lights = "round-2";
+      run(); // fire
+      showAllAnswers();
+    };
+
+    it("needs to be enabled and have a fallback question", () => {
+      ready();
+      expect(lifelinePlayable(LIFELINE)).toBe(true);
+      setLifelineEnabled(LIFELINE, false);
+      expect(lifelinePlayable(LIFELINE)).toBe(false);
+      state.game.lifelinesEnabled[LIFELINE] = true;
+      state.fallbackStack[7].text = " ";
+      expect(lifelinePlayable(LIFELINE)).toBe(false);
+      useSwitchTheQuestion();
+      expect(state.question.switchPhase).toBeNull();
+      newGame();
+      expect(state.game.lifelinesEnabled[LIFELINE]).toBe(false);
+      expect(state.fallbackStack).toHaveLength(15);
+    });
+
+    it("only takes a fallback stack as long as the current one, and drops it when that changes", () => {
+      expect(setFallbackStack(bobHouse.slice(0, 12))).toBe(false);
+      expect(state.fallbackStack).toEqual([]);
+      expect(setFallbackStack(bobHouse)).toBe(true);
+      setFormat(12);
+      expect(state.fallbackStack).toEqual([]);
+    });
+
+    it("reveals the old answer, then brings in the alternate for the same value", () => {
+      ready();
+      state.questionStack[7].value = state.question.question!.value = 7777;
+      useFiftyFifty();
+      useSwitchTheQuestion();
+      expect(nextStep.value.label).toBe("Reveal the old answer");
+      // Nothing else can happen to the old question.
+      expect(answersLockable.value).toBe(false);
+      lockAnswer("A");
+      walkAway();
+      revealCorrectAnswer();
+      expect(state.question).toMatchObject({ lockedAnswer: null, walkedAway: false, answerRevealed: false });
+      run();
+      expect(state.question.switchPhase).toBe("revealed");
+      expect(nextStep.value.label).toBe("Bring in the new question");
+      run();
+      expect(state.question.question).toMatchObject({ text: bobHouse[7].text, number: 8, value: 7777 });
+      // The 50:50 went with the old question.
+      expect(nextStep.value.label).toBe("Show answer A");
+      expect(state.game.correctAnswers).toBe(7);
+
+      // An edit to the stack's own question leaves the alternate on screen.
+      updateQuestion(7, { ...snapshot().questionStack[7], text: "Edited", value: 8000 });
+      expect(state.question.question).toMatchObject({ text: bobHouse[7].text, value: 8000 });
+
+      // Given back, it still can't be played on its own alternate.
+      toggleLifeline(LIFELINE);
+      expect(lifelinePlayable(LIFELINE)).toBe(false);
+
+      showAllAnswers();
+      lockAnswer(bobHouse[7].correctAnswer);
+      expect(state.question.switchPhase).toBe("switched");
+      run();
+      expect(state.game.correctAnswers).toBe(8);
+    });
+
+    it("can be taken back until the new question is in", () => {
+      ready();
+      useSwitchTheQuestion();
+      toggleLifeline(LIFELINE);
+      expect(state.question.switchPhase).toBeNull();
+      expect(lifelinePlayable(LIFELINE)).toBe(true);
+    });
+
+    it("ends a vote or a call still under way, and plays its own music until the new question", () => {
+      vi.useFakeTimers();
+      ready();
+      const sounds: string[] = [];
+      const stop = onGameEvent((event) => {
+        if (event.type === "sfx") sounds.push("cue" in event ? `${event.action} ${event.cue}` : event.action);
+      });
+      usePhoneAFriend();
+      startPhoneAFriendCountdown();
+      useAskTheAudience();
+      startVoting();
+      sounds.length = 0;
+      useSwitchTheQuestion();
+      vi.advanceTimersByTime(60_000);
+      run();
+      run();
+      stop();
+      vi.useRealTimers();
+      expect(sounds).toEqual([
+        "play lifelines:switch-the-question:start",
+        "sting lifelines:switch-the-question:reveal",
+        "resume-bed lifelines:switch-the-question:new-question",
+      ]);
+      expect(state.presentation.lights).toBe("round-2");
+      expect(state.askTheAudience.voting).toBe(false);
+    });
+
+    it("pings once it has joined the money tree, unless it has left again", () => {
+      vi.useFakeTimers();
+      const pings: string[] = [];
+      const stop = onGameEvent((event) => {
+        if (event.type === "ping-lifeline") pings.push(event.lifeline);
+      });
+      setLifelineEnabled(LIFELINE, true);
+      expect(pings).toEqual([]);
+      vi.advanceTimersByTime(1500);
+      expect(pings).toEqual([LIFELINE]);
+      setLifelineEnabled(LIFELINE, false);
+      setLifelineEnabled(LIFELINE, true);
+      setLifelineEnabled(LIFELINE, false);
+      vi.advanceTimersByTime(1500);
+      expect(pings).toEqual([LIFELINE]);
+      stop();
+      vi.useRealTimers();
     });
   });
 

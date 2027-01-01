@@ -44,6 +44,12 @@ const CORD =
       <path v-for="inside in HANDSET_INSIDES" :key="inside" :d="inside" fill="black" />
     </template>
 
+    <!-- The same Q as the money tree's switch-the-question.svg. -->
+    <g v-else-if="lifeline === 'switch-the-question'" fill="none" stroke="white" stroke-width="9.5">
+      <circle cx="67.5" cy="40.5" r="18.5" />
+      <path d="M68.5 44.5 L86.5 63" />
+    </g>
+
     <g v-else :clip-path="`url(#${clipId})`" fill="black" stroke="white" stroke-width="4">
       <g v-for="side in [1, -1]" :key="side" :transform="side === 1 ? undefined : 'translate(134.6 0) scale(-1 1)'">
         <path d="M12.7 61.6 L15.2 37.9 L29.4 30.8 H37.9 L54.2 38.9 V61.6 Z" />

@@ -34,6 +34,18 @@ describe("what each display may see", () => {
     expect(displayState(game, "lower-third").question.question?.correctAnswer).toBe("C");
   });
 
+  it("shows a switched question's old answer once revealed, and never the alternates", () => {
+    const game = liveGame();
+    game.fallbackStack = game.questionStack;
+    game.question.switchPhase = "placed";
+    expect(displayState(game, "lower-third").question.question?.correctAnswer).toBe("");
+    game.question.switchPhase = "revealed";
+    expect(displayState(game, "lower-third").question.question?.correctAnswer).toBe("C");
+    game.question.switchPhase = "switched";
+    expect(displayState(game, "lower-third").question.question?.correctAnswer).toBe("");
+    expect(displayState(game, "lower-third").fallbackStack).toEqual([]);
+  });
+
   it("gives the host screen everything but the keys and ballots", () => {
     const shown = displayState(liveGame(), "host-screen");
     expect(shown.question.question?.correctAnswer).toBe("C");

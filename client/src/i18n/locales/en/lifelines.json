@@ -12,12 +12,14 @@
       "ready": "Play",
       "this question": "In play",
       "used": "Used",
-      "unavailable": "Not now"
+      "unavailable": "Not now",
+      "no alternate": "No fallback question"
     },
     "name": {
       "fifty-fifty": "50:50",
       "phone-a-friend": "Phone-a-Friend",
-      "ask-the-audience": "Ask the Audience"
+      "ask-the-audience": "Ask the Audience",
+      "switch-the-question": "Switch the Question"
     }
   }
 }

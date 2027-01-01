@@ -1,5 +1,5 @@
 import { toRaw } from "vue";
-import type { Lifeline, OptionLetter, Question, SfxAction } from "@/types";
+import type { GameSnapshot, Lifeline, OptionLetter, Question, SfxAction } from "@/types";
 import { OPTION_LETTERS } from "@/types";
 import { newId, newRoomCode } from "@/lib/ids";
 import { MAX_HOST_KEY_LENGTH, newHostKey } from "@/lib/graphicLinks";
@@ -171,7 +171,7 @@ export function toggleQuestionValue() {
 // the answers seen (locking one in, a lifeline, the reveal) also dismisses it.
 export function toggleLifelinesShown() {
   const { question, answerRevealed, lockedAnswer, walkedAway } = state.question;
-  if (!question || answerRevealed || lockedAnswer || walkedAway) return;
+  if (!question || answerRevealed || lockedAnswer || walkedAway || switchingQuestion()) return;
   mutate((draft) => {
     draft.presentation.lifelinesShown = !draft.presentation.lifelinesShown;
   });
@@ -198,7 +198,7 @@ export function toggleAnswerVisibility(letter: OptionLetter) {
 }
 
 export function lockAnswer(letter: OptionLetter) {
-  if (state.question.answerRevealed) return;
+  if (state.question.answerRevealed || switchingQuestion()) return;
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
     draft.presentation.lifelinesShown = false;
@@ -228,7 +228,7 @@ export const WALK_AWAY_FADE_MS = 3000;
 
 export function walkAway() {
   const { question, answerRevealed, lockedAnswer, walkedAway } = state.question;
-  if (!question || answerRevealed || lockedAnswer || walkedAway) return;
+  if (!question || answerRevealed || lockedAnswer || walkedAway || switchingQuestion()) return;
   mutate((draft) => {
     draft.question.walkedAway = true;
     draft.presentation.valueShown = false;
@@ -258,7 +258,7 @@ export function showTotalPrize() {
 
 export function revealCorrectAnswer() {
   const question = state.question.question;
-  if (!question) return;
+  if (!question || switchingQuestion()) return;
   const walked = state.question.walkedAway || !state.question.lockedAnswer;
   // A sampled guess after walking away never counts.
   const isCorrect =
@@ -369,6 +369,72 @@ export function useAskTheAudience() {
   sfx({ action: "play", cue: "lifelines:ask-the-audience:prelude" });
 }
 
+// Switch the Question: the alternate at the same place in the fallback stack
+// replaces the question on screen. None when there is no fallback stack, or
+// its question there is blank.
+export function alternateQuestion(): Question | undefined {
+  const number = state.question.question?.number;
+  const alternate = number ? state.fallbackStack[number - 1] : undefined;
+  return alternate?.text.trim() ? alternate : undefined;
+}
+
+// The lifeline has been played and the old question is still up: nothing can
+// be locked in, and no other lifeline played, until the new one is in.
+export const switchingQuestion = () =>
+  state.question.switchPhase === "placed" || state.question.switchPhase === "revealed";
+
+export function useSwitchTheQuestion() {
+  if (!alternateQuestion() || state.question.switchPhase) return;
+  // A call or a vote still under way goes with the old question.
+  phoneAFriendTimers.forEach(clearTimeout);
+  clearTimeout(votingTimer);
+  mutate((draft) => {
+    draft.game.lifelines["switch-the-question"] = false;
+    draft.question.lifelinesUsed.push("switch-the-question");
+    draft.question.switchPhase = "placed";
+    draft.presentation.lifelinesShown = false;
+    draft.presentation.phoneAFriend = { startedAt: null, endedEarly: true };
+    restoreLights(draft);
+    draft.askTheAudience = defaultAskTheAudienceState();
+  });
+  // A tock, then a bed under the host and contestant until the new question is
+  // in. However long they talk, the tock plays once.
+  sfx({ action: "play", cue: "lifelines:switch-the-question:start", loopFrom: 2 });
+}
+
+// What the old question's answer was, now that it no longer counts.
+export function revealSwitchedAnswer() {
+  const question = state.question.question;
+  if (!question || state.question.switchPhase !== "placed") return;
+  mutate((draft) => {
+    draft.question.switchPhase = "revealed";
+    draft.question.answerVisibility[question.correctAnswer] = true;
+  });
+  sfx({ action: "sting", cue: "lifelines:switch-the-question:reveal" });
+}
+
+// The alternate comes in with its answers hidden, at the old question's place
+// on the ladder and so for its value, whatever the fallback stack says.
+export function switchQuestion() {
+  const alternate = alternateQuestion();
+  const current = state.question.question;
+  if (!alternate || !current || state.question.switchPhase !== "revealed") return;
+  const { number, value, safety } = current;
+  mutate((draft) => {
+    draft.question = {
+      ...defaultQuestionState(),
+      question: { ...structuredClone(toRaw(alternate)), number, value, safety },
+      lifelinesUsed: ["switch-the-question"],
+      switchPhase: "switched",
+    };
+  });
+  // The whoosh of the flip, as the think music comes back.
+  sfx({ action: "resume-bed", cue: "lifelines:switch-the-question:new-question" });
+}
+
+// The voting timer's music starts a little after the vote opens.
+let votingTimer: ReturnType<typeof setTimeout> | undefined;
+
 export function startVoting() {
   mutate((draft) => {
     Object.assign(draft.askTheAudience, {
@@ -382,7 +448,7 @@ export function startVoting() {
     draft.presentation.lights = "forward-spin";
     draft.presentation.lightsInstant = false;
   });
-  setTimeout(
+  votingTimer = setTimeout(
     () => sfx({ action: "play", cue: "lifelines:ask-the-audience:timer" }),
     2000,
   );
@@ -435,6 +501,24 @@ export function voteShares(
   return result;
 }
 
+// Takes the lights back to where they were before Ask the Audience.
+function restoreLights(draft: GameSnapshot) {
+  const ata = draft.askTheAudience;
+  // Rounds 1–2 share the same four lamps, so they swing straight back down
+  // into position; round 3 uses the finale rig, so it fades back in at rest.
+  if (ata.lightsRestore) {
+    draft.presentation.lights = ata.lightsRestore;
+    draft.presentation.lightsInstant = ata.lightsRestore === "round-3";
+    ata.lightsRestore = null;
+  } else if (
+    draft.presentation.lights === "forward" ||
+    draft.presentation.lights === "forward-spin"
+  ) {
+    draft.presentation.lights = "up";
+    draft.presentation.lightsInstant = false;
+  }
+}
+
 export function revealResults(manualCounts?: Record<OptionLetter, number>) {
   mutate((draft) => {
     const ata = draft.askTheAudience;
@@ -442,19 +526,7 @@ export function revealResults(manualCounts?: Record<OptionLetter, number>) {
     ata.results = voteShares(manualCounts ?? tallyVotes(ata.votes));
     ata.resultsRevealed = true;
     ata.roomCodeRevealed = false;
-    // Rounds 1–2 share the same four lamps, so they swing straight back down
-    // into position; round 3 uses the finale rig, so it fades back in at rest.
-    if (ata.lightsRestore) {
-      draft.presentation.lights = ata.lightsRestore;
-      draft.presentation.lightsInstant = ata.lightsRestore === "round-3";
-      ata.lightsRestore = null;
-    } else if (
-      draft.presentation.lights === "forward" ||
-      draft.presentation.lights === "forward-spin"
-    ) {
-      draft.presentation.lights = "up";
-      draft.presentation.lightsInstant = false;
-    }
+    restoreLights(draft);
   });
   sfx({ action: "resume-bed", cue: "lifelines:ask-the-audience:reveal" });
 }
@@ -514,6 +586,7 @@ export function setContestant(name: string) {
 }
 
 export function toggleLifeline(lifeline: Lifeline) {
+  if (lifeline === "switch-the-question" && !state.game.lifelines[lifeline]) cancelSwitch();
   mutate((draft) => {
     const available = !draft.game.lifelines[lifeline];
     draft.game.lifelines[lifeline] = available;
@@ -525,6 +598,36 @@ export function toggleLifeline(lifeline: Lifeline) {
       );
     }
   });
+}
+
+// Played by mistake: the logo comes off and the question carries on. Once the
+// new question is in, there is no going back.
+function cancelSwitch() {
+  if (!switchingQuestion()) return;
+  mutate((draft) => {
+    draft.question.switchPhase = null;
+  });
+  sfx({ action: "stop" });
+  sfx({ action: "resume-bed" });
+}
+
+// Puts a lifeline in the game or takes it out, at any point. One that joins
+// flashes on the money tree once it has settled in beside the others.
+const LIFELINE_JOIN_MS = 1000;
+
+export function setLifelineEnabled(lifeline: Lifeline, enabled: boolean) {
+  if (state.game.lifelinesEnabled[lifeline] === enabled) return;
+  mutate((draft) => {
+    draft.game.lifelinesEnabled[lifeline] = enabled;
+  });
+  if (!enabled) {
+    if (lifeline === "switch-the-question") cancelSwitch();
+    return;
+  }
+  setTimeout(() => {
+    if (state.game.lifelinesEnabled[lifeline] && state.game.lifelines[lifeline])
+      pingLifeline(lifeline);
+  }, LIFELINE_JOIN_MS);
 }
 
 export function pingLifeline(lifeline: Lifeline) {
@@ -568,8 +671,26 @@ export function setVolume(volume: number) {
 export function loadQuestionStack(stack: Question[]) {
   mutate((draft) => {
     draft.questionStack = renumber(structuredClone(toRaw(stack)));
+    // The alternates go by place, so they only fit a stack of the same length.
+    if (draft.fallbackStack.length !== stack.length) draft.fallbackStack = [];
     draft.game = { ...defaultGameState(), contestant: draft.game.contestant };
     draft.question = defaultQuestionState();
+  });
+}
+
+// The stack Switch the Question draws on. It must have a question for each in
+// the main stack; returns whether it was accepted. The game carries on.
+export function setFallbackStack(stack: Question[]): boolean {
+  if (stack.length !== state.questionStack.length) return false;
+  mutate((draft) => {
+    draft.fallbackStack = renumber(structuredClone(toRaw(stack)));
+  });
+  return true;
+}
+
+export function clearFallbackStack() {
+  mutate((draft) => {
+    draft.fallbackStack = [];
   });
 }
 
@@ -587,8 +708,11 @@ export function updateQuestion(index: number, question: Question) {
     draft.questionStack[index] = edited;
     renumber(draft.questionStack);
     // A fix to the question on screen shows straight away.
-    if (draft.question.question?.number === edited.number)
-      draft.question.question = structuredClone(edited);
+    const onScreen = draft.question.question;
+    if (onScreen?.number !== edited.number) return;
+    // After a switch the question on screen is the alternate: only the value is shared.
+    if (draft.question.switchPhase === "switched") onScreen.value = edited.value;
+    else draft.question.question = structuredClone(edited);
   });
 }
 

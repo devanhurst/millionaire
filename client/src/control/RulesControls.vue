@@ -10,7 +10,7 @@ import {
   rulesSafeHavens,
   showRulesSafeHaven,
 } from "@/state/actions";
-import { LIFELINES } from "./lifelines";
+import { enabledLifelines } from "./lifelines";
 
 const { t } = useI18n();
 
@@ -84,9 +84,9 @@ const buttonClass = (current: boolean) =>
 
     <div class="space-y-2">
       <h4 class="text-xs uppercase tracking-wider text-muted">{{ t("rules.lifelines") }}</h4>
-      <div class="grid grid-cols-3 gap-3">
+      <div class="grid gap-3" :class="enabledLifelines.length > 3 ? 'grid-cols-2' : 'grid-cols-3'">
         <button
-          v-for="lifeline in LIFELINES"
+          v-for="lifeline in enabledLifelines"
           :key="lifeline.id"
           type="button"
           class="flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors border-default hover:border-primary hover:bg-elevated disabled:opacity-40 disabled:cursor-default disabled:hover:border-default disabled:hover:bg-transparent"

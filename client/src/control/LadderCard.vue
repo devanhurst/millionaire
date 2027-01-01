@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { state } from "@/state/store";
 import { formatMoney, formatRung } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
-import { pingLifeline, setContestant, setCorrectAnswers, toggleLifeline, toggleMoneyTree } from "@/state/actions";
+import { pingLifeline, setContestant, setCorrectAnswers, setLifelineEnabled, toggleLifeline, toggleMoneyTree } from "@/state/actions";
 import { LIFELINES } from "./lifelines";
 import ValueInput from "./ValueInput.vue";
 
@@ -140,13 +140,26 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
     <template #footer>
       <div class="space-y-2">
         <div v-for="lifeline in LIFELINES" :key="lifeline.id" class="flex items-center gap-2">
+          <UButton
+            size="xs"
+            :color="state.game.lifelinesEnabled[lifeline.id] ? 'neutral' : 'primary'"
+            variant="ghost"
+            :icon="state.game.lifelinesEnabled[lifeline.id] ? 'i-lucide-circle-minus' : 'i-lucide-circle-plus'"
+            :title="$t(state.game.lifelinesEnabled[lifeline.id] ? 'ladder.disable' : 'ladder.enable', { lifeline: lifeline.label })"
+            :aria-label="$t(state.game.lifelinesEnabled[lifeline.id] ? 'ladder.disable' : 'ladder.enable', { lifeline: lifeline.label })"
+            :data-enable="lifeline.id"
+            @click="setLifelineEnabled(lifeline.id, !state.game.lifelinesEnabled[lifeline.id])"
+          />
           <img
             :src="state.game.lifelines[lifeline.id] ? lifeline.image : lifeline.usedImage"
             alt=""
             class="h-6 w-auto"
+            :class="{ 'opacity-40': !state.game.lifelinesEnabled[lifeline.id] }"
           />
-          <span class="flex-1 text-sm">{{ lifeline.label }}</span>
+          <span class="flex-1 text-sm" :class="{ 'text-muted': !state.game.lifelinesEnabled[lifeline.id] }">{{ lifeline.label }}</span>
+          <span v-if="!state.game.lifelinesEnabled[lifeline.id]" class="text-xs text-muted">{{ $t("ladder.notInGame") }}</span>
           <UButton
+            v-if="state.game.lifelinesEnabled[lifeline.id]"
             size="xs"
             color="neutral"
             variant="ghost"
@@ -157,6 +170,7 @@ const stats = computed(() => ladderStats(state.questionStack, won.value));
             @click="pingLifeline(lifeline.id)"
           />
           <USwitch
+            v-if="state.game.lifelinesEnabled[lifeline.id]"
             :model-value="state.game.lifelines[lifeline.id]"
             size="sm"
             :aria-label="$t('ladder.available', { lifeline: lifeline.label })"

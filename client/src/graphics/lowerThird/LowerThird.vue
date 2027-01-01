@@ -53,6 +53,7 @@ const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0
     />
     <LifelinesLozenge
       :lifelines="state.game.lifelines"
+      :enabled="state.game.lifelinesEnabled"
       :shown="
         state.presentation.lifelinesShown &&
         !!state.question.question &&

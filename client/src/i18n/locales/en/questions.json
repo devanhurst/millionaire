@@ -21,6 +21,14 @@
     "current": "Current stack",
     "editsHint": "Edits apply straight away, without resetting the game. Moving a question keeps the ladder's values and safety nets in place.",
     "blank": "Blank question: edit to fill in",
+    "fallback": "Fallback stack",
+    "fallbackHint": "The alternates for Switch the Question. Each replaces the question at the same place in the current stack, for the current stack's value, so both need the same number of questions. Choosing one doesn't reset the game; loading a current stack of another length removes it.",
+    "fallbackNone": "None: Switch the Question can't be played.",
+    "fallbackLoaded": "Fallback stack loaded",
+    "fallbackLength": "It has {count} questions; the current stack has {expected}.",
+    "fallbackUpload": "Load a CSV",
+    "fallbackSample": "Use a sample stack",
+    "fallbackRemove": "Remove",
     "questionTitle": "Question {number}"
   }
 }

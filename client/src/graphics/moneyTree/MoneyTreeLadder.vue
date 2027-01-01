@@ -45,7 +45,7 @@ const currentStep = computed(() => look.value.reached);
 
 <template>
   <div class="money-tree-ladder">
-    <LifelineIcons :lifelines="state.game.lifelines" />
+    <LifelineIcons :lifelines="state.game.lifelines" :enabled="state.game.lifelinesEnabled" />
     <div class="money-tree--steps">
       <div
         v-for="question in steps"

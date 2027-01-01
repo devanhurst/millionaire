@@ -20,6 +20,7 @@ import { sampleStacks } from "@/lib/questionStacks";
 import { FORMATS, PLAYABLE_LENGTHS } from "@/lib/rounds";
 import type { Question } from "@/types";
 import { hideCorrect } from "./useHideCorrect";
+import FallbackStack from "./FallbackStack.vue";
 import QuestionEditor from "./QuestionEditor.vue";
 import ValueInput from "./ValueInput.vue";
 
@@ -224,6 +225,8 @@ function onMillionaireTitleInput(event: Event) {
         </li>
       </ol>
     </section>
+
+    <FallbackStack />
 
     <QuestionEditor
       v-if="editing"

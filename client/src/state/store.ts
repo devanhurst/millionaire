@@ -92,7 +92,12 @@ function withDefaults(saved: Partial<GameSnapshot>): GameSnapshot {
     // Saved before the safety nets were fixed by the format, it may have its own.
     questionStack: withFormatSafetyNets(saved.questionStack ?? defaults.questionStack),
     settings: section("settings"),
-    game: section("game"),
+    game: {
+      ...section("game"),
+      // Saved before a lifeline was added, it lacks that lifeline.
+      lifelines: { ...defaults.game.lifelines, ...saved.game?.lifelines },
+      lifelinesEnabled: { ...defaults.game.lifelinesEnabled, ...saved.game?.lifelinesEnabled },
+    },
     question: section("question"),
     askTheAudience: section("askTheAudience"),
     presentation: section("presentation"),
