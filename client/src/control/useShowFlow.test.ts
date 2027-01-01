@@ -3,7 +3,8 @@ import { onGameEvent, snapshot, startControl, state } from "@/state/store";
 import { defaultSnapshot } from "@/state/defaults";
 import { availableLifelines } from "./lifelines";
 import { switchShort } from "./useGameSetup";
-import { blankStack, clearFallbackStack, editableStack, alternatesMissing, loadQuestionStack, moveQuestion, pullQuestion, revealCorrectAnswer, setFallbackStack, setLifelineAvailable, setLifelineEnabled, startPhoneAFriendCountdown, updateQuestion, usePhoneAFriend, useSwitchTheQuestion, clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, setMillionaireTitle, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
+import { blankStack, clearFallbackStack, editableStack, alternatesMissing, loadQuestionStack, moveQuestion, pingLifeline, pullQuestion, revealCorrectAnswer, setFallbackStack, setLifelineAvailable, setLifelineEnabled, startPhoneAFriendCountdown, updateQuestion, useAskTheHost, usePhoneAFriend, useSwitchTheQuestion, clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, setMillionaireTitle, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleLifelinesShown, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
+import { LIFELINE_IDS } from "@/types";
 import { bobHouse, kevinSmith } from "@/lib/questionStacks";
 import { alternateStep, answersLockable, lifelinePlayable, nextHiddenAnswer, nextStep, rulesActive } from "./useShowFlow";
 
@@ -641,6 +642,98 @@ describe("the next step through a game", () => {
       expect(state.presentation.lights).toBe("up");
       expect(sounds).toEqual(["stop"]);
     });
+  });
+
+  describe("Ask the Host", () => {
+    const LIFELINE = "ask-the-host";
+    let sounds: string[] = [];
+    const ready = () => {
+      setLifelineAvailable(LIFELINE, true);
+      state.game.correctAnswers = 7;
+      state.presentation.lights = "round-2";
+      run(); // fire
+      showAllAnswers();
+      sounds = [];
+    };
+    beforeEach(() =>
+      onGameEvent((event) => {
+        if (event.type === "sfx") sounds.push("cue" in event ? `${event.action} ${event.cue}` : event.action);
+      }),
+    );
+
+    it("is in every game from the start once the show uses it", () => {
+      expect(state.game.lifelinesEnabled[LIFELINE]).toBe(false);
+      setLifelineAvailable(LIFELINE, true);
+      expect(state.game.lifelinesEnabled[LIFELINE]).toBe(true);
+      newGame();
+      expect(state.game.lifelinesEnabled[LIFELINE]).toBe(true);
+      expect(state.game.lifelinesEnabled["switch-the-question"]).toBe(false);
+    });
+
+    it("has the floor until the host's final answer, then the think music comes back", () => {
+      ready();
+      expect(lifelinePlayable(LIFELINE)).toBe(true);
+      useAskTheHost();
+      expect(state.presentation.askingHost).toBe(true);
+      expect(state.presentation.lights).toBe("round-2");
+      expect(lifelinePlayable("fifty-fifty")).toBe(false);
+      lockAnswer("A");
+      walkAway();
+      expect(state.question.lockedAnswer).toBeNull();
+      expect(state.question.walkedAway).toBe(false);
+      expect(nextStep.value.label).toBe("Host's final answer");
+      run();
+      expect(state.presentation.askingHost).toBe(false);
+      expect(sounds).toEqual(["play lifelines:ask-the-host:start", "resume-bed lifelines:ask-the-host:end"]);
+      expect(lifelinePlayable(LIFELINE)).toBe(false);
+      expect(answersLockable.value).toBe(true);
+    });
+
+    it("waits for an audience vote to finish", () => {
+      ready();
+      useAskTheAudience();
+      expect(lifelinePlayable(LIFELINE)).toBe(false);
+      startVoting();
+      expect(lifelinePlayable(LIFELINE)).toBe(false);
+      revealResults({ A: 1, B: 2, C: 3, D: 4 });
+      expect(lifelinePlayable(LIFELINE)).toBe(true);
+    });
+
+    it("turns the lights off the host when given back, taken out or pulled", () => {
+      const ways = [() => toggleLifeline(LIFELINE), () => setLifelineEnabled(LIFELINE, false), pullQuestion];
+      for (const cancel of ways) {
+        Object.assign(state, defaultSnapshot());
+        ready();
+        useAskTheHost();
+        sounds = [];
+        cancel();
+        expect(state.presentation.askingHost).toBe(false);
+        expect(sounds).toEqual(["stop", "resume-bed"]);
+      }
+    });
+  });
+
+  it("pings the lifelines in the game at rising pitches, with no step missing", () => {
+    const cues: string[] = [];
+    const stop = onGameEvent((event) => event.type === "sfx" && "cue" in event && cues.push(event.cue!));
+    const pingAll = () => {
+      cues.length = 0;
+      LIFELINE_IDS.forEach(pingLifeline);
+      return cues.map((cue) => cue.replace("lifeline-pings:", ""));
+    };
+    state.game.lifelinesEnabled["switch-the-question"] = true;
+    expect(pingAll()).toEqual(["1", "2", "3", "4"]);
+    pingLifeline("switch-the-question");
+    expect(cues.at(-1)).toBe("lifeline-pings:4");
+    state.game.lifelinesEnabled["ask-the-host"] = true;
+    expect(pingAll()).toEqual(["1", "2", "3", "4", "5"]);
+    pingLifeline("switch-the-question");
+    expect(cues.at(-1)).toBe("lifeline-pings:5");
+    // A used one keeps its place.
+    state.game.lifelines["fifty-fifty"] = false;
+    pingLifeline("phone-a-friend");
+    expect(cues.at(-1)).toBe("lifeline-pings:2");
+    stop();
   });
 
   it("pulls a question to fire it again, with the think music back if it had gone", () => {

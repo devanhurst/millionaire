@@ -13,10 +13,11 @@ let unmounted = false;
 
 // Read every frame by the scene, so the game never has to push into it. The
 // lights going down (with the final five questions' own effect), or coming
-// back up on the reveal, is all it follows.
+// back up on the reveal, and the ring on the host are all it follows.
 const read = (): StageLightsInput => ({
   lights: state.presentation.lights,
   instant: state.presentation.lightsInstant,
+  host: state.presentation.askingHost,
 });
 
 onMounted(async () => {

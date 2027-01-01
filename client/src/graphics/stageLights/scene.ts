@@ -2,6 +2,9 @@ import {
   CAMERA_DISTANCE,
   flareScale,
   floorLevel,
+  HOST_SPOT,
+  hostBeam,
+  stepHostLight,
   forwardFlareScale,
   forwardSpin,
   hazeLevel,
@@ -44,6 +47,8 @@ export interface StageLightsInput {
   lights: string;
   // The lights are going down with no animation to get there: they fade in.
   instant?: boolean;
+  // The ring of lights is on the host (Ask the Host).
+  host?: boolean;
 }
 
 export interface StageLights {
@@ -364,6 +369,12 @@ export async function createStageLights(
     scene.add(disc);
     return { ...beam, disc, k, origin: toWorld(head.x, head.y, LAMP_Z) };
   });
+  // The pool of light the host stands in, where the ring's beams all land.
+  const hostPool = new THREE.Mesh(unitPlane, discMaterial.clone());
+  hostPool.position.copy(toWorld(HOST_SPOT.x, HOST_SPOT.y, HOST_SPOT.z));
+  hostPool.scale.set(290, 105, 1);
+  hostPool.visible = false;
+  scene.add(hostPool);
   const hit = new THREE.Vector3();
   const sides = SIDE_LAMPS.map((lamp) => {
     const beam = makeBeam(SIDE_COLOUR, 6.1, 0);
@@ -400,6 +411,7 @@ export async function createStageLights(
   );
 
   let state = initialLights();
+  let hostProgress = 0;
   let last = performance.now();
   let frame = 0;
 
@@ -411,7 +423,9 @@ export async function createStageLights(
     state = stepLights(state, input.lights, dt, !!input.instant);
     const { progress, forward, spinAngle, finale } = state;
     // With the lights up there is nothing to draw, so don't.
-    const idle = progress === 0 && finale === null;
+    hostProgress = stepHostLight(hostProgress, !!input.host, dt);
+    const host = smoothstep(0, 1, hostProgress);
+    const idle = progress === 0 && finale === null && host === 0;
     canvas.style.visibility = idle ? "hidden" : "visible";
     canvas.style.opacity = state.appear < 1 ? String(state.appear) : "";
     if (idle) return;
@@ -419,8 +433,11 @@ export async function createStageLights(
     haze.material.uniforms.uLevel.value = hazeLevel(progress);
     floor.material.uniforms.uLevel.value = floorLevel(progress);
 
+    // The lamps give way to the ring while it is on the host: at full they burn
+    // out to white where the two cross.
+    const giveWay = 1 - 0.75 * host;
     for (const [index, item] of lamps.entries()) {
-      const level = lampLevel(progress);
+      const level = lampLevel(progress) * giveWay;
       const visible = level > 0;
       item.cone.visible = item.pool.visible = item.flare.visible = visible;
       if (!visible) continue;
@@ -488,11 +505,30 @@ export async function createStageLights(
         item.disc.material.uniforms.uGain.value = beamLevel * arrive * 0.3;
       }
     }
+    // On the host, its lights hold still, over whatever it was last doing.
+    hostPool.visible = host > 0;
+    if (host > 0) {
+      hostPool.material.uniforms.uGain.value = host * 0.85;
+      for (const item of ring) {
+        const beam = hostBeam(item.k);
+        item.disc.visible = false;
+        item.cone.visible = item.flare.visible = true;
+        item.cone.position.copy(item.origin);
+        item.cone.quaternion.setFromUnitVectors(up, direction.set(...beam.direction));
+        item.cone.scale.set(85, beam.length, 85);
+        item.material.uniforms.uEnd.value = 0;
+        item.material.uniforms.uGain.value = host * 0.42;
+        const near = -(ringHead(item.k).y - RING.y) / RING.ry;
+        const size = 120 * (1 + 0.3 * near);
+        item.flare.scale.set(size, size, 1);
+        item.flareMat.uniforms.uGain.value = host * 0.9;
+      }
+    }
     // The blue side lights sweep like the ordinary lamps, finishing as the
     // effect ends.
     const sideP = shown ? sideProgress(t) : 0;
     const sideSwung = swing(sideP);
-    const side = shown ? lampLevel(sideP) * state.fade : 0;
+    const side = shown ? lampLevel(sideP) * state.fade * giveWay : 0;
     for (const item of sides) {
       item.cone.visible = item.pool.visible = item.flare.visible = side > 0.001;
       if (!item.cone.visible) continue;
@@ -503,7 +539,7 @@ export async function createStageLights(
       item.flare.scale.set(size, size, 1);
       item.flareMat.uniforms.uGain.value = side * 0.6;
     }
-    bloom.strength = 0.25 + 0.4 * Math.max(progress, shown ? 0.6 : 0);
+    bloom.strength = 0.25 + 0.4 * Math.max(progress, shown ? 0.6 : 0, 0.4 * host);
     composer.render(dt);
   };
   frame = requestAnimationFrame(tick);
@@ -528,6 +564,9 @@ export async function createStageLights(
         item.poolMat?.dispose();
         item.flareMat.dispose();
       });
+      ring.forEach((item) => item.disc.material.dispose());
+      hostPool.material.dispose();
+      discMaterial.dispose();
       goboMaterial.dispose();
       beamMaterial.dispose();
       flareMaterial.dispose();

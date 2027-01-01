@@ -93,6 +93,7 @@ const pafClock = usePhoneAFriendClock();
 const showPhoneAFriend = computed(
   () =>
     lifelineUsedThisQuestion("phone-a-friend") &&
+    !state.presentation.askingHost &&
     (state.presentation.phoneAFriend.startedAt === null || pafClock.visible.value),
 );
 

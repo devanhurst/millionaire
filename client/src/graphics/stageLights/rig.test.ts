@@ -40,6 +40,11 @@ import {
   LAMP_SLANT,
   LAMPS,
   LAMP_COUNT,
+  hostBeam,
+  HOST_SPOT,
+  HOST_OFF_S,
+  HOST_ON_S,
+  stepHostLight,
   poolLevel,
   stepProgress,
   swing,
@@ -602,5 +607,25 @@ describe("forward mode", () => {
     expect(FORWARD_FLARE).toBeGreaterThan(0.8);
     expect(FORWARD_FLARE).toBeLessThan(1.1);
     expect(FORWARD_BLEND_S).toBeGreaterThan(0);
+  });
+});
+
+describe("the ring on the host", () => {
+  it("lands every light on the one spot", () => {
+    for (let k = 0; k < RING_COUNT; k++) {
+      const { direction, length } = hostBeam(k);
+      const head = ringHead(k);
+      expect(head.x + direction[0] * length).toBeCloseTo(HOST_SPOT.x, 5);
+      expect(head.y - direction[1] * length).toBeCloseTo(HOST_SPOT.y, 5);
+      expect(direction[2] * length).toBeCloseTo(HOST_SPOT.z, 5);
+    }
+  });
+
+  it("snaps on and fades out", () => {
+    expect(HOST_ON_S).toBeLessThan(HOST_OFF_S);
+    expect(stepHostLight(0, true, HOST_ON_S)).toBe(1);
+    expect(stepHostLight(1, false, HOST_OFF_S / 2)).toBeCloseTo(0.5, 5);
+    expect(stepHostLight(1, false, HOST_OFF_S)).toBe(0);
+    expect(stepHostLight(0, false, 1)).toBe(0);
   });
 });

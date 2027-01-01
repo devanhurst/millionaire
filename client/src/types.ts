@@ -1,12 +1,13 @@
 export type OptionLetter = "A" | "B" | "C" | "D";
 export const OPTION_LETTERS: readonly OptionLetter[] = ["A", "B", "C", "D"];
 
-export type Lifeline = "fifty-fifty" | "phone-a-friend" | "ask-the-audience" | "switch-the-question";
+export type Lifeline = "fifty-fifty" | "phone-a-friend" | "ask-the-audience" | "ask-the-host" | "switch-the-question";
 // In the order the money tree shows them.
 export const LIFELINE_IDS: readonly Lifeline[] = [
   "fifty-fifty",
   "phone-a-friend",
   "ask-the-audience",
+  "ask-the-host",
   "switch-the-question",
 ];
 
@@ -103,6 +104,9 @@ export interface PresentationState {
   moneyTreeVisible: boolean;
   confettiStartedAt: number | null;
   phoneAFriend: { startedAt: number | null; endedEarly: boolean };
+  // Ask the Host is in play: its bed is on and the ring of lights is on the
+  // host, until they give their final answer.
+  askingHost: boolean;
   rules: RulesState;
 }
 

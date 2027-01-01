@@ -11,6 +11,7 @@ const pinging = reactive<Record<Lifeline, boolean>>({
   "fifty-fifty": false,
   "phone-a-friend": false,
   "ask-the-audience": false,
+  "ask-the-host": false,
   "switch-the-question": false,
 });
 
@@ -24,7 +25,7 @@ onUnmounted(
 </script>
 
 <template>
-  <TransitionGroup tag="div" name="join" class="lifelines" :class="{ crowded: shown.length > 3 }">
+  <TransitionGroup tag="div" name="join" class="lifelines" :class="{ crowded: shown.length > 3, full: shown.length > 4 }">
     <div v-for="lifeline in shown" :key="lifeline" class="lifeline">
       <div class="lifeline-icon" :class="[`lifeline-icon--${lifeline}`, { used: !lifelines[lifeline] }]"></div>
       <div
@@ -51,6 +52,11 @@ onUnmounted(
 .lifelines.crowded {
   --width: 124px;
   --gap: 18px;
+}
+
+.lifelines.full {
+  --width: 104px;
+  --gap: 12px;
 }
 
 /* A lifeline that joins grows from nothing as the others shrink and move along
@@ -131,6 +137,18 @@ onUnmounted(
 
 .lifeline-icon--switch-the-question.used {
   background-image: url("../../assets/images/lifelines/switch-the-question-used.svg");
+}
+
+.lifeline-icon--ask-the-host {
+  background-image: url("../../assets/images/lifelines/ask-the-host.svg");
+}
+
+.lifeline-icon--ask-the-host.ping {
+  background-image: url("../../assets/images/lifelines/ask-the-host-selected.svg");
+}
+
+.lifeline-icon--ask-the-host.used {
+  background-image: url("../../assets/images/lifelines/ask-the-host-used.svg");
 }
 
 .lifeline-icon.ping {

@@ -40,7 +40,7 @@
     "confirmFormatAdd": "Three blank questions are added after question 1 in both sets, for you to fill in. A game under way starts over.",
     "confirmFormatLabel": "Switch format",
     "lifelines": "Lifelines",
-    "lifelinesHint": "The ones this show uses; the rest are left out of your controls. The classic three start every game. Switch the Question waits under the question until you add it. Turning one off takes it out of the current game too.",
+    "lifelinesHint": "The ones this show uses; the rest are left out of your controls. Each is in the game from the start, except Switch the Question, which waits under the question until you add it. Turning one off takes it out of the current game too.",
     "switchUnused": "This show doesn't use this lifeline.",
     "useSwitch": "Use this lifeline",
     "fastestFingerSeconds": "Fastest Finger seconds",

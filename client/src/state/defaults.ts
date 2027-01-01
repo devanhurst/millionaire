@@ -20,11 +20,13 @@ export const MAX_MILLIONAIRE_TITLE_LENGTH = 14;
 export const defaultSettingsState = (): SettingsState => ({
   currencySymbol: DEFAULT_CURRENCY_SYMBOL,
   millionaireTitle: "",
-  // Switch the Question needs questions of its own, so a show opts in to it.
+  // Switch the Question needs questions of its own, and Ask the Host a host
+  // who can play along, so a show opts in to them.
   lifelinesAvailable: {
     "fifty-fifty": true,
     "phone-a-friend": true,
     "ask-the-audience": true,
+    "ask-the-host": false,
     "switch-the-question": false,
   },
   volume: 1,
@@ -37,13 +39,15 @@ export const defaultGameState = (): GameState => ({
     "fifty-fifty": true,
     "phone-a-friend": true,
     "ask-the-audience": true,
+    "ask-the-host": true,
     "switch-the-question": true,
   },
-  // Switch the Question is earned partway up the ladder, so it starts out of play.
+  // What a show with the default settings starts with; see startingLifelines.
   lifelinesEnabled: {
     "fifty-fifty": true,
     "phone-a-friend": true,
     "ask-the-audience": true,
+    "ask-the-host": false,
     "switch-the-question": false,
   },
   over: false,
@@ -81,6 +85,7 @@ export const defaultPresentationState = (): PresentationState => ({
   moneyTreeVisible: true,
   confettiStartedAt: null,
   phoneAFriend: { startedAt: null, endedEarly: false },
+  askingHost: false,
   rules: defaultRulesState(),
 });
 

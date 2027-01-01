@@ -7,12 +7,15 @@ import { writeQuestion } from "./useGameSetup";
 import { plainQuestion } from "@/lib/questionText";
 import {
   alternateQuestion,
+  endAskTheHost,
   explainTheRules,
   finishRules,
   rulesAvailable,
   stackPlayable,
   fireNextQuestion,
+  hostAskable,
   killQuestion,
+  lifelineHolding,
   lightsDown,
   lightsDownPending,
   nextQuestion,
@@ -58,7 +61,7 @@ export const nextHiddenAnswer = computed<OptionLetter | null>(() => {
 
 // Still lockable after walking away, so the host can sample the guess.
 export const answersLockable = computed(
-  () => !!state.question.question && !state.question.answerRevealed && !switchingQuestion(),
+  () => !!state.question.question && !state.question.answerRevealed && !lifelineHolding(),
 );
 
 export const lifelinesPlayable = computed(
@@ -70,7 +73,8 @@ export const lifelinePlayable = (lifeline: Lifeline) =>
   state.game.lifelinesEnabled[lifeline] &&
   state.game.lifelines[lifeline] &&
   // One switch to a question: the alternate has no alternate of its own.
-  (lifeline !== "switch-the-question" || (!state.question.switchPhase && !!alternateQuestion()));
+  (lifeline !== "switch-the-question" || (!state.question.switchPhase && !!alternateQuestion())) &&
+  (lifeline !== "ask-the-host" || hostAskable());
 
 export const revealedCorrect = computed(
   () =>
@@ -202,6 +206,16 @@ export const nextStep = computed<Step>(() => {
       icon: "i-lucide-refresh-cw",
       color: "primary",
       run: alternate ? switchQuestion : undefined,
+    };
+  }
+
+  if (state.presentation.askingHost) {
+    return {
+      label: translate("flow.endAskHost"),
+      detail: translate("flow.endAskHostDetail"),
+      icon: "i-lucide-mic",
+      color: "primary",
+      run: endAskTheHost,
     };
   }
 

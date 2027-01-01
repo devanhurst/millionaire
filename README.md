@@ -93,15 +93,22 @@ The rest is a click away:
   question is over. Anything 50:50 removed or the audience voted goes with the
   old question. **Give it back** in its menu cancels it until the new question
   is in.
+- **Ask the Host** starts a bed for the host to help the contestant over, with
+  the ring of lights at the top of the studio on them in bright white. It holds
+  the game until they give their answer: **Host's final answer**, on the big
+  button, plays the dismissal, fades the ring out and brings the think music
+  back. The bed loops for as long as they talk. It can't be played while the
+  audience is voting.
 - **Lifelines in the show**: **Game setup → Settings** chooses which lifelines
   the show uses, and the controls leave out the rest. Switch the Question is off
-  until you turn it on, there or beside the main questions. The choice is kept
+  until you turn it on, there or beside the main questions, and so is Ask the
+  Host. The choice is kept
   from game to game.
 - **Lifelines in the game**: each lifeline's card also pings it on the money tree
-  (the bell) and, in its menu, marks it used, gives it back or takes it out of
+  (the bell), each at a higher pitch than the one before it there, and, in its menu, marks it used, gives it back or takes it out of
   the game. One the show uses that isn't in the game shows a plus: click it to add it, at any
   point, and it joins the others on the money tree with a flash. Every game
-  starts with whichever of the three classic lifelines the show uses; add Switch the Question when the
+  starts with every lifeline the show uses but Switch the Question; add that one when the
   contestant earns it, as the syndicated show did at the second safe haven. The
   **Game setup** button warns while it is in the game short of questions: any
   missing from a loaded set, or none left to use in one you wrote yourself.
@@ -289,7 +296,8 @@ python3 -I client/scripts/normalize-sounds.py NEW_SOUNDS_DIR OUT_DIR report.tsv
 ```
 
 Trimming moves a file's start, so recheck anything timed against it (the
-Fastest Finger stabs and think music, the Phone-a-Friend countdown).
+Fastest Finger stabs and think music, the Phone-a-Friend countdown, the point Ask the Host's bed
+loops from).
 
 ### Configuration
 

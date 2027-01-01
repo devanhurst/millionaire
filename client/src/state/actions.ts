@@ -173,6 +173,7 @@ export function pullQuestion() {
   mutate((draft) => {
     restoreLights(draft);
     draft.presentation.phoneAFriend = { startedAt: null, endedEarly: false };
+    draft.presentation.askingHost = false;
   });
   killQuestion();
   if (!disturbed) return;
@@ -219,7 +220,7 @@ export function toggleAnswerVisibility(letter: OptionLetter) {
 }
 
 export function lockAnswer(letter: OptionLetter) {
-  if (state.question.answerRevealed || switchingQuestion()) return;
+  if (state.question.answerRevealed || lifelineHolding()) return;
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
     draft.presentation.lifelinesShown = false;
@@ -249,7 +250,7 @@ export const WALK_AWAY_FADE_MS = 3000;
 
 export function walkAway() {
   const { question, answerRevealed, lockedAnswer, walkedAway } = state.question;
-  if (!question || answerRevealed || lockedAnswer || walkedAway || switchingQuestion()) return;
+  if (!question || answerRevealed || lockedAnswer || walkedAway || lifelineHolding()) return;
   mutate((draft) => {
     draft.question.walkedAway = true;
     draft.presentation.valueShown = false;
@@ -279,7 +280,7 @@ export function showTotalPrize() {
 
 export function revealCorrectAnswer() {
   const question = state.question.question;
-  if (!question || switchingQuestion()) return;
+  if (!question || lifelineHolding()) return;
   const walked = state.question.walkedAway || !state.question.lockedAnswer;
   // A sampled guess after walking away never counts.
   const isCorrect =
@@ -416,7 +417,7 @@ export const switchingQuestion = () =>
   state.question.switchPhase === "placed" || state.question.switchPhase === "revealed";
 
 export function useSwitchTheQuestion() {
-  if (!alternateQuestion() || state.question.switchPhase) return;
+  if (!alternateQuestion() || state.question.switchPhase || lifelineHolding()) return;
   // A call or a vote still under way goes with the old question.
   clearLifelineTimers();
   mutate((draft) => {
@@ -462,6 +463,57 @@ export function switchQuestion() {
   // The whoosh of the flip, as the think music comes back.
   sfx({ action: "resume-bed", cue: "lifelines:switch-the-question:new-question" });
 }
+
+// Ask the Host: the host helps the contestant under a bed, lit by the ring of
+// lights, until they give their own final answer.
+const ASK_THE_HOST = "lifelines:ask-the-host:start";
+// The file is the opening hit, then one pass of the bed (52.55 s) and a second
+// of the next, so the last second is the same music as the one from here.
+// It is a constant 192 kb/s, as browsers can only seek that precisely.
+const ASK_THE_HOST_LOOP_FROM = 9.89;
+
+// A call to a friend goes with it, but a vote has to be finished first.
+export const hostAskable = () => {
+  const { voting, roomCodeRevealed } = state.askTheAudience;
+  return !voting && !roomCodeRevealed;
+};
+
+export function useAskTheHost() {
+  if (!state.question.question || lifelineHolding() || !hostAskable()) return;
+  clearLifelineTimers();
+  mutate((draft) => {
+    draft.game.lifelines["ask-the-host"] = false;
+    draft.question.lifelinesUsed.push("ask-the-host");
+    draft.presentation.lifelinesShown = false;
+    draft.presentation.phoneAFriend = { startedAt: null, endedEarly: true };
+    draft.presentation.askingHost = true;
+  });
+  sfx({ action: "play", cue: ASK_THE_HOST, loopFrom: ASK_THE_HOST_LOOP_FROM });
+}
+
+// The host has given their final answer: the lights go off them, and the think
+// music comes back under the dismissal.
+export function endAskTheHost() {
+  if (!state.presentation.askingHost) return;
+  mutate((draft) => {
+    draft.presentation.askingHost = false;
+  });
+  sfx({ action: "resume-bed", cue: "lifelines:ask-the-host:end" });
+}
+
+// Played by mistake: the question carries on, with no dismissal.
+function cancelAskTheHost() {
+  if (!state.presentation.askingHost) return;
+  mutate((draft) => {
+    draft.presentation.askingHost = false;
+  });
+  sfx({ action: "stop" });
+  sfx({ action: "resume-bed" });
+}
+
+// A lifeline has the floor: nothing can be locked in, and no other lifeline
+// played, until it is over.
+export const lifelineHolding = () => switchingQuestion() || state.presentation.askingHost;
 
 // The voting timer's music starts a little after the vote opens.
 let votingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -624,6 +676,7 @@ export function setContestant(name: string) {
 
 export function toggleLifeline(lifeline: Lifeline) {
   if (lifeline === "switch-the-question" && !state.game.lifelines[lifeline]) cancelSwitch();
+  if (lifeline === "ask-the-host" && !state.game.lifelines[lifeline]) cancelAskTheHost();
   mutate((draft) => {
     const available = !draft.game.lifelines[lifeline];
     draft.game.lifelines[lifeline] = available;
@@ -648,10 +701,10 @@ function cancelSwitch() {
   sfx({ action: "resume-bed" });
 }
 
-// The lifelines a new game starts with, of those the show uses.
+// The lifelines a new game starts with: all those the show uses, but for Switch
+// the Question, which is earned partway up the ladder.
 function startingLifelines(available: Record<Lifeline, boolean>): Record<Lifeline, boolean> {
-  const starting = defaultGameState().lifelinesEnabled;
-  return Object.fromEntries(LIFELINE_IDS.map((id) => [id, starting[id] && available[id]])) as Record<Lifeline, boolean>;
+  return Object.fromEntries(LIFELINE_IDS.map((id) => [id, available[id] && id !== "switch-the-question"])) as Record<Lifeline, boolean>;
 }
 
 // Chooses whether the show uses a lifeline at all. One it stops using leaves
@@ -678,6 +731,7 @@ export function setLifelineEnabled(lifeline: Lifeline, enabled: boolean) {
   });
   if (!enabled) {
     if (lifeline === "switch-the-question") cancelSwitch();
+    if (lifeline === "ask-the-host") cancelAskTheHost();
     return;
   }
   setTimeout(() => {
@@ -686,9 +740,13 @@ export function setLifelineEnabled(lifeline: Lifeline, enabled: boolean) {
   }, LIFELINE_JOIN_MS);
 }
 
+// The pings rise in pitch along the lifelines in the game, in the order the
+// money tree shows them, with no step missing for one that isn't in it.
 export function pingLifeline(lifeline: Lifeline) {
+  const place = LIFELINE_IDS.filter((id) => state.game.lifelinesEnabled[id]).indexOf(lifeline) + 1;
+  if (!place) return;
   emit({ type: "ping-lifeline", lifeline });
-  sfx({ action: "sting", cue: `lifeline-pings:${lifeline}` });
+  sfx({ action: "sting", cue: `lifeline-pings:${place}` });
 }
 
 export function toggleMoneyTree() {

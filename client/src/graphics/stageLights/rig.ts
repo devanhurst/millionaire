@@ -407,3 +407,25 @@ export function stepLights(state: LightsState, lights: string, dt: number, insta
   }
   return next;
 }
+
+// ---------------------------------------------------------------------------
+// Ask the Host: the ring over the studio comes on in bright white, every light
+// on the host, and fades away when they have given their answer. Nothing swings, and the other lights stay where they are, dimmed.
+
+// Where the host is: the middle of the floor the other lights land on.
+export const HOST_SPOT = { x: FLOOR_RING.x, y: FLOOR_RING.y, z: FLOOR_RING.z };
+// How long the lamps take to come on: just enough not to be a cut.
+export const HOST_ON_S = 0.12;
+// How long they take to fade out, under the dismissal as it rings away.
+export const HOST_OFF_S = 1;
+
+export const stepHostLight = (level: number, on: boolean, dt: number) =>
+  stepTowards(level, on ? 1 : 0, dt / (on ? HOST_ON_S : HOST_OFF_S));
+
+// Where light k points, and how far away the host's spot is.
+export function hostBeam(k: number): { direction: Direction; length: number } {
+  const head = ringHead(k);
+  const to = [HOST_SPOT.x - head.x, head.y - HOST_SPOT.y, HOST_SPOT.z];
+  const length = Math.hypot(...to);
+  return { direction: [to[0] / length, to[1] / length, to[2] / length], length };
+}

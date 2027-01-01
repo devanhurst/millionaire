@@ -21,6 +21,16 @@ const HANDSET_INSIDES = [
 ];
 const CORD =
   "15.0,23.7 11.4,33.8 20.9,32.5 19.4,40.0 28.2,38.7 26.5,46.3 35.4,44.8 33.9,52.5 42.5,51.2 40.9,58.8 49.9,57.6 48.1,65.1 55.6,64.7";
+// Drawn upright, then tilted like the handset.
+const MICROPHONE =
+  "M-13.5 -25A13.5 13.5 0 0 1 13.5 -25V-19Q13.5 -11.5 9.6 -8.5L6.8 32Q6.5 37 0 37T-6.8 32L-9.6 -8.5Q-13.5 -11.5 -13.5 -19Z";
+// The head, the collar and the body.
+const MICROPHONE_INSIDES = [
+  "M-10 -24.5A10 10 0 0 1 10 -24.5V-19.5H-10Z",
+  "M-9.9 -16H9.9Q9.4 -12.8 7.2 -11.5H-7.2Q-9.4 -12.8 -9.9 -16Z",
+  "M-6.1 -7.5H6.1L3.6 31.3Q3.4 33.6 0 33.6T-3.6 31.3Z",
+];
+const MICROPHONE_GRILLE = "M-3.4 -34V-19.5M3.4 -34V-19.5M-10.5 -28.6H10.5M-10.5 -23.9H10.5";
 </script>
 
 <template>
@@ -48,6 +58,14 @@ const CORD =
     <g v-else-if="lifeline === 'switch-the-question'" fill="none" stroke="white" stroke-width="9.5">
       <circle cx="67.5" cy="40.5" r="18.5" />
       <path d="M68.5 44.5 L86.5 63" />
+    </g>
+
+    <!-- The same microphone as the money tree's ask-the-host.svg. -->
+    <g v-else-if="lifeline === 'ask-the-host'" transform="translate(67.5 41.5) rotate(27)">
+      <path :d="MICROPHONE" fill="white" />
+      <path v-for="inside in MICROPHONE_INSIDES" :key="inside" :d="inside" fill="black" />
+      <path :d="MICROPHONE_GRILLE" fill="none" stroke="white" stroke-width="1.7" />
+      <path d="M0 0.5V8.5" stroke="white" stroke-width="4" stroke-linecap="round" />
     </g>
 
     <g v-else :clip-path="`url(#${clipId})`" fill="black" stroke="white" stroke-width="4">

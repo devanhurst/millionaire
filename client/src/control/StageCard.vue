@@ -9,6 +9,7 @@ import {
   lockAnswer,
   pullQuestion,
   questionPullable,
+  lifelineHolding,
   switchingQuestion,
   toggleAnswerVisibility,
   unlockAnswer,
@@ -70,7 +71,7 @@ const TILE_CLASSES: Record<TileState, string> = {
 
 const walkAwayOpen = ref(false);
 const canWalkAway = computed(
-  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway && !switchingQuestion(),
+  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway && !lifelineHolding(),
 );
 
 const pullOpen = ref(false);

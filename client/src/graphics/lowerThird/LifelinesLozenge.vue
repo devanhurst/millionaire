@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { LIFELINE_IDS, type Lifeline } from "@/types";
 import Lozenge from "../lozenge/Lozenge.vue";
 import LifelineEmblem from "./LifelineEmblem.vue";
@@ -6,7 +7,9 @@ import LifelineEmblem from "./LifelineEmblem.vue";
 // The lifelines the contestant has left, in a lozenge that covers the answers.
 // It slides in from the right and carries on out to the left, at a constant
 // speed all the way.
-defineProps<{ lifelines: Record<Lifeline, boolean>; enabled: Record<Lifeline, boolean>; shown: boolean }>();
+const props = defineProps<{ lifelines: Record<Lifeline, boolean>; enabled: Record<Lifeline, boolean>; shown: boolean }>();
+
+const inGame = computed(() => LIFELINE_IDS.filter((id) => props.enabled[id]));
 
 // From its place to just off either edge of the 1920px frame, and how long that takes.
 const TRAVEL = 1650;
@@ -35,9 +38,9 @@ const leave = (element: Element, done: () => void) =>
         <template #fill>
           <div class="burst" />
         </template>
-        <div class="emblems">
+        <div class="emblems" :class="{ full: inGame.length > 4 }">
           <LifelineEmblem
-            v-for="lifeline in LIFELINE_IDS.filter((id) => enabled[id])"
+            v-for="lifeline in inGame"
             :key="lifeline"
             class="emblem"
             :lifeline="lifeline"
@@ -85,5 +88,14 @@ const leave = (element: Element, done: () => void) =>
 
 .emblem {
   width: 234px;
+}
+
+/* Five only fit a little smaller. */
+.emblems.full {
+  gap: 36px;
+}
+
+.emblems.full .emblem {
+  width: 212px;
 }
 </style>
