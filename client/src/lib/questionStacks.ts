@@ -1978,3 +1978,5 @@ export const sampleStacks: { name: string; stack: Question[] }[] = [
   { name: "Oscar Nuñez & Kate Flannery", stack: oscarNunezKateFlannery },
   { name: "Jamie Ding & Ben Affleck", stack: jamieDingBenAffleck },
 ];
+
+export const isSampleName = (name: string) => sampleStacks.some((sample) => sample.name === name);

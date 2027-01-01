@@ -1,7 +1,9 @@
 import { withFormatSafetyNets } from "@/lib/rounds";
 import { reactive, ref, toRaw } from "vue";
-import type { GameEvent, GameSnapshot } from "@/types";
+import type { GameEvent, GameSnapshot, Question } from "@/types";
 import { lifelinesFromKinds } from "@/lib/lifelines";
+import { isSampleName } from "@/lib/questionStacks";
+import { saveStack } from "@/lib/savedStacks";
 import { defaultSnapshot } from "./defaults";
 import { listenLocal, postLocal } from "@/sync/localBus";
 
@@ -63,7 +65,12 @@ function publish() {
   publishQueued = true;
   queueMicrotask(() => {
     publishQueued = false;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Storage is full, perhaps of saved stacks. The displays must still follow.
+      console.warn("The game couldn't be saved in this browser", e);
+    }
     postLocal({ t: "state", state: snapshot(), sentAt: Date.now() });
     notifyChange();
   });
@@ -122,10 +129,32 @@ function withLifelines(
   };
 }
 
+// A game saved when there was room for only one custom stack holds the only
+// copy of it, so it joins the saved ones. Returns whether anything changed.
+export function adoptCustomStacks(saved: Partial<GameSnapshot>, game: GameSnapshot): boolean {
+  if (saved.questionStackSavedId !== undefined) return false;
+  const adopt = (name: string, questions: Question[]) =>
+    name && questions.length && !isSampleName(name) ? saveStack(name, questions) : null;
+  game.questionStackSavedId = adopt(game.questionStackName, game.questionStack);
+  game.fallbackStackSavedId = adopt(game.fallbackStackName, game.fallbackStack);
+  return true;
+}
+
 function loadPersisted(): GameSnapshot | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? withDefaults(JSON.parse(raw)) : null;
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    const game = withDefaults(saved);
+    // Stored at once, so that one deleted later isn't adopted again.
+    if (adoptCustomStacks(saved, game)) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+      } catch {
+        // Storage is full; the game still loads.
+      }
+    }
+    return game;
   } catch {
     return null;
   }
