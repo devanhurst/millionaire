@@ -22,6 +22,7 @@ import {
   defaultRulesState,
 } from "./defaults";
 import { ogiOgas } from "@/lib/questionStacks";
+import { abandonFastestFinger } from "./fastestFinger";
 import { emit, mutate, state } from "./store";
 
 export function sfx(sound: SfxAction) {
@@ -403,8 +404,10 @@ export function usePhoneAFriend(id: string) {
 
 export function useAskTheAudience(id: string) {
   if (voteOpen()) return;
-  clearTimeout(votingTimer);
+  // A Fastest Finger round left on would keep the phones from the vote.
+  abandonFastestFinger();
   mutate((draft) => {
+    resetRoom(draft);
     spendLifeline(draft, id);
     draft.presentation.valueShown = false;
     draft.presentation.lifelinesShown = false;
@@ -565,8 +568,25 @@ function clearLifelineTimers() {
   clearTimeout(votingTimer);
 }
 
+// Gives every phone in the room a clean start, as Ask the Audience is used or
+// Fastest Finger is played: no vote left over, and no one kept on the hot seat,
+// as whoever won it may have chosen not to play. Results already revealed stay,
+// off screen, so that question's lifeline still counts as finished.
+export function resetRoom(draft: GameSnapshot) {
+  clearTimeout(votingTimer);
+  Object.assign(draft.askTheAudience, {
+    roomCodeRevealed: false,
+    graphRevealed: false,
+    voting: false,
+    voteId: null,
+    votes: {},
+  });
+  draft.fastestFinger.hotSeat = null;
+}
+
 export function startVoting() {
   mutate((draft) => {
+    resetRoom(draft);
     Object.assign(draft.askTheAudience, {
       voting: true,
       voteId: newId(),

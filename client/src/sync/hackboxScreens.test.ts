@@ -105,15 +105,13 @@ describe("the Fastest Finger phone screens", () => {
     expect(components(audienceScreen(game, "phone"))[1].props.text).toContain("the answers are about to appear");
   });
 
-  it("keeps the winner on the hot seat for the rest of the game", () => {
+  it("tells the winner they're on the hot seat", () => {
     const game = round();
     Object.assign(game.fastestFinger, { phase: "idle", hotSeat: "phone" });
-    game.question.question = game.questionStack[0];
-    Object.assign(game.askTheAudience, { voting: true, voteId: "v1" });
     const screen = audienceScreen(game, "phone");
     expect(components(screen)).toHaveLength(1);
     expect(components(screen)[0].props.text).toContain("You're in the hot seat");
-    expect(components(audienceScreen(game, "other"))).toHaveLength(2);
+    expect(components(audienceScreen(game, "other"))[0].props.text).toContain("Welcome to the audience");
   });
 
   it("reads back an order and rejects anything else", () => {

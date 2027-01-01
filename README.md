@@ -21,8 +21,11 @@ There is no server to run for a local show: everything is a static site.
   comes next, so a phone showing one is plainly still connected: a welcome by
   name, a warning when the Ask the Audience question or a Fastest Finger
   question is about to appear, a confirmation of every vote and answer, and
-  whether a Fastest Finger player won. The winner's phone then stays on the hot
-  seat; everyone else is told to stand by for Ask the Audience. A room stays
+  whether a Fastest Finger player won. The winner's phone then says they're in
+  the hot seat; everyone else is told to stand by for Ask the Audience. Playing
+  Ask the Audience or Fastest Finger gives every phone a clean start, the last
+  winner's included, so a winner who chose not to play votes with everyone else.
+  A room stays
   open on Hackbox for 24 hours, and the control page returns to it after a
   reload.
 
@@ -192,8 +195,9 @@ Times are Hackbox's own: from the keypad appearing on each phone to Submit, so
 a slow connection costs no one. An answer that was made in time but is still
 in flight when time runs out counts.
 
-**Contestants.** Everyone in the audience room votes in Ask the Audience; only
-contestants play Fastest Finger. With **Auto-admit** on, everyone who joins the
+**Contestants.** Everyone in the audience room votes in Ask the Audience, past
+winners included; only contestants play Fastest Finger. To let a past winner play
+it again, admit them from the **Audience only** list. With **Auto-admit** on, everyone who joins the
 room becomes a contestant. Turn it off to admit people by hand from the card's
 **Audience only** list, and remove anyone from **Playing**. The contestants
 online when the question goes up are that round's players.

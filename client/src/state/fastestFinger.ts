@@ -5,7 +5,7 @@ import { newId } from "@/lib/ids";
 import { FASTEST_FINGER_TIMING, outcome, standings, sweepMs } from "@/lib/fastestFinger";
 import { defaultFastestFingerRound } from "./defaults";
 import { mutate, state } from "./store";
-import { sfx } from "./actions";
+import { resetRoom, sfx } from "./actions";
 
 // Sound cues of the round, mapped to files in lib/soundCues.ts.
 export const FASTEST_FINGER_CUES = {
@@ -154,6 +154,7 @@ export function removeFastestFingerQuestion(index: number) {
 export function explainFastestFingerRules() {
   if (fastestFingerActive()) return;
   mutate((draft) => {
+    resetRoom(draft);
     Object.assign(draft.fastestFinger, defaultFastestFingerRound(), { phase: "rules" });
   });
   sfx({ action: "bed", cue: FASTEST_FINGER_CUES.rules });
@@ -167,6 +168,8 @@ export function showFastestFingerQuestion() {
   clearTimers();
   questionComing = true;
   mutate((draft) => {
+    // Again, as the rules may have been skipped.
+    resetRoom(draft);
     draft.presentation.lights = "fastest-finger";
   });
   sfx({ action: "play", cue: FASTEST_FINGER_CUES.question });
@@ -323,6 +326,12 @@ export function finishFastestFinger() {
 export function pullFastestFinger() {
   endRound(null);
   sfx({ action: "stop" });
+}
+
+// Ends a round left on as the main game takes the room, with no winner. The
+// music is the caller's to change.
+export function abandonFastestFinger() {
+  if (fastestFingerActive() || questionComing) endRound(null);
 }
 
 function endRound(winner: string | null) {
