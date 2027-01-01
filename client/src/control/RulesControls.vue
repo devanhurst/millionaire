@@ -90,7 +90,7 @@ const buttonClass = (current: boolean) =>
           :key="lifeline.id"
           type="button"
           class="flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors border-default hover:border-primary hover:bg-elevated disabled:opacity-40 disabled:cursor-default disabled:hover:border-default disabled:hover:bg-transparent"
-          :disabled="!state.game.lifelines[lifeline.id]"
+          :disabled="lifeline.used"
           :data-ping="lifeline.id"
           @click="pingLifeline(lifeline.id)"
         >

@@ -2,15 +2,15 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
-import { sanitizeMillionaireTitle, setCurrencySymbol, setFormat, setLifelineAvailable, setMillionaireTitle } from "@/state/actions";
+import { sanitizeMillionaireTitle, setCurrencySymbol, setFormat, setMillionaireTitle } from "@/state/actions";
 import { setTimeLimit } from "@/state/fastestFinger";
 import { DEFAULT_MILLIONAIRE_TITLE, MAX_MILLIONAIRE_TITLE_LENGTH } from "@/state/defaults";
 import { formatMoney } from "@/lib/money";
 import { FORMATS } from "@/lib/rounds";
 import { hideCorrect } from "./useHideCorrect";
-import { LIFELINES } from "./lifelines";
 import ConfirmModal from "./ConfirmModal.vue";
 import HelpTip from "./HelpTip.vue";
+import SetupLifelines from "./SetupLifelines.vue";
 
 // Settings chosen before a show and kept from game to game.
 const { t } = useI18n();
@@ -55,20 +55,11 @@ function onTitleInput(event: Event) {
         @update:model-value="chooseFormat(Number($event))"
       />
     </UFormField>
-    <UFormField orientation="horizontal" :ui="{ root: 'items-start' }">
+    <UFormField>
       <template #label>
         <span class="inline-flex items-center gap-1">{{ t("setup.lifelines") }} <HelpTip :text="t('setup.lifelinesHint')" /></span>
       </template>
-      <ul class="w-56 space-y-3">
-        <li v-for="lifeline in LIFELINES" :key="lifeline.id">
-          <USwitch
-            :model-value="state.settings.lifelinesAvailable[lifeline.id]"
-            :label="lifeline.label"
-            :data-testid="`available-${lifeline.id}`"
-            @update:model-value="setLifelineAvailable(lifeline.id, $event)"
-          />
-        </li>
-      </ul>
+      <SetupLifelines />
     </UFormField>
     <UFormField orientation="horizontal">
       <template #label>

@@ -1,35 +1,28 @@
 <script setup lang="ts">
-import { computed, onUnmounted, reactive } from "vue";
-import { LIFELINE_IDS, type Lifeline } from "@/types";
+import { onUnmounted, reactive } from "vue";
+import type { GameLifeline } from "@/lib/lifelines";
 import { onGameEvent } from "@/state/store";
 
-const props = defineProps<{ lifelines: Record<Lifeline, boolean>; enabled: Record<Lifeline, boolean> }>();
+defineProps<{ lifelines: GameLifeline[] }>();
 
-const shown = computed(() => LIFELINE_IDS.filter((lifeline) => props.enabled[lifeline]));
-
-const pinging = reactive<Record<Lifeline, boolean>>({
-  "fifty-fifty": false,
-  "phone-a-friend": false,
-  "ask-the-audience": false,
-  "switch-the-question": false,
-});
+const pinging = reactive<Record<string, boolean>>({});
 
 onUnmounted(
   onGameEvent((event) => {
     if (event.type !== "ping-lifeline") return;
-    pinging[event.lifeline] = true;
-    setTimeout(() => (pinging[event.lifeline] = false), 500);
+    pinging[event.id] = true;
+    setTimeout(() => (pinging[event.id] = false), 500);
   }),
 );
 </script>
 
 <template>
-  <TransitionGroup tag="div" name="join" class="lifelines" :class="{ crowded: shown.length > 3 }">
-    <div v-for="lifeline in shown" :key="lifeline" class="lifeline">
-      <div class="lifeline-icon" :class="[`lifeline-icon--${lifeline}`, { used: !lifelines[lifeline] }]"></div>
+  <TransitionGroup tag="div" name="join" class="lifelines" :class="{ crowded: lifelines.length > 3, full: lifelines.length > 4 }">
+    <div v-for="{ id, kind, used } in lifelines" :key="id" class="lifeline">
+      <div class="lifeline-icon" :class="[`lifeline-icon--${kind}`, { used }]"></div>
       <div
         class="lifeline-icon ping"
-        :class="[`lifeline-icon--${lifeline}`, { pinging: pinging[lifeline] }]"
+        :class="[`lifeline-icon--${kind}`, { pinging: pinging[id] }]"
       ></div>
     </div>
   </TransitionGroup>
@@ -51,6 +44,11 @@ onUnmounted(
 .lifelines.crowded {
   --width: 124px;
   --gap: 18px;
+}
+
+.lifelines.full {
+  --width: 104px;
+  --gap: 12px;
 }
 
 /* A lifeline that joins grows from nothing as the others shrink and move along
@@ -131,6 +129,18 @@ onUnmounted(
 
 .lifeline-icon--switch-the-question.used {
   background-image: url("../../assets/images/lifelines/switch-the-question-used.svg");
+}
+
+.lifeline-icon--ask-the-host {
+  background-image: url("../../assets/images/lifelines/ask-the-host.svg");
+}
+
+.lifeline-icon--ask-the-host.ping {
+  background-image: url("../../assets/images/lifelines/ask-the-host-selected.svg");
+}
+
+.lifeline-icon--ask-the-host.used {
+  background-image: url("../../assets/images/lifelines/ask-the-host-used.svg");
 }
 
 .lifeline-icon.ping {

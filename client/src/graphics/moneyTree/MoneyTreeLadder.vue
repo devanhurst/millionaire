@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue";
 import { state, writerNow } from "@/state/store";
+import { lifelinesInGame } from "@/lib/lifelines";
 import { formatRung } from "@/lib/money";
 import { climbDuration, rulesLadder } from "@/lib/rulesLadder";
 import LifelineIcons from "./LifelineIcons.vue";
@@ -45,7 +46,7 @@ const currentStep = computed(() => look.value.reached);
 
 <template>
   <div class="money-tree-ladder">
-    <LifelineIcons :lifelines="state.game.lifelines" :enabled="state.game.lifelinesEnabled" />
+    <LifelineIcons :lifelines="lifelinesInGame(state)" />
     <div class="money-tree--steps">
       <div
         v-for="question in steps"

@@ -1,6 +1,8 @@
 import { toRaw } from "vue";
 import type { GameSnapshot, Lifeline, OptionLetter, Question, SfxAction, StackId } from "@/types";
-import { LIFELINE_IDS, OPTION_LETTERS } from "@/types";
+import { OPTION_LETTERS } from "@/types";
+import { MAX_LIFELINES, lifelinesInGame } from "@/lib/lifelines";
+import { PHONE_CALL_MS } from "@/graphics/lifelines/usePhoneAFriendClock";
 import { newId, newRoomCode } from "@/lib/ids";
 import { MAX_HOST_KEY_LENGTH, newHostKey } from "@/lib/graphicLinks";
 import { ladderStats } from "@/lib/ladderStats";
@@ -20,6 +22,7 @@ import {
   defaultRulesState,
 } from "./defaults";
 import { ogiOgas } from "@/lib/questionStacks";
+import { abandonFastestFinger } from "./fastestFinger";
 import { emit, mutate, state } from "./store";
 
 export function sfx(sound: SfxAction) {
@@ -173,6 +176,7 @@ export function pullQuestion() {
   mutate((draft) => {
     restoreLights(draft);
     draft.presentation.phoneAFriend = { startedAt: null, endedEarly: false };
+    draft.presentation.askingHost = false;
   });
   killQuestion();
   if (!disturbed) return;
@@ -219,7 +223,7 @@ export function toggleAnswerVisibility(letter: OptionLetter) {
 }
 
 export function lockAnswer(letter: OptionLetter) {
-  if (state.question.answerRevealed || switchingQuestion()) return;
+  if (state.question.answerRevealed || lifelineHolding()) return;
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
     draft.presentation.lifelinesShown = false;
@@ -249,7 +253,7 @@ export const WALK_AWAY_FADE_MS = 3000;
 
 export function walkAway() {
   const { question, answerRevealed, lockedAnswer, walkedAway } = state.question;
-  if (!question || answerRevealed || lockedAnswer || walkedAway || switchingQuestion()) return;
+  if (!question || answerRevealed || lockedAnswer || walkedAway || lifelineHolding()) return;
   mutate((draft) => {
     draft.question.walkedAway = true;
     draft.presentation.valueShown = false;
@@ -279,7 +283,7 @@ export function showTotalPrize() {
 
 export function revealCorrectAnswer() {
   const question = state.question.question;
-  if (!question || switchingQuestion()) return;
+  if (!question || lifelineHolding()) return;
   const walked = state.question.walkedAway || !state.question.lockedAnswer;
   // A sampled guess after walking away never counts.
   const isCorrect =
@@ -330,9 +334,39 @@ export function revealCorrectAnswer() {
   }
 }
 
-export function useFiftyFifty() {
+function spendLifeline(draft: GameSnapshot, id: string) {
+  const slot = draft.settings.lifelines.find((each) => each.id === id);
+  if (!slot) return;
+  draft.game.lifelinesUsed.push(id);
+  draft.question.lifelinesUsed.push({ id, kind: slot.kind });
+}
+
+export const lifelineUsedThisQuestion = (kind: Lifeline) =>
+  state.question.lifelinesUsed.some((used) => used.kind === kind);
+
+// Once to a question, and only with all four answers up to take two from. A
+// switched question is a new one, so it can have a 50:50 of its own.
+export const fiftyFiftyReady = () =>
+  !lifelineUsedThisQuestion("fifty-fifty") &&
+  OPTION_LETTERS.every((letter) => state.question.answerVisibility[letter]);
+
+// One call or vote at a time: with more than one of the lifeline, the next
+// waits until the last is over.
+export function phoneCallOpen() {
+  const { startedAt, endedEarly } = state.presentation.phoneAFriend;
+  return (
+    lifelineUsedThisQuestion("phone-a-friend") &&
+    !endedEarly &&
+    (startedAt === null || Date.now() - startedAt < PHONE_CALL_MS)
+  );
+}
+
+export const voteOpen = () =>
+  lifelineUsedThisQuestion("ask-the-audience") && !state.askTheAudience.resultsRevealed;
+
+export function useFiftyFifty(id: string) {
   const question = state.question.question;
-  if (!question) return;
+  if (!question || !fiftyFiftyReady()) return;
   let kept = question.fiftyFifty;
   if (!kept) {
     const wrong = OPTION_LETTERS.filter(
@@ -349,17 +383,17 @@ export function useFiftyFifty() {
       [kept]: true,
       [question.correctAnswer]: true,
     };
-    draft.game.lifelines["fifty-fifty"] = false;
-    draft.question.lifelinesUsed.push("fifty-fifty");
+    spendLifeline(draft, id);
     draft.presentation.lifelinesShown = false;
   });
   sfx({ action: "sting", cue: "lifelines:fifty-fifty" });
 }
 
-export function usePhoneAFriend() {
+export function usePhoneAFriend(id: string) {
+  if (phoneCallOpen()) return;
+  clearPhoneAFriendTimers();
   mutate((draft) => {
-    draft.game.lifelines["phone-a-friend"] = false;
-    draft.question.lifelinesUsed.push("phone-a-friend");
+    spendLifeline(draft, id);
     draft.presentation.valueShown = false;
     draft.presentation.lifelinesShown = false;
     // A fresh call, even if the lifeline was given back after an earlier one.
@@ -368,13 +402,21 @@ export function usePhoneAFriend() {
   sfx({ action: "play", cue: "lifelines:phone-a-friend:prelude" });
 }
 
-export function useAskTheAudience() {
+export function useAskTheAudience(id: string) {
+  if (voteOpen()) return;
+  // A Fastest Finger round left on would keep the phones from the vote.
+  abandonFastestFinger();
   mutate((draft) => {
-    draft.game.lifelines["ask-the-audience"] = false;
-    draft.question.lifelinesUsed.push("ask-the-audience");
+    resetRoom(draft);
+    spendLifeline(draft, id);
     draft.presentation.valueShown = false;
     draft.presentation.lifelinesShown = false;
-    draft.askTheAudience.roomCodeRevealed = true;
+    // A fresh vote, even if there has been one on this question.
+    draft.askTheAudience = {
+      ...defaultAskTheAudienceState(),
+      lightsRestore: draft.askTheAudience.lightsRestore,
+      roomCodeRevealed: true,
+    };
     // Swing the lights to horizontal pointing forward (not spinning yet) until
     // voting opens; remember where they were so revealResults can return them.
     if (
@@ -415,13 +457,12 @@ export const alternatesMissing = (): number =>
 export const switchingQuestion = () =>
   state.question.switchPhase === "placed" || state.question.switchPhase === "revealed";
 
-export function useSwitchTheQuestion() {
-  if (!alternateQuestion() || state.question.switchPhase) return;
+export function useSwitchTheQuestion(id: string) {
+  if (!alternateQuestion() || state.question.switchPhase || lifelineHolding()) return;
   // A call or a vote still under way goes with the old question.
   clearLifelineTimers();
   mutate((draft) => {
-    draft.game.lifelines["switch-the-question"] = false;
-    draft.question.lifelinesUsed.push("switch-the-question");
+    spendLifeline(draft, id);
     draft.question.switchPhase = "placed";
     draft.presentation.lifelinesShown = false;
     draft.presentation.phoneAFriend = { startedAt: null, endedEarly: true };
@@ -451,11 +492,12 @@ export function switchQuestion() {
   const current = state.question.question;
   if (!alternate || !current || state.question.switchPhase !== "revealed") return;
   const { number, value, safety } = current;
+  const lifelinesUsed = state.question.lifelinesUsed.filter(({ kind }) => kind === "switch-the-question").map((used) => ({ ...used }));
   mutate((draft) => {
     draft.question = {
       ...defaultQuestionState(),
       question: { ...structuredClone(toRaw(alternate)), number, value, safety },
-      lifelinesUsed: ["switch-the-question"],
+      lifelinesUsed,
       switchPhase: "switched",
     };
   });
@@ -463,17 +505,88 @@ export function switchQuestion() {
   sfx({ action: "resume-bed", cue: "lifelines:switch-the-question:new-question" });
 }
 
+// Ask the Host: the host helps the contestant under a bed, lit by the ring of
+// lights, until they give their own final answer.
+const ASK_THE_HOST = "lifelines:ask-the-host:start";
+// The file is the opening hit, then one pass of the bed (52.55 s) and a second
+// of the next, so the last second is the same music as the one from here.
+// It is a constant 192 kb/s, as browsers can only seek that precisely.
+const ASK_THE_HOST_LOOP_FROM = 9.89;
+
+// A call to a friend goes with it, but a vote has to be finished first.
+export const hostAskable = () => {
+  const { voting, roomCodeRevealed } = state.askTheAudience;
+  return !voting && !roomCodeRevealed;
+};
+
+export function useAskTheHost(id: string) {
+  if (!state.question.question || lifelineHolding() || !hostAskable()) return;
+  clearLifelineTimers();
+  mutate((draft) => {
+    spendLifeline(draft, id);
+    draft.presentation.lifelinesShown = false;
+    draft.presentation.phoneAFriend = { startedAt: null, endedEarly: true };
+    draft.presentation.askingHost = true;
+  });
+  sfx({ action: "play", cue: ASK_THE_HOST, loopFrom: ASK_THE_HOST_LOOP_FROM });
+}
+
+// The host has given their final answer: the lights go off them, and the think
+// music comes back under the dismissal.
+export function endAskTheHost() {
+  if (!state.presentation.askingHost) return;
+  mutate((draft) => {
+    draft.presentation.askingHost = false;
+  });
+  sfx({ action: "resume-bed", cue: "lifelines:ask-the-host:end" });
+}
+
+// Played by mistake: the question carries on, with no dismissal.
+function cancelAskTheHost() {
+  if (!state.presentation.askingHost) return;
+  mutate((draft) => {
+    draft.presentation.askingHost = false;
+  });
+  sfx({ action: "stop" });
+  sfx({ action: "resume-bed" });
+}
+
+// A lifeline has the floor: nothing can be locked in, and no other lifeline
+// played, until it is over.
+export const lifelineHolding = () => switchingQuestion() || state.presentation.askingHost;
+
 // The voting timer's music starts a little after the vote opens.
 let votingTimer: ReturnType<typeof setTimeout> | undefined;
 
-function clearLifelineTimers() {
+function clearPhoneAFriendTimers() {
   phoneAFriendTimers.forEach(clearTimeout);
   phoneAFriendTimers = [];
+}
+
+function clearLifelineTimers() {
+  clearPhoneAFriendTimers();
   clearTimeout(votingTimer);
+}
+
+// Gives every phone in the room a clean start, as Ask the Audience is used or
+// Fastest Finger is played: no vote left over, and no one kept on the hot seat,
+// as whoever won it may have chosen not to play. Results already revealed stay,
+// off screen, so that question's lifeline still counts as finished.
+export function resetRoom(draft: GameSnapshot) {
+  clearTimeout(votingTimer);
+  Object.assign(draft.askTheAudience, {
+    roomCodeRevealed: false,
+    graphRevealed: false,
+    voting: false,
+    voteId: null,
+    votes: {},
+  });
+  draft.fastestFinger.hotSeat = null;
 }
 
 export function startVoting() {
   mutate((draft) => {
+    resetRoom(draft);
     Object.assign(draft.askTheAudience, {
       voting: true,
       voteId: newId(),
@@ -597,6 +710,8 @@ export function startPhoneAFriendCountdown() {
       1000,
     ),
     setTimeout(() => sfx({ action: "resume-bed" }), 31000),
+    // The clock has gone, and the next call can be made.
+    setTimeout(() => mutate((draft) => (draft.presentation.phoneAFriend.endedEarly = true)), PHONE_CALL_MS),
   ];
 }
 
@@ -622,18 +737,29 @@ export function setContestant(name: string) {
   });
 }
 
-export function toggleLifeline(lifeline: Lifeline) {
-  if (lifeline === "switch-the-question" && !state.game.lifelines[lifeline]) cancelSwitch();
+// Whether this is the one being played, of its kind: the last on this question.
+const inPlay = (id: string, kind: Lifeline) =>
+  state.question.lifelinesUsed.filter((used) => used.kind === kind).at(-1)?.id === id;
+
+function cancelLifeline(id: string) {
+  if (inPlay(id, "switch-the-question")) cancelSwitch();
+  if (inPlay(id, "ask-the-host")) cancelAskTheHost();
+}
+
+export function toggleLifeline(id: string) {
+  const used = state.game.lifelinesUsed.includes(id);
+  if (used) cancelLifeline(id);
   mutate((draft) => {
-    const available = !draft.game.lifelines[lifeline];
-    draft.game.lifelines[lifeline] = available;
+    if (!used) {
+      draft.game.lifelinesUsed.push(id);
+      return;
+    }
+    draft.game.lifelinesUsed = draft.game.lifelinesUsed.filter((each) => each !== id);
     // Giving a lifeline back mid-question lets it be played again. 50:50 stays
     // marked, as its eliminated answers are already off the board.
-    if (available && lifeline !== "fifty-fifty") {
-      draft.question.lifelinesUsed = draft.question.lifelinesUsed.filter(
-        (used) => used !== lifeline,
-      );
-    }
+    draft.question.lifelinesUsed = toRaw(draft.question.lifelinesUsed).filter(
+      (each) => each.id !== id || each.kind === "fifty-fifty",
+    );
   });
 }
 
@@ -648,47 +774,79 @@ function cancelSwitch() {
   sfx({ action: "resume-bed" });
 }
 
-// The lifelines a new game starts with, of those the show uses.
-function startingLifelines(available: Record<Lifeline, boolean>): Record<Lifeline, boolean> {
-  const starting = defaultGameState().lifelinesEnabled;
-  return Object.fromEntries(LIFELINE_IDS.map((id) => [id, starting[id] && available[id]])) as Record<Lifeline, boolean>;
+// The show's lifelines: which, how many and in what order is all up to the host.
+// One added before a game is in from its start, unless it's held; one added
+// during a game joins it only when the host says so.
+export function addLifeline(kind: Lifeline) {
+  if (state.settings.lifelines.length >= MAX_LIFELINES) return;
+  const id = newId();
+  const underWay = gameUnderWay();
+  mutate((draft) => {
+    draft.settings.lifelines.push({ id, kind, held: false });
+    if (underWay) draft.game.lifelinesOut.push(id);
+  });
 }
 
-// Chooses whether the show uses a lifeline at all. One it stops using leaves
-// the game too. One it starts using is in from the start of a game if it
-// usually is, but joins a game under way only when the host adds it.
-export function setLifelineAvailable(lifeline: Lifeline, available: boolean) {
-  if (state.settings.lifelinesAvailable[lifeline] === available) return;
+// It leaves the game too.
+export function removeLifeline(id: string) {
+  cancelLifeline(id);
   mutate((draft) => {
-    draft.settings.lifelinesAvailable[lifeline] = available;
-    if (available && !gameUnderWay())
-      draft.game.lifelinesEnabled[lifeline] = startingLifelines(draft.settings.lifelinesAvailable)[lifeline];
+    draft.settings.lifelines = toRaw(draft.settings.lifelines).filter((slot) => slot.id !== id);
+    draft.game.lifelinesUsed = draft.game.lifelinesUsed.filter((each) => each !== id);
+    draft.game.lifelinesOut = draft.game.lifelinesOut.filter((each) => each !== id);
   });
-  if (!available) setLifelineEnabled(lifeline, false);
 }
+
+export function moveLifeline(id: string, offset: number) {
+  const from = state.settings.lifelines.findIndex((slot) => slot.id === id);
+  const to = from + offset;
+  if (from < 0 || to < 0 || to >= state.settings.lifelines.length) return;
+  mutate((draft) => {
+    const [slot] = draft.settings.lifelines.splice(from, 1);
+    draft.settings.lifelines.splice(to, 0, slot);
+  });
+}
+
+// Whether games start without it. One under way carries on as it is.
+export function setLifelineHeld(id: string, held: boolean) {
+  const underWay = gameUnderWay();
+  mutate((draft) => {
+    const slot = draft.settings.lifelines.find((each) => each.id === id);
+    if (!slot) return;
+    slot.held = held;
+    if (!underWay) draft.game.lifelinesOut = heldLifelines(draft);
+  });
+}
+
+const heldLifelines = (draft: GameSnapshot) =>
+  draft.settings.lifelines.filter(({ held }) => held).map(({ id }) => id);
 
 // Puts a lifeline in the game or takes it out, at any point. One that joins
 // flashes on the money tree once it has settled in beside the others.
 const LIFELINE_JOIN_MS = 1000;
 
-export function setLifelineEnabled(lifeline: Lifeline, enabled: boolean) {
-  if (state.game.lifelinesEnabled[lifeline] === enabled) return;
+const lifelineInGame = (id: string) => lifelinesInGame(state).find((lifeline) => lifeline.id === id);
+
+export function setLifelineEnabled(id: string, enabled: boolean) {
+  if (!!lifelineInGame(id) === enabled) return;
+  if (!enabled) cancelLifeline(id);
   mutate((draft) => {
-    draft.game.lifelinesEnabled[lifeline] = enabled;
+    draft.game.lifelinesOut = draft.game.lifelinesOut.filter((each) => each !== id);
+    if (!enabled) draft.game.lifelinesOut.push(id);
   });
-  if (!enabled) {
-    if (lifeline === "switch-the-question") cancelSwitch();
-    return;
-  }
+  if (!enabled) return;
   setTimeout(() => {
-    if (state.game.lifelinesEnabled[lifeline] && state.game.lifelines[lifeline])
-      pingLifeline(lifeline);
+    if (lifelineInGame(id)?.used === false) pingLifeline(id);
   }, LIFELINE_JOIN_MS);
 }
 
-export function pingLifeline(lifeline: Lifeline) {
-  emit({ type: "ping-lifeline", lifeline });
-  sfx({ action: "sting", cue: `lifeline-pings:${lifeline}` });
+// The pings rise in pitch along the lifelines in the game, in the order the
+// money tree shows them, with no step missing for one that isn't in it.
+export function pingLifeline(id: string) {
+  const place = lifelinesInGame(state).findIndex((lifeline) => lifeline.id === id) + 1;
+  if (!place) return;
+  emit({ type: "ping-lifeline", id });
+  sfx({ action: "sting", cue: `lifeline-pings:${place}` });
 }
 
 export function toggleMoneyTree() {
@@ -738,7 +896,7 @@ function resetGame(draft: GameSnapshot) {
   // Fastest Finger winner takes the seat.
   draft.game = {
     ...defaultGameState(),
-    lifelinesEnabled: startingLifelines(draft.settings.lifelinesAvailable),
+    lifelinesOut: heldLifelines(draft),
     contestant: draft.game.contestant,
   };
   draft.question = defaultQuestionState();

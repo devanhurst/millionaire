@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { state } from "@/state/store";
 import { formatMoney, formatRung } from "@/lib/money";
 import QuestionStrap from "./QuestionStrap.vue";
+import { lifelinesInGame } from "@/lib/lifelines";
 import MoneyStrap from "./MoneyStrap.vue";
 import TotalPrizeStrap from "./TotalPrizeStrap.vue";
 import ValueLozenge from "./ValueLozenge.vue";
@@ -52,8 +53,7 @@ const totalPrize = computed(() => formatMoney(state.presentation.totalPrize ?? 0
       "
     />
     <LifelinesLozenge
-      :lifelines="state.game.lifelines"
-      :enabled="state.game.lifelinesEnabled"
+      :lifelines="lifelinesInGame(state)"
       :shown="
         state.presentation.lifelinesShown &&
         !!state.question.question &&

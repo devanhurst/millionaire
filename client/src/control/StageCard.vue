@@ -9,6 +9,8 @@ import {
   lockAnswer,
   pullQuestion,
   questionPullable,
+  lifelineHolding,
+  lifelineUsedThisQuestion,
   switchingQuestion,
   toggleAnswerVisibility,
   unlockAnswer,
@@ -19,7 +21,6 @@ import {
 import {
   alternateStep,
   answersLockable,
-  lifelineUsedThisQuestion,
   lifelinesPlayable,
   nextStep,
   rulesActive,
@@ -28,6 +29,7 @@ import ConfirmModal from "./ConfirmModal.vue";
 import LifelineControls from "./LifelineControls.vue";
 import RulesControls from "./RulesControls.vue";
 import { enabledLifelines } from "./lifelines";
+import { hostAwaitsAnswer } from "@/lib/lifelines";
 import { hideCorrect } from "./useHideCorrect";
 import { runPrimaryCue } from "@/lib/primaryCue";
 
@@ -70,22 +72,25 @@ const TILE_CLASSES: Record<TileState, string> = {
 
 const walkAwayOpen = ref(false);
 const canWalkAway = computed(
-  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway && !switchingQuestion(),
+  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway && !lifelineHolding(),
 );
 
 const pullOpen = ref(false);
 
 // With the correct answer hidden, the page follows the host screen: nothing
-// marks it until an answer is locked in or the contestant walks away.
+// marks it until an answer is locked in or the contestant walks away, or until
+// the reveal if the host has been asked.
+const awaitsAnswer = computed(() => hideCorrect.value && hostAwaitsAnswer(question.value));
 const markCorrect = computed(
   () =>
     !question.value.answerRevealed &&
+    !awaitsAnswer.value &&
     question.value.switchPhase !== "revealed" &&
     (!hideCorrect.value || question.value.lockedAnswer !== null || question.value.walkedAway || switchingQuestion()),
 );
 // Like the host screen, the answer note shows once an answer is locked in.
 const answerNoteShown = computed(
-  () => !!current.value?.answerNote && (question.value.answerRevealed || question.value.lockedAnswer !== null || switchingQuestion()),
+  () => !!current.value?.answerNote && !awaitsAnswer.value && (question.value.answerRevealed || question.value.lockedAnswer !== null || switchingQuestion()),
 );
 </script>
 

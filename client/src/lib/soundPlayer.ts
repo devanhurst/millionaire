@@ -101,14 +101,21 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
   }
 
   // As a sound with a `loopFrom` nears its end, a second copy takes over from
-  // that point and the first fades out under it.
+  // that point and the first fades out under it. However late the check comes,
+  // the copy starts as far past the point as the first is into the overlap, so
+  // a bed cut to match there stays in time.
   const LOOP_OVERLAP_S = 1;
+  // The copy is loaded this long before the end, so it starts on time.
+  const LOOP_WARM_S = 6;
   function loopBack(audio: HTMLAudioElement, cue: string, loopFrom: number) {
-    if (fadeTimer || !(audio.duration - audio.currentTime < LOOP_OVERLAP_S)) return;
+    const url = audio.dataset.url!;
+    if (audio.duration - audio.currentTime < LOOP_WARM_S && !idle.get(url)?.length) idle.set(url, [warm(url)]);
+    const into = LOOP_OVERLAP_S - (audio.duration - audio.currentTime);
+    if (fadeTimer || !(into > 0)) return;
     audio.ontimeupdate = null;
     playing.delete(audio);
     leaving.add(audio);
-    void start(cue, false, { from: loopFrom, loopFrom }).then(() => {
+    void start(cue, false, { from: loopFrom + into, loopFrom }).then(() => {
       if (leaving.has(audio)) ramp([audio], 500, 20, () => {});
     });
   }

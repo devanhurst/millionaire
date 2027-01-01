@@ -175,7 +175,7 @@ export function audienceScreen(game: GameSnapshot, memberId: string): AudienceSc
 }
 
 function buildScreen(game: GameSnapshot, memberId: string): AudienceScreen {
-  // The contestant needs their phone no more.
+  // Until the room is next asked something: see resetRoom.
   if (game.fastestFinger.hotSeat === memberId) {
     return screen([textBox(translate("phones.hotSeat"))], translate("phones.hotSeatHeader"));
   }

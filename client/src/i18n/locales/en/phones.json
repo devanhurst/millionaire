@@ -14,7 +14,7 @@
     "lost": "**You didn't win this time.** The correct order was **{order}**.<br />{standBy}",
     "received": "**Answer received!** You answered **{order}** in {seconds} seconds. Good luck!",
     "timesUp": "**Time's up!** No answer this time.<br />{standBy}",
-    "hotSeat": "**You're in the hot seat!** Good luck! You won't need your phone again this game.",
+    "hotSeat": "**You're in the hot seat!** Good luck!",
     "voteReceived": "**Vote received!** You voted {answer}. Thanks!",
     "voteClosed": "**Voting has closed.** Thanks for playing along!",
     "asking": "**The contestant is asking the audience!** Get ready: the question is about to appear.",

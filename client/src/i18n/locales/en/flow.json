@@ -22,6 +22,8 @@
     "revealSwitched": "Reveal the old answer",
     "revealSwitchedDetail": "Switch the Question · it no longer counts",
     "switchQuestion": "Bring in the new question",
+    "endAskHost": "Host's final answer",
+    "endAskHostDetail": "Ask the Host · ends the lifeline",
     "showAnswer": "Show answer {letter}",
     "waiting": "Waiting for a final answer",
     "waitingDetail": "Click an answer or press A–D to lock it in",

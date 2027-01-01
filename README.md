@@ -21,8 +21,11 @@ There is no server to run for a local show: everything is a static site.
   comes next, so a phone showing one is plainly still connected: a welcome by
   name, a warning when the Ask the Audience question or a Fastest Finger
   question is about to appear, a confirmation of every vote and answer, and
-  whether a Fastest Finger player won. The winner's phone then stays on the hot
-  seat; everyone else is told to stand by for Ask the Audience. A room stays
+  whether a Fastest Finger player won. The winner's phone then says they're in
+  the hot seat; everyone else is told to stand by for Ask the Audience. Playing
+  Ask the Audience or Fastest Finger gives every phone a clean start, the last
+  winner's included, so a winner who chose not to play votes with everyone else.
+  A room stays
   open on Hackbox for 24 hours, and the control page returns to it after a
   reload.
 
@@ -93,17 +96,30 @@ The rest is a click away:
   question is over. Anything 50:50 removed or the audience voted goes with the
   old question. **Give it back** in its menu cancels it until the new question
   is in.
-- **Lifelines in the show**: **Game setup → Settings** chooses which lifelines
-  the show uses, and the controls leave out the rest. Switch the Question is off
-  until you turn it on, there or beside the main questions. The choice is kept
-  from game to game.
+- **Ask the Host** starts a bed for the host to help the contestant over, with
+  the ring of lights at the top of the studio on them in bright white. It holds
+  the game until they give their answer: **Host's final answer**, on the big
+  button, plays the dismissal, fades the ring out and brings the think music
+  back. The bed loops for as long as they talk. From then until the reveal, the
+  host screen shows neither the correct answer nor the answer note, even with an
+  answer locked in, so the host finds out when the contestant does. Nor does the
+  control page, if it's set to hide the correct answer. It can't be played while the
+  audience is voting.
+- **Lifelines in the show**: **Game setup → Settings** lists the lifelines the
+  show uses, in the order they appear everywhere: up to five, and the same one as
+  often as you like, e.g. three Phone-a-Friends. Each is used on its own. Keys
+  **1**–**5** play them by their place in the list. The list is kept from game to
+  game.
+- **50:50** needs all four answers showing, and can be played once on a question.
+  A question Switch the Question brings in can have another.
 - **Lifelines in the game**: each lifeline's card also pings it on the money tree
-  (the bell) and, in its menu, marks it used, gives it back or takes it out of
+  (the bell), each at a higher pitch than the one before it there, and, in its menu, marks it used, gives it back or takes it out of
   the game. One the show uses that isn't in the game shows a plus: click it to add it, at any
   point, and it joins the others on the money tree with a flash. Every game
-  starts with whichever of the three classic lifelines the show uses; add Switch the Question when the
+  starts with all of the show's, but for any with **From the start** unticked in
+  **Game setup** and any put there while the game is on; add those when the
   contestant earns it, as the syndicated show did at the second safe haven. The
-  **Game setup** button warns while it is in the game short of questions: any
+  **Game setup** button warns while Switch the Question is in the game short of questions: any
   missing from a loaded set, or none left to use in one you wrote yourself.
 - **Show lifelines** (above the question) slides a lozenge in over the answers
   on the game graphic, with the lifelines still available and the used ones
@@ -179,8 +195,9 @@ Times are Hackbox's own: from the keypad appearing on each phone to Submit, so
 a slow connection costs no one. An answer that was made in time but is still
 in flight when time runs out counts.
 
-**Contestants.** Everyone in the audience room votes in Ask the Audience; only
-contestants play Fastest Finger. With **Auto-admit** on, everyone who joins the
+**Contestants.** Everyone in the audience room votes in Ask the Audience, past
+winners included; only contestants play Fastest Finger. To let a past winner play
+it again, admit them from the **Audience only** list. With **Auto-admit** on, everyone who joins the
 room becomes a contestant. Turn it off to admit people by hand from the card's
 **Audience only** list, and remove anyone from **Playing**. The contestants
 online when the question goes up are that round's players.
@@ -289,7 +306,8 @@ python3 -I client/scripts/normalize-sounds.py NEW_SOUNDS_DIR OUT_DIR report.tsv
 ```
 
 Trimming moves a file's start, so recheck anything timed against it (the
-Fastest Finger stabs and think music, the Phone-a-Friend countdown).
+Fastest Finger stabs and think music, the Phone-a-Friend countdown, the point Ask the Host's bed
+loops from).
 
 ### Configuration
 

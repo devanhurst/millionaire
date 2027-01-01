@@ -2,6 +2,7 @@ import { computed, ref } from "vue";
 import { state } from "@/state/store";
 import { translate } from "@/i18n";
 import { alternatesMissing, editableStack } from "@/state/actions";
+import { lifelinesInGame } from "@/lib/lifelines";
 import type { StackId } from "@/types";
 
 // The Game setup panel: whether it's open, and what it shows. Shared, so that
@@ -38,8 +39,7 @@ export const switchShort = computed(() => {
 const switchNeedsQuestions = computed(
   () =>
     !state.game.over &&
-    state.game.lifelinesEnabled["switch-the-question"] &&
-    state.game.lifelines["switch-the-question"] &&
+    lifelinesInGame(state).some(({ kind, used }) => kind === "switch-the-question" && !used) &&
     switchShort.value,
 );
 

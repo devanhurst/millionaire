@@ -8,7 +8,8 @@ const STEP_MS = 500;
 export const TOTAL_TENTHS = 300;
 const STEP_TENTHS = 5;
 const RUN_MS = (TOTAL_TENTHS / STEP_TENTHS) * STEP_MS;
-const HIDE_AFTER_MS = LEAD_IN_MS + RUN_MS + 750;
+// From starting the clock to its being gone.
+export const PHONE_CALL_MS = LEAD_IN_MS + RUN_MS + 750;
 
 export function usePhoneAFriendClock() {
   const now = ref(writerNow());
@@ -24,7 +25,7 @@ export function usePhoneAFriendClock() {
     () =>
       elapsed.value !== null &&
       !state.presentation.phoneAFriend.endedEarly &&
-      elapsed.value < HIDE_AFTER_MS,
+      elapsed.value < PHONE_CALL_MS,
   );
 
   const tenthsLeft = computed(() => {
