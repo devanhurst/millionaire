@@ -1,7 +1,7 @@
 import { toRaw } from "vue";
 import type { GameSnapshot, Lifeline, OptionLetter, Question, SfxAction, StackId } from "@/types";
 import { OPTION_LETTERS } from "@/types";
-import { MAX_LIFELINES, lifelinesInGame } from "@/lib/lifelines";
+import { MAX_LIFELINES, lifelinesInGame, secondAnswerToCome } from "@/lib/lifelines";
 import { PHONE_CALL_MS } from "@/graphics/lifelines/usePhoneAFriendClock";
 import { newId, newRoomCode } from "@/lib/ids";
 import { MAX_HOST_KEY_LENGTH, newHostKey } from "@/lib/graphicLinks";
@@ -217,6 +217,7 @@ export function showAllAnswers() {
 }
 
 export function toggleAnswerVisibility(letter: OptionLetter) {
+  if (letter === state.question.doubleDip?.wrongAnswer) return;
   mutate((draft) => {
     draft.question.answerVisibility[letter] =
       !draft.question.answerVisibility[letter];
@@ -224,13 +225,18 @@ export function toggleAnswerVisibility(letter: OptionLetter) {
 }
 
 export function lockAnswer(letter: OptionLetter) {
-  if (state.question.answerRevealed || lifelineHolding()) return;
+  const { doubleDip } = state.question;
+  if (state.question.answerRevealed || lifelineHolding() || letter === doubleDip?.wrongAnswer) return;
   mutate((draft) => {
     draft.question.lockedAnswer = letter;
     draft.presentation.lifelinesShown = false;
   });
   // After walking away the host can still sample the guess, in silence.
   if (state.question.walkedAway) return;
+  if (doubleDip) {
+    sfx({ action: "play", cue: `lifelines:double-dip:${doubleDip.wrongAnswer ? "second" : "first"}-final` });
+    return;
+  }
   const { finalAnswer } = cuesFor(state.question.question?.number ?? 1);
   if (finalAnswer) sfx({ action: "play", cue: finalAnswer });
 }
@@ -244,6 +250,10 @@ export function unlockAnswer() {
     draft.question.lockedAnswer = null;
   });
   if (walkedAway) return;
+  if (state.question.doubleDip) {
+    doubleDipBed({ opening: false });
+    return;
+  }
   const { finalAnswer, thinkMusic } = cuesFor(question.number);
   if (finalAnswer && thinkMusic) sfx({ action: "bed", cue: thinkMusic });
 }
@@ -253,8 +263,9 @@ export function unlockAnswer() {
 export const WALK_AWAY_FADE_MS = 3000;
 
 export function walkAway() {
-  const { question, answerRevealed, lockedAnswer, walkedAway } = state.question;
-  if (!question || answerRevealed || lockedAnswer || walkedAway || lifelineHolding()) return;
+  // Playing Double Dip commits the contestant to answering.
+  const { question, answerRevealed, lockedAnswer, walkedAway, doubleDip } = state.question;
+  if (!question || answerRevealed || lockedAnswer || walkedAway || doubleDip || lifelineHolding()) return;
   mutate((draft) => {
     draft.question.walkedAway = true;
     draft.presentation.valueShown = false;
@@ -285,6 +296,11 @@ export function showTotalPrize() {
 export function revealCorrectAnswer() {
   const question = state.question.question;
   if (!question || lifelineHolding()) return;
+  const { lockedAnswer } = state.question;
+  if (secondAnswerToCome(state.question) && lockedAnswer && lockedAnswer !== question.correctAnswer) {
+    dropFirstAnswer(lockedAnswer);
+    return;
+  }
   const walked = state.question.walkedAway || !state.question.lockedAnswer;
   // A sampled guess after walking away never counts.
   const isCorrect =
@@ -310,8 +326,11 @@ export function revealCorrectAnswer() {
   });
 
   if (isCorrect) {
+    // Double Dip's music took the place of the bed round 1's questions share,
+    // so the bed comes back for the next one.
+    const bedAction = state.question.doubleDip ? "resume-bed" : "sting";
     sfx({
-      action: cues.correctIsSting ? "sting" : "play",
+      action: cues.correctIsSting ? bedAction : "play",
       cue: cues.correctAnswer,
     });
     const stillShowing = () =>
@@ -514,14 +533,15 @@ const ASK_THE_HOST = "lifelines:ask-the-host:start";
 // It is a constant 192 kb/s, as browsers can only seek that precisely.
 const ASK_THE_HOST_LOOP_FROM = 9.89;
 
-// A call to a friend goes with it, but a vote has to be finished first.
-export const hostAskable = () => {
+// Ask the Host and Double Dip take over from a call to a friend, but a vote has
+// to be finished first.
+export const voteFinished = () => {
   const { voting, roomCodeRevealed } = state.askTheAudience;
   return !voting && !roomCodeRevealed;
 };
 
 export function useAskTheHost(id: string) {
-  if (!state.question.question || lifelineHolding() || !hostAskable()) return;
+  if (!state.question.question || lifelineHolding() || !voteFinished()) return;
   clearLifelineTimers();
   mutate((draft) => {
     spendLifeline(draft, id);
@@ -550,6 +570,48 @@ function cancelAskTheHost() {
   });
   sfx({ action: "stop" });
   sfx({ action: "resume-bed" });
+}
+
+// Double Dip: two answers at the question, under music of its own until the
+// last of them is settled. Playing it is as good as a final answer: no giving it
+// back, no walking away and no other lifeline.
+//
+// Each bed's file is its opening, then three passes of the bed and a second of
+// the next, so the last second is the same music as the one from `loopFrom`.
+// They are a constant 192 kb/s, as browsers can only seek that precisely.
+const DOUBLE_DIP_BEDS = {
+  first: { cue: "lifelines:double-dip:start", loopFrom: 21 },
+  second: { cue: "lifelines:double-dip:first-wrong", loopFrom: 22.5 },
+};
+
+// The bed for the answer to come. Coming back to it after an answer is unlocked
+// skips its opening, which for the second is the sound of the wrong answer.
+function doubleDipBed({ opening }: { opening: boolean }) {
+  const { cue, loopFrom } = DOUBLE_DIP_BEDS[state.question.doubleDip?.wrongAnswer ? "second" : "first"];
+  sfx({ action: "play", cue, loopFrom, ...(opening ? {} : { from: loopFrom }) });
+}
+
+export function useDoubleDip(id: string) {
+  const { question, answerRevealed, lockedAnswer, walkedAway, doubleDip } = state.question;
+  if (!question || answerRevealed || lockedAnswer || walkedAway || doubleDip || lifelineHolding() || !voteFinished()) return;
+  clearLifelineTimers();
+  mutate((draft) => {
+    spendLifeline(draft, id);
+    draft.question.doubleDip = { wrongAnswer: null };
+    draft.presentation.lifelinesShown = false;
+    draft.presentation.phoneAFriend = { startedAt: null, endedEarly: true };
+  });
+  doubleDipBed({ opening: true });
+}
+
+// The first answer was wrong: it goes dark, and the contestant answers again.
+function dropFirstAnswer(letter: OptionLetter) {
+  mutate((draft) => {
+    draft.question.doubleDip = { wrongAnswer: letter };
+    draft.question.answerVisibility[letter] = false;
+    draft.question.lockedAnswer = null;
+  });
+  doubleDipBed({ opening: true });
 }
 
 // A lifeline has the floor: nothing can be locked in, and no other lifeline
@@ -747,7 +809,13 @@ function cancelLifeline(id: string) {
   if (inPlay(id, "ask-the-host")) cancelAskTheHost();
 }
 
+// Playing Double Dip is as good as a final answer: it can't be given back while
+// its question is being answered.
+export const lifelineCommitted = (id: string) =>
+  !!state.question.doubleDip && !state.question.answerRevealed && inPlay(id, "double-dip");
+
 export function toggleLifeline(id: string) {
+  if (lifelineCommitted(id)) return;
   const used = state.game.lifelinesUsed.includes(id);
   if (used) cancelLifeline(id);
   mutate((draft) => {

@@ -23,7 +23,8 @@
       "phone-a-friend": "Phone-a-Friend",
       "ask-the-audience": "Ask the Audience",
       "ask-the-host": "Ask the Host",
-      "switch-the-question": "Switch the Question"
+      "switch-the-question": "Switch the Question",
+      "double-dip": "Double Dip"
     },
     "use": "Use",
     "useNamed": "Use {lifeline}",

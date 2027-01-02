@@ -11,8 +11,10 @@ import switchTheQuestion from "@/assets/images/lifelines/switch-the-question.svg
 import switchTheQuestionUsed from "@/assets/images/lifelines/switch-the-question-used.svg";
 import askTheHost from "@/assets/images/lifelines/ask-the-host.svg";
 import askTheHostUsed from "@/assets/images/lifelines/ask-the-host-used.svg";
+import doubleDip from "@/assets/images/lifelines/double-dip.svg";
+import doubleDipUsed from "@/assets/images/lifelines/double-dip-used.svg";
 import { translate } from "@/i18n";
-import { useAskTheAudience, useAskTheHost, useFiftyFifty, usePhoneAFriend, useSwitchTheQuestion } from "@/state/actions";
+import { useAskTheAudience, useAskTheHost, useDoubleDip, useFiftyFifty, usePhoneAFriend, useSwitchTheQuestion } from "@/state/actions";
 
 export interface LifelineInfo {
   id: string;
@@ -35,6 +37,7 @@ const KINDS: Record<Lifeline, { image: string; usedImage: string; play: (id: str
   "ask-the-audience": { image: askTheAudience, usedImage: askTheAudienceUsed, play: useAskTheAudience },
   "ask-the-host": { image: askTheHost, usedImage: askTheHostUsed, play: useAskTheHost },
   "switch-the-question": { image: switchTheQuestion, usedImage: switchTheQuestionUsed, play: useSwitchTheQuestion },
+  "double-dip": { image: doubleDip, usedImage: doubleDipUsed, play: useDoubleDip },
 };
 
 // The lifelines this show uses, in the game or not.

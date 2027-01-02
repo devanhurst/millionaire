@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { formatMoney } from "@/lib/money";
 import { ladderStats } from "@/lib/ladderStats";
-import { hostAwaitsAnswer } from "@/lib/lifelines";
+import { hostAwaitsAnswer, secondAnswerToCome } from "@/lib/lifelines";
 import type { GameState, Question, QuestionState } from "@/types";
 
 const props = defineProps<{
@@ -27,8 +27,12 @@ const lockedAnswerInfoClass = computed(() => {
   return lockedAnswer === question?.correctAnswer ? "correct" : "incorrect";
 });
 
-const showCorrectLetter = computed(() =>
-  ["incorrect", "walked"].includes(lockedAnswerInfoClass.value),
+// Double Dip's first answer shows as right or wrong, but with a second to come,
+// nothing says what the right one is.
+const secondToCome = computed(() => secondAnswerToCome(props.questionState));
+
+const showCorrectLetter = computed(
+  () => !secondToCome.value && ["incorrect", "walked"].includes(lockedAnswerInfoClass.value),
 );
 </script>
 
@@ -55,7 +59,7 @@ const showCorrectLetter = computed(() =>
         {{ questionState.question.questionNote }}
       </div>
       <div
-        v-if="(questionState.lockedAnswer || switching) && !awaitsAnswer && questionState.question?.answerNote"
+        v-if="(questionState.lockedAnswer || switching) && !awaitsAnswer && !secondToCome && questionState.question?.answerNote"
         class="host-info-panel note"
       >
         <span>{{ $t("graphics.answerNote") }}</span>

@@ -3,7 +3,7 @@ import { onGameEvent, snapshot, startControl, state, withDefaults } from "@/stat
 import { defaultSnapshot } from "@/state/defaults";
 import { availableLifelines } from "./lifelines";
 import { switchShort } from "./useGameSetup";
-import { blankStack, clearFallbackStack, editableStack, alternatesMissing, loadQuestionStack, moveQuestion, pingLifeline, pullQuestion, revealCorrectAnswer, setFallbackStack, setLifelineEnabled, setLifelineHeld, addLifeline, moveLifeline, removeLifeline, endPhoneAFriendEarly, startPhoneAFriendCountdown, updateQuestion, useAskTheHost, usePhoneAFriend, useSwitchTheQuestion, clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, setMillionaireTitle, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleLifelinesShown, unlockAnswer, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
+import { blankStack, clearFallbackStack, editableStack, alternatesMissing, loadQuestionStack, moveQuestion, pingLifeline, pullQuestion, revealCorrectAnswer, setFallbackStack, setLifelineEnabled, setLifelineHeld, addLifeline, moveLifeline, removeLifeline, endPhoneAFriendEarly, startPhoneAFriendCountdown, updateQuestion, useAskTheHost, usePhoneAFriend, useSwitchTheQuestion, clearRulesTree, climbMoneyTree, lockAnswer, newGame, rulesSafeHavens, setFormat, setMillionaireTitle, showRulesSafeHaven, showAllAnswers, startVoting, revealResults, toggleLifeline, toggleAnswerVisibility, toggleLifelinesShown, unlockAnswer, useDoubleDip, useAskTheAudience, useFiftyFifty, walkAway } from "@/state/actions";
 import type { Lifeline } from "@/types";
 import { hostAwaitsAnswer, lifelinesInGame } from "@/lib/lifelines";
 import { bobHouse, kevinSmith } from "@/lib/questionStacks";
@@ -715,6 +715,150 @@ describe("the next step through a game", () => {
         expect(state.presentation.askingHost).toBe(false);
         expect(sounds).toEqual(["stop", "resume-bed"]);
       }
+    });
+  });
+
+  describe("Double Dip", () => {
+    const LIFELINE = "double-dip";
+    let sounds: string[] = [];
+    // On screen with its answers up, and the lifeline played.
+    const ready = (number = 8) => {
+      give(LIFELINE);
+      state.game.correctAnswers = number - 1;
+      state.presentation.lights = number > 5 ? "round-2" : "round-1";
+      run(); // fire
+      showAllAnswers();
+      sounds = [];
+      useDoubleDip(LIFELINE);
+    };
+    const right = () => state.question.question!.correctAnswer;
+    const wrong = () => (["A", "B", "C", "D"] as const).filter((letter) => letter !== right());
+    beforeEach(() =>
+      onGameEvent((event) => {
+        if (event.type !== "sfx") return;
+        const from = "from" in event && event.from ? ` from ${event.from}` : "";
+        sounds.push(("cue" in event ? `${event.action} ${event.cue}` : event.action) + from);
+      }),
+    );
+
+    it("lets a wrong first answer go, and ends the question on the second", () => {
+      ready();
+      expect(nextStep.value.label).toBe("Waiting for the first answer");
+      const [first, second] = wrong();
+      lockAnswer(first);
+      run(); // reveal
+      expect(state.question).toMatchObject({ doubleDip: { wrongAnswer: first }, lockedAnswer: null, answerRevealed: false });
+      expect(state.question.answerVisibility[first]).toBe(false);
+      expect(state.game.over).toBe(false);
+      expect(state.presentation.lights).toBe("round-2");
+      expect(nextStep.value.label).toBe("Waiting for the second answer");
+      // It is out of the running.
+      toggleAnswerVisibility(first);
+      lockAnswer(first);
+      expect(state.question.answerVisibility[first]).toBe(false);
+      expect(state.question.lockedAnswer).toBeNull();
+      lockAnswer(second);
+      run(); // reveal
+      expect(state.question.answerRevealed).toBe(true);
+      expect(state.game.over).toBe(true);
+      expect(sounds).toEqual([
+        "play lifelines:double-dip:start",
+        "play lifelines:double-dip:first-final",
+        "play lifelines:double-dip:first-wrong",
+        "play lifelines:double-dip:second-final",
+        "play wrong-answer:8",
+      ]);
+    });
+
+    it("wins on either answer", () => {
+      for (const misses of [0, 1]) {
+        Object.assign(state, defaultSnapshot());
+        ready();
+        for (const letter of [...wrong().slice(0, misses), right()]) {
+          lockAnswer(letter);
+          run();
+        }
+        expect(state.game.correctAnswers).toBe(8);
+        expect(sounds.at(-1)).toBe("play correct-answer:8");
+      }
+    });
+
+    it("brings back the bed round 1's questions share", () => {
+      ready(3);
+      lockAnswer(right());
+      run();
+      expect(sounds.at(-1)).toBe("resume-bed correct-answer:3");
+    });
+
+    it("is played out: no walking away, and no other lifeline", () => {
+      ready();
+      walkAway();
+      expect(state.question.walkedAway).toBe(false);
+      for (const id of inGame()) expect(lifelinePlayable(id)).toBe(false);
+    });
+
+    it("can follow 50:50, leaving only the right answer after a miss", () => {
+      give(LIFELINE);
+      state.game.correctAnswers = 7;
+      state.presentation.lights = "round-2";
+      run(); // fire
+      showAllAnswers();
+      useFiftyFifty("fifty-fifty");
+      expect(lifelinePlayable(LIFELINE)).toBe(true);
+      useDoubleDip(LIFELINE);
+      lockAnswer(wrong().find((letter) => state.question.answerVisibility[letter])!);
+      run();
+      const shown = Object.entries(state.question.answerVisibility).filter(([, visible]) => visible);
+      expect(shown).toEqual([[right(), true]]);
+      expect(nextStep.value.run).toBeUndefined();
+    });
+
+    it("goes back to its bed, past the opening, when an answer is unlocked", () => {
+      ready();
+      lockAnswer("A");
+      unlockAnswer();
+      expect(sounds.at(-1)).toBe("play lifelines:double-dip:start from 21");
+      lockAnswer(wrong()[0]);
+      run();
+      lockAnswer(right());
+      unlockAnswer();
+      expect(sounds.at(-1)).toBe("play lifelines:double-dip:first-wrong from 22.5");
+    });
+
+    it("can't be given back until its question is over", () => {
+      ready();
+      const commits = () => {
+        const before = [...sounds];
+        toggleLifeline(LIFELINE);
+        expect(state.game.lifelinesUsed).toContain(LIFELINE);
+        setLifelineEnabled(LIFELINE, false);
+        setLifelineEnabled(LIFELINE, true);
+        expect(state.question.doubleDip).not.toBeNull();
+        expect(sounds).toEqual(before);
+        walkAway();
+        expect(state.question.walkedAway).toBe(false);
+        for (const id of inGame()) expect(lifelinePlayable(id)).toBe(false);
+      };
+      commits();
+      lockAnswer(wrong()[0]);
+      commits();
+      run(); // reveal
+      commits();
+      lockAnswer(right());
+      run();
+      toggleLifeline(LIFELINE);
+      expect(state.game.lifelinesUsed).not.toContain(LIFELINE);
+    });
+
+    it("waits for an audience vote to finish", () => {
+      give(LIFELINE);
+      state.game.correctAnswers = 7;
+      state.presentation.lights = "round-2";
+      run();
+      showAllAnswers();
+      useAskTheAudience("ask-the-audience");
+      useDoubleDip(LIFELINE);
+      expect(state.question.doubleDip).toBeNull();
     });
   });
 

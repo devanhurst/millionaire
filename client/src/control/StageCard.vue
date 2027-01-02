@@ -29,7 +29,7 @@ import ConfirmModal from "./ConfirmModal.vue";
 import LifelineControls from "./LifelineControls.vue";
 import RulesControls from "./RulesControls.vue";
 import { enabledLifelines } from "./lifelines";
-import { hostAwaitsAnswer } from "@/lib/lifelines";
+import { hostAwaitsAnswer, secondAnswerToCome } from "@/lib/lifelines";
 import { hideCorrect } from "./useHideCorrect";
 import { runPrimaryCue } from "@/lib/primaryCue";
 
@@ -37,11 +37,12 @@ const { t } = useI18n();
 const question = computed(() => state.question);
 const current = computed(() => question.value.question);
 
-type TileState = "hidden" | "eliminated" | "shown" | "locked" | "correct" | "wrong";
+type TileState = "hidden" | "eliminated" | "missed" | "shown" | "locked" | "correct" | "wrong";
 
 function tileState(letter: OptionLetter): TileState {
   const q = question.value;
   const isCorrect = q.question?.correctAnswer === letter;
+  if (q.doubleDip?.wrongAnswer === letter) return "missed";
   if (q.answerRevealed) {
     if (isCorrect) return "correct";
     if (q.lockedAnswer === letter) return "wrong";
@@ -64,6 +65,7 @@ function clickTile(letter: OptionLetter) {
 const TILE_CLASSES: Record<TileState, string> = {
   hidden: "border-dashed border-lozenge/40 bg-transparent text-muted hover:border-lozenge",
   eliminated: "border-transparent bg-elevated/30 text-dimmed line-through cursor-default",
+  missed: "border-transparent bg-elevated/30 text-dimmed line-through cursor-default",
   shown: "border-lozenge bg-stage-900 text-highlighted hover:border-locked hover:ring-2 hover:ring-locked/30",
   locked: "border-locked bg-locked text-black",
   correct: "border-correct bg-correct text-black",
@@ -72,7 +74,7 @@ const TILE_CLASSES: Record<TileState, string> = {
 
 const walkAwayOpen = ref(false);
 const canWalkAway = computed(
-  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway && !lifelineHolding(),
+  () => !!current.value && !question.value.answerRevealed && !question.value.lockedAnswer && !question.value.walkedAway && !question.value.doubleDip && !lifelineHolding(),
 );
 
 const pullOpen = ref(false);
@@ -88,9 +90,15 @@ const markCorrect = computed(
     question.value.switchPhase !== "revealed" &&
     (!hideCorrect.value || question.value.lockedAnswer !== null || question.value.walkedAway || switchingQuestion()),
 );
-// Like the host screen, the answer note shows once an answer is locked in.
+// With a second answer to come, a wrong first one only goes unmarked.
+const marked = (letter: OptionLetter) =>
+  current.value?.correctAnswer === letter &&
+  markCorrect.value &&
+  (!hideCorrect.value || !secondAnswerToCome(question.value) || question.value.lockedAnswer === letter);
+// Like the host screen, the answer note shows once an answer is locked in, but
+// for the first of Double Dip's two.
 const answerNoteShown = computed(
-  () => !!current.value?.answerNote && !awaitsAnswer.value && (question.value.answerRevealed || question.value.lockedAnswer !== null || switchingQuestion()),
+  () => !!current.value?.answerNote && !awaitsAnswer.value && !secondAnswerToCome(question.value) && (question.value.answerRevealed || question.value.lockedAnswer !== null || switchingQuestion()),
 );
 </script>
 
@@ -119,6 +127,9 @@ const answerNoteShown = computed(
           </UBadge>
           <UBadge v-if="question.switchPhase" color="primary" variant="subtle" icon="i-lucide-refresh-cw">
             {{ t(question.switchPhase === "switched" ? "stage.switched" : "stage.switching") }}
+          </UBadge>
+          <UBadge v-if="question.doubleDip" color="primary" variant="subtle">
+            {{ t(question.doubleDip.wrongAnswer ? "stage.secondAnswer" : "stage.firstAnswer") }}
           </UBadge>
           <UBadge v-if="current?.safety" color="secondary" variant="outline" icon="i-lucide-shield-check">
             {{ t("stage.safeHaven") }}
@@ -187,7 +198,7 @@ const answerNoteShown = computed(
             </span>
             <span class="font-show text-2xl truncate flex-1">{{ current.answers[letter] }}</span>
             <UIcon
-              v-if="current.correctAnswer === letter && markCorrect"
+              v-if="marked(letter)"
               name="i-lucide-check"
               class="size-5 text-correct shrink-0"
               :class="{ 'text-black/70': tileState(letter) === 'locked' }"

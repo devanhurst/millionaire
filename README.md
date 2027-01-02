@@ -105,6 +105,15 @@ The rest is a click away:
   answer locked in, so the host finds out when the contestant does. Nor does the
   control page, if it's set to hide the correct answer. It can't be played while the
   audience is voting.
+- **Double Dip** gives the contestant two answers at the question. Playing it puts
+  the x2 logo up between the answers and starts music of its own in place of the
+  think music. Lock in the first answer and reveal it: if it's wrong, it goes dark
+  and the contestant answers again; if it's right, or once the second is revealed,
+  the question ends like any other. Playing it is as good as a final answer: no
+  giving it back, no walking away and no more lifelines on that question, so play
+  50:50 before it. While a second answer is still to come, the host screen shows
+  only whether the first is right, not which answer is. It can't be played while
+  the audience is voting.
 - **Lifelines in the show**: **Game setup → Settings** lists the lifelines the
   show uses, in the order they appear everywhere: up to five, and the same one as
   often as you like, e.g. three Phone-a-Friends. Each is used on its own. Keys
@@ -306,8 +315,8 @@ python3 -I client/scripts/normalize-sounds.py NEW_SOUNDS_DIR OUT_DIR report.tsv
 ```
 
 Trimming moves a file's start, so recheck anything timed against it (the
-Fastest Finger stabs and think music, the Phone-a-Friend countdown, the point Ask the Host's bed
-loops from).
+Fastest Finger stabs and think music, the Phone-a-Friend countdown, the points Ask the Host's and
+Double Dip's beds loop from).
 
 ### Configuration
 

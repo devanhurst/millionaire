@@ -4,6 +4,8 @@
     "walkedAway": "Walked away",
     "switching": "Switching the question",
     "switched": "Switched question",
+    "firstAnswer": "Double Dip: first answer",
+    "secondAnswer": "Double Dip: second answer",
     "safeHaven": "Safe haven",
     "showValue": "Show value",
     "hideValue": "Hide value",
@@ -18,6 +20,7 @@
     "tile": {
       "hidden": "Click to show",
       "eliminated": "Removed by 50:50",
+      "missed": "Wrong first answer",
       "shown": "Click to lock in",
       "locked": "Click to deselect",
       "correct": "Correct",

@@ -143,6 +143,18 @@ onUnmounted(
   background-image: url("../../assets/images/lifelines/ask-the-host-used.svg");
 }
 
+.lifeline-icon--double-dip {
+  background-image: url("../../assets/images/lifelines/double-dip.svg");
+}
+
+.lifeline-icon--double-dip.ping {
+  background-image: url("../../assets/images/lifelines/double-dip-selected.svg");
+}
+
+.lifeline-icon--double-dip.used {
+  background-image: url("../../assets/images/lifelines/double-dip-used.svg");
+}
+
 .lifeline-icon.ping {
   opacity: 0;
   transition:
