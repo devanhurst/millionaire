@@ -107,7 +107,7 @@ The rest is a click away:
   audience is voting.
 - **Double Dip** gives the contestant two answers at the question. Playing it puts
   the x2 logo up between the answers and starts music of its own in place of the
-  think music. Lock in the first answer and reveal it: if it's wrong, it goes dark
+  think music. Lock in the first answer and reveal it: if it's wrong, it fades
   and the contestant answers again; if it's right, or once the second is revealed,
   the question ends like any other. Playing it is as good as a final answer: no
   giving it back, no walking away and no more lifelines on that question, so play

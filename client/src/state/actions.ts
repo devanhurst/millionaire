@@ -604,7 +604,7 @@ export function useDoubleDip(id: string) {
   doubleDipBed({ opening: true });
 }
 
-// The first answer was wrong: it goes dark, and the contestant answers again.
+// The first answer was wrong: it fades, and the contestant answers again.
 function dropFirstAnswer(letter: OptionLetter) {
   mutate((draft) => {
     draft.question.doubleDip = { wrongAnswer: letter };

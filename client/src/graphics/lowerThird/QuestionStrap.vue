@@ -138,6 +138,7 @@ const isCorrect = (letter: OptionLetter) =>
           :answer="questionState.question?.answers[row[0]] ?? ''"
           :visible="questionState.answerVisibility[row[0]]"
           :dimmed="previewHidden && !!questionState.question"
+          :missed="questionState.doubleDip?.wrongAnswer === row[0]"
           :correct="isCorrect(row[0])"
           :locked="questionState.lockedAnswer === row[0]"
         />
@@ -147,6 +148,7 @@ const isCorrect = (letter: OptionLetter) =>
           :answer="questionState.question?.answers[row[1]] ?? ''"
           :visible="questionState.answerVisibility[row[1]]"
           :dimmed="previewHidden && !!questionState.question"
+          :missed="questionState.doubleDip?.wrongAnswer === row[1]"
           :correct="isCorrect(row[1])"
           :locked="questionState.lockedAnswer === row[1]"
         />
