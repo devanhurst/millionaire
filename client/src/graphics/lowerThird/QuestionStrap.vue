@@ -5,7 +5,7 @@ import AnswerLozenge from "./AnswerLozenge.vue";
 import { hasBreaks, questionLines } from "@/lib/questionText";
 import Lozenge from "../lozenge/Lozenge.vue";
 import LozengeRow from "../lozenge/LozengeRow.vue";
-import SwitchLogo from "./SwitchLogo.vue";
+import LifelineLogo from "./LifelineLogo.vue";
 
 // With no question the lozenges stay up, empty, as they do on the studio
 // screens. `previewHidden` dims rather than hides unrevealed answers, for the
@@ -103,6 +103,12 @@ const textWeight = computed(() => {
   return "";
 });
 
+// Double Dip can follow a switch, and takes its logo's place.
+const logo = computed(() => {
+  if (props.questionState.doubleDip) return "double-dip";
+  return props.questionState.switchPhase ? "switch-the-question" : null;
+});
+
 const rows: OptionLetter[][] = [
   ["A", "B"],
   ["C", "D"],
@@ -132,6 +138,7 @@ const isCorrect = (letter: OptionLetter) =>
           :answer="questionState.question?.answers[row[0]] ?? ''"
           :visible="questionState.answerVisibility[row[0]]"
           :dimmed="previewHidden && !!questionState.question"
+          :missed="questionState.doubleDip?.wrongAnswer === row[0]"
           :correct="isCorrect(row[0])"
           :locked="questionState.lockedAnswer === row[0]"
         />
@@ -141,12 +148,13 @@ const isCorrect = (letter: OptionLetter) =>
           :answer="questionState.question?.answers[row[1]] ?? ''"
           :visible="questionState.answerVisibility[row[1]]"
           :dimmed="previewHidden && !!questionState.question"
+          :missed="questionState.doubleDip?.wrongAnswer === row[1]"
           :correct="isCorrect(row[1])"
           :locked="questionState.lockedAnswer === row[1]"
         />
       </LozengeRow>
       <Transition name="logo">
-        <SwitchLogo v-if="questionState.switchPhase" />
+        <LifelineLogo v-if="logo" :key="logo" :lifeline="logo" />
       </Transition>
     </div>
   </div>
@@ -212,9 +220,21 @@ const isCorrect = (letter: OptionLetter) =>
   height: 88px;
 }
 
-.logo-enter-active,
+/* As on the show, the logo zooms up from a third of its size as it fades in.
+   The two keep pace, or most of the zoom would be over before it could be seen.
+   It leaves with a fade alone. */
+.logo-enter-active {
+  transition:
+    transform 0.4s ease-in-out,
+    opacity 0.4s ease-in-out;
+}
+
+.answers .logo-enter-from {
+  transform: translate(-50%, -50%) scale(0.3);
+}
+
 .logo-leave-active {
-  transition: opacity 0.2s;
+  transition: opacity 0.3s ease-in-out;
 }
 
 .logo-enter-from,

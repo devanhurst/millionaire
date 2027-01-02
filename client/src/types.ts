@@ -1,7 +1,7 @@
 export type OptionLetter = "A" | "B" | "C" | "D";
 export const OPTION_LETTERS: readonly OptionLetter[] = ["A", "B", "C", "D"];
 
-export type Lifeline = "fifty-fifty" | "phone-a-friend" | "ask-the-audience" | "ask-the-host" | "switch-the-question";
+export type Lifeline = "fifty-fifty" | "phone-a-friend" | "ask-the-audience" | "ask-the-host" | "switch-the-question" | "double-dip";
 // In the order the host is offered them.
 export const LIFELINE_KINDS: readonly Lifeline[] = [
   "fifty-fifty",
@@ -9,6 +9,7 @@ export const LIFELINE_KINDS: readonly Lifeline[] = [
   "ask-the-audience",
   "ask-the-host",
   "switch-the-question",
+  "double-dip",
 ];
 
 // One of the show's lifelines. There can be several of a kind, so each has an id.
@@ -61,6 +62,9 @@ export interface QuestionState {
   // still to be revealed, silently.
   walkedAway: boolean;
   switchPhase: SwitchPhase | null;
+  // Double Dip is in play: a wrong first answer, kept here, comes off the board
+  // and the contestant answers again. Null when it hasn't been played.
+  doubleDip: { wrongAnswer: OptionLetter | null } | null;
 }
 
 export interface AskTheAudienceState {
@@ -255,8 +259,9 @@ export interface GameSnapshot {
 export type SfxAction =
   | { action: "sting" | "bed"; cue: string }
   // With `loopFrom`, it carries on from that many seconds in each time it runs
-  // out, without becoming the bed that `resume-bed` brings back.
-  | { action: "play"; cue: string; loopFrom?: number }
+  // out, without becoming the bed that `resume-bed` brings back. `from` is where
+  // it starts, to come back to a bed without its opening.
+  | { action: "play"; cue: string; from?: number; loopFrom?: number }
   | { action: "resume-bed"; cue?: string }
   | { action: "stop" }
   // Fades out everything playing, then stops it.

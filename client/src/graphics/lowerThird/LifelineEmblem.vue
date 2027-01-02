@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import type { Lifeline } from "@/types";
+import DoubleDipMark from "./DoubleDipMark.vue";
 
 // A lifeline's oval: the money tree's art as vectors, since those images are
 // too small to stay sharp at the size the lifelines lozenge shows them. The
@@ -59,6 +60,8 @@ const MICROPHONE_GRILLE = "M-3.4 -34V-19.5M3.4 -34V-19.5M-10.5 -28.6H10.5M-10.5 
       <circle cx="67.5" cy="40.5" r="18.5" />
       <path d="M68.5 44.5 L86.5 63" />
     </g>
+
+    <DoubleDipMark v-else-if="lifeline === 'double-dip'" />
 
     <!-- The same microphone as the money tree's ask-the-host.svg. -->
     <g v-else-if="lifeline === 'ask-the-host'" transform="translate(67.5 41.5) rotate(27)">

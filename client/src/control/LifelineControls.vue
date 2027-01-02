@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { state } from "@/state/store";
-import { alternateQuestion, lifelineUsedThisQuestion, openAudience, pingLifeline, setLifelineEnabled, toggleLifeline } from "@/state/actions";
+import { alternateQuestion, lifelineCommitted, lifelineUsedThisQuestion, openAudience, pingLifeline, setLifelineEnabled, toggleLifeline } from "@/state/actions";
 import { availableLifelines, type LifelineInfo } from "./lifelines";
 import { openSetup, switchShort, writeQuestion } from "./useGameSetup";
 import { lifelinePlayable, lifelinesPlayable } from "./useShowFlow";
@@ -90,7 +90,7 @@ const menu = (lifeline: LifelineInfo) => [
   [
     !lifeline.used
       ? { label: t("lifelines.menu.markUsed"), icon: "i-lucide-x", onSelect: () => toggleLifeline(lifeline.id) }
-      : { label: t("lifelines.menu.giveBack"), icon: "i-lucide-undo-2", onSelect: () => toggleLifeline(lifeline.id) },
+      : { label: t("lifelines.menu.giveBack"), icon: "i-lucide-undo-2", disabled: lifelineCommitted(lifeline.id), onSelect: () => toggleLifeline(lifeline.id) },
     { label: t("lifelines.menu.remove"), icon: "i-lucide-circle-minus", onSelect: () => setLifelineEnabled(lifeline.id, false) },
   ],
 ];

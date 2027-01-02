@@ -25,5 +25,6 @@ export function fastestFingerQuestionState(round: FastestFingerState): QuestionS
     lifelinesUsed: [],
     walkedAway: false,
     switchPhase: null,
+    doubleDip: null,
   };
 }

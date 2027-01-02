@@ -45,6 +45,7 @@ export const defaultQuestionState = (): QuestionState => ({
   lifelinesUsed: [],
   walkedAway: false,
   switchPhase: null,
+  doubleDip: null,
 });
 
 export const defaultAskTheAudienceState = (): AskTheAudienceState => ({

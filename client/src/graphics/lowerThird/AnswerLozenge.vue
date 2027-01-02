@@ -12,6 +12,8 @@ const props = defineProps<{
   correct: boolean;
   visible: boolean;
   dimmed?: boolean;
+  // Answered wrong, with Double Dip's second answer to come.
+  missed?: boolean;
 }>();
 
 // A and C sit on the left, so their outlines light up towards the middle.
@@ -36,7 +38,7 @@ const squeeze = computed(() => {
   <Lozenge class="answer-lozenge" :class="{ locked, correct }" :fill="fill" :glow="glow">
     <AnswerLabel
       class="answer-content"
-      :class="{ hidden: !visible && !dimmed, dimmed: !visible && dimmed }"
+      :class="{ missed, hidden: !visible && !dimmed && !missed, dimmed: !visible && dimmed && !missed }"
       :letter="letter"
       :answer="answer"
       :squeeze="squeeze"
@@ -67,6 +69,10 @@ const squeeze = computed(() => {
 
 .answer-content.dimmed {
   opacity: 0.3;
+}
+
+.answer-content.missed {
+  opacity: 0.4;
 }
 
 .locked .answer-content,

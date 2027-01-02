@@ -166,14 +166,14 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
   // starts first, and the old ones fade out over a few milliseconds only once
   // it is audible, so the two overlap instead of leaving silence between them.
   const HANDOFF_MS = 40;
-  function replace(cue: string, loop: boolean, loopFrom?: number) {
+  function replace(cue: string, loop: boolean, at?: { from?: number; loopFrom?: number }) {
     cancelFade();
     const old = [...playing];
     for (const audio of old) {
       playing.delete(audio);
       leaving.add(audio);
     }
-    const started = start(cue, loop, { loopFrom });
+    const started = start(cue, loop, at);
     void started.then(() => {
       const still = old.filter((audio) => leaving.has(audio));
       if (still.length) ramp(still, HANDOFF_MS, 5, () => {});
@@ -186,7 +186,7 @@ export function createSoundPlayer(onBlockedChange: (blocked: boolean) => void, m
         void start(sfx.cue, false);
         return;
       case "play":
-        replace(sfx.cue, false, sfx.loopFrom);
+        replace(sfx.cue, false, { from: sfx.from, loopFrom: sfx.loopFrom });
         return;
       case "bed":
         replace(sfx.cue, true);

@@ -15,11 +15,11 @@ import {
   stackPlayable,
   fireNextQuestion,
   fiftyFiftyReady,
-  hostAskable,
   killQuestion,
   lifelineHolding,
   lifelineUsedThisQuestion,
   phoneCallOpen,
+  voteFinished,
   voteOpen,
   lightsDown,
   lightsDownPending,
@@ -58,7 +58,7 @@ export const nextHiddenAnswer = computed<OptionLetter | null>(() => {
   ) {
     return null;
   }
-  return OPTION_LETTERS.find((letter) => !question.answerVisibility[letter]) ?? null;
+  return OPTION_LETTERS.find((letter) => !question.answerVisibility[letter] && letter !== question.doubleDip?.wrongAnswer) ?? null;
 });
 
 // Still lockable after walking away, so the host can sample the guess.
@@ -66,17 +66,19 @@ export const answersLockable = computed(
   () => !!state.question.question && !state.question.answerRevealed && !lifelineHolding(),
 );
 
+// None once Double Dip is: the question is played out on its two answers.
 export const lifelinesPlayable = computed(
-  () => answersLockable.value && !state.question.lockedAnswer && !state.question.walkedAway,
+  () => answersLockable.value && !state.question.lockedAnswer && !state.question.walkedAway && !state.question.doubleDip,
 );
 
 const KIND_PLAYABLE: Record<Lifeline, () => boolean> = {
   "fifty-fifty": fiftyFiftyReady,
   "phone-a-friend": () => !phoneCallOpen(),
   "ask-the-audience": () => !voteOpen(),
-  "ask-the-host": hostAskable,
+  "ask-the-host": voteFinished,
   // One switch to a question: the alternate has no alternate of its own.
   "switch-the-question": () => !state.question.switchPhase && !!alternateQuestion(),
+  "double-dip": voteFinished,
 };
 
 export const lifelinePlayable = (id: string) => {
@@ -249,8 +251,10 @@ export const nextStep = computed<Step>(() => {
       };
     }
     if (!lockedAnswer) {
+      const { doubleDip } = state.question;
+      const waiting = doubleDip ? (doubleDip.wrongAnswer ? "flow.waitingSecond" : "flow.waitingFirst") : "flow.waiting";
       return {
-        label: translate("flow.waiting"),
+        label: translate(waiting),
         detail: translate("flow.waitingDetail"),
         icon: "i-lucide-hourglass",
         color: "neutral",

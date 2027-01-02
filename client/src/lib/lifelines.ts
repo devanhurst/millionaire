@@ -22,6 +22,10 @@ export const lifelinesInGame = ({ settings, game }: Pick<GameSnapshot, "settings
 export const hostAwaitsAnswer = ({ lifelinesUsed, answerRevealed, switchPhase }: QuestionState): boolean =>
   lifelinesUsed.some(({ kind }) => kind === "ask-the-host") && !answerRevealed && switchPhase !== "revealed";
 
+// Double Dip's first answer isn't settled yet, so a wrong one isn't the end.
+export const secondAnswerToCome = ({ doubleDip, answerRevealed }: QuestionState): boolean =>
+  !!doubleDip && !doubleDip.wrongAnswer && !answerRevealed;
+
 // How games were saved when there was one of each lifeline at most.
 interface SavedByKind {
   settings?: { lifelinesAvailable?: Partial<Record<Lifeline, boolean>> };
